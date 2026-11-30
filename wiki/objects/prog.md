@@ -63,7 +63,7 @@ INCLUDE 程序（PROG/I）走独立子路由（commit `624fd3e`）：落盘 `<na
 abap create PROG ZREPORT --package $TMP --description "demo" --tr $TMP --json
 
 # 拉 main + textpool
-abap pull ZREPORT --textpool --json
+abap pull ZREPORT --type PROG --textpool --json
 
 # 跑报表（不常用；通常用 SE38 / abap run 替代）
 ```

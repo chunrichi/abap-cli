@@ -1,7 +1,10 @@
 /**
  * textpool capability probe persistence + mixed-mode router.
- * The capability is recorded once at connect/init time (Q1: one-shot, reuse),
- * and the router reads the cached SystemProfile result with NO runtime fallback.
+ *
+ * The probe is discovery-based: `/sap/bc/adt/discovery` either advertises the
+ * text-elements collection or it does not. The retired probe issued an empty
+ * PUT against a throwaway program, which 404s on every system and pinned the
+ * cache to read=false/write=false.
  *
  * The probe is profile-targeted: it must never borrow the current workspace's
  * connection (that was the old bug — `profile add` probed the workspace system).
@@ -11,13 +14,14 @@ import {
   probeTextpoolCapability,
   recordCapability,
   readCapability,
+  ensureTextpoolCapability,
+  TEXTPOOL_PROBE_METHOD,
   type TextpoolCapability,
 } from '../../src/abap_cli/clients/textpool-capability.js';
 import { routeTextpool } from '../../src/abap_cli/clients/textpool-router.js';
 
-// --- seams: raw session + text-element HTTP calls ---
-const adtGetTextElements = vi.fn();
-const adtSetTextElements = vi.fn();
+// --- seams: raw session + ADT discovery ---
+const adtDiscovery = vi.fn();
 const withRawAdtSession = vi.fn();
 const getSystem = vi.fn();
 const upsertSystem = vi.fn();
@@ -34,10 +38,8 @@ vi.mock('../../src/abap_cli/config/secrets.js', () => ({
   getPassword: vi.fn(async () => 'pw'),
 }));
 
-vi.mock('abap-adt-api/build/api/textelements.js', () => ({
-  getTextElements: (...args: unknown[]) => adtGetTextElements(...args),
-  setTextElements: (...args: unknown[]) => adtSetTextElements(...args),
-  textElementsUrl: (type: string, name: string) => `/sap/bc/adt/textelements/${type.toLowerCase()}/${name}`,
+vi.mock('abap-adt-api/build/api/discovery.js', () => ({
+  adtDiscovery: (...args: unknown[]) => adtDiscovery(...args),
 }));
 
 vi.mock('../../src/abap_cli/config/user-config.js', () => ({
@@ -45,7 +47,12 @@ vi.mock('../../src/abap_cli/config/user-config.js', () => ({
   upsertSystem: (...a: unknown[]) => upsertSystem(...a),
 }));
 
-const validCap: TextpoolCapability = { read: true, write: true, checkedAt: '2026-08-06T00:00:00Z' };
+const currentCap: TextpoolCapability = {
+  read: true,
+  write: true,
+  checkedAt: '2026-08-06T00:00:00Z',
+  method: TEXTPOOL_PROBE_METHOD,
+};
 const profile = { url: 'https://sap.example:44300', client: '100', username: 'DEV', language: 'EN' };
 
 /** Let withRawAdtSession run its callback against a fake client. */
@@ -55,29 +62,46 @@ function resolveSession(): void {
   );
 }
 
-describe('textpool-capability (profile-targeted probe + persist)', () => {
+/** Discovery payload with (or without) the text-elements collections. */
+function discovery(hasTextElements: boolean): never {
+  const workspaces: Array<{ title: string; collection: Array<{ href: string }> }> = [
+    { title: 'Programs', collection: [{ href: '/sap/bc/adt/programs/programs' }] },
+  ];
+  if (hasTextElements) {
+    workspaces.push({
+      title: 'Text Elements',
+      collection: [
+        { href: '/sap/bc/adt/textelements/programs' },
+        { href: '/sap/bc/adt/textelements/classes' },
+        { href: '/sap/bc/adt/textelements/functiongroups' },
+      ],
+    });
+  }
+  return workspaces as never;
+}
+
+describe('textpool-capability (discovery probe + persist)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     resolveSession();
     getSystem.mockReturnValue(profile);
   });
 
-  it('detects write support when setTextElements succeeds', async () => {
-    adtGetTextElements.mockResolvedValue({ textElements: [] });
-    adtSetTextElements.mockResolvedValue(undefined);
+  it('records read+write support when discovery advertises the text-elements service', async () => {
+    adtDiscovery.mockResolvedValue(discovery(true));
     const cap = await probeTextpoolCapability('DEV');
     expect(cap.reached).toBe(true);
-    expect(cap.write).toBe(true);
     expect(cap.read).toBe(true);
+    expect(cap.write).toBe(true);
+    expect(cap.method).toBe(TEXTPOOL_PROBE_METHOD);
   });
 
-  it('detects write unsupported (ECC) when setTextElements throws a not-supported error', async () => {
-    adtGetTextElements.mockResolvedValue({ textElements: [] });
-    adtSetTextElements.mockRejectedValue(new Error('Endpoint not supported'));
+  it('records read+write=false on a system without the collection (ECC)', async () => {
+    adtDiscovery.mockResolvedValue(discovery(false));
     const cap = await probeTextpoolCapability('DEV');
     expect(cap.reached).toBe(true);
+    expect(cap.read).toBe(false);
     expect(cap.write).toBe(false);
-    expect(cap.read).toBe(true);
   });
 
   it('never throws on probe failure — reached=false so callers do not persist a false verdict', async () => {
@@ -88,6 +112,14 @@ describe('textpool-capability (profile-targeted probe + persist)', () => {
     expect(cap.read).toBe(false);
   });
 
+  it('treats a discovery failure after login as not-reached (no false cache entry)', async () => {
+    adtDiscovery.mockRejectedValue(new Error('403 discovery forbidden'));
+    const cap = await probeTextpoolCapability('DEV');
+    expect(cap.reached).toBe(false);
+    expect(cap.read).toBe(false);
+    expect(cap.write).toBe(false);
+  });
+
   it('does not probe an unknown profile', async () => {
     getSystem.mockReturnValue(null);
     const cap = await probeTextpoolCapability('missing');
@@ -95,45 +127,75 @@ describe('textpool-capability (profile-targeted probe + persist)', () => {
     expect(withRawAdtSession).not.toHaveBeenCalled();
   });
 
-  it('recordCapability persists to SystemProfile (systemVersion + adtTextpool)', async () => {
-    await recordCapability('mock', { ...validCap, systemVersion: 'ECC 7.40' });
+  it('recordCapability persists to SystemProfile (method + systemVersion)', async () => {
+    await recordCapability('mock', { ...currentCap, systemVersion: 'ECC 7.40' });
     expect(upsertSystem).toHaveBeenCalledWith(
       'mock',
       expect.objectContaining({
         systemVersion: 'ECC 7.40',
-        adtTextpool: expect.objectContaining({ read: true, write: true }),
+        adtTextpool: expect.objectContaining({ read: true, write: true, method: TEXTPOOL_PROBE_METHOD }),
       }),
     );
   });
 
   it('readCapability returns the recorded value and undefined when absent', () => {
-    getSystem.mockReturnValue({ ...profile, adtTextpool: validCap });
-    expect(readCapability('mock')).toEqual(validCap);
+    getSystem.mockReturnValue({ ...profile, adtTextpool: currentCap });
+    expect(readCapability('mock')).toEqual(currentCap);
     getSystem.mockReturnValue({ ...profile });
     expect(readCapability('mock')).toBeUndefined();
   });
 });
 
-describe('textpool-router (read cache, no runtime fallback)', () => {
-  it('routes writes to ADT when cached write=true', () => {
-    getSystem.mockReturnValue({ ...profile, adtTextpool: { read: true, write: true } });
-    expect(routeTextpool('mock', 'write')).toBe('adt');
+describe('ensureTextpoolCapability (lazy refresh of missing/legacy records)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resolveSession();
+    getSystem.mockReturnValue(profile);
   });
 
-  it('routes writes to ICF when cached write=false (ECC)', () => {
-    getSystem.mockReturnValue({ ...profile, adtTextpool: { read: true, write: false } });
-    expect(routeTextpool('mock', 'write')).toBe('icf');
+  it('reuses a current record without probing', async () => {
+    getSystem.mockReturnValue({ ...profile, adtTextpool: currentCap });
+    const detect = vi.fn(async () => true);
+    const cap = await ensureTextpoolCapability('DEV', detect);
+    expect(detect).not.toHaveBeenCalled();
+    expect(cap?.write).toBe(true);
   });
 
-  it('routes reads to ADT when cached read=true', () => {
-    getSystem.mockReturnValue({ ...profile, adtTextpool: { read: true, write: false } });
-    expect(routeTextpool('mock', 'read')).toBe('adt');
+  it('re-probes a record written by the retired object probe', async () => {
+    const legacy = { read: false, write: false, checkedAt: '2026-10-30T00:00:00Z' };
+    getSystem.mockReturnValue({ ...profile, adtTextpool: legacy });
+    const cap = await ensureTextpoolCapability('DEV', async () => true);
+    expect(cap).toMatchObject({ read: true, write: true, method: TEXTPOOL_PROBE_METHOD });
+    expect(upsertSystem).toHaveBeenCalled();
   });
 
-  it('falls back to conservative defaults when capability absent (read=ADT, write=ICF), no runtime probe', () => {
-    getSystem.mockReturnValue({ ...profile });
-    expect(routeTextpool('mock', 'read')).toBe('adt');
-    expect(routeTextpool('mock', 'write')).toBe('icf');
-    expect(adtSetTextElements).not.toHaveBeenCalled();
+  it('keeps the cached record when detection fails', async () => {
+    const legacy = { read: false, write: true, checkedAt: '2026-10-30T00:00:00Z' };
+    getSystem.mockReturnValue({ ...profile, adtTextpool: legacy });
+    const cap = await ensureTextpoolCapability('DEV', async () => {
+      throw new Error('discovery blocked');
+    });
+    expect(cap).toEqual(legacy);
+    expect(upsertSystem).not.toHaveBeenCalled();
+  });
+});
+
+describe('textpool-router (route from capability, no runtime fallback)', () => {
+  it('routes writes to ADT when capability write=true', () => {
+    expect(routeTextpool('mock', 'write', currentCap)).toBe('adt');
+  });
+
+  it('routes writes to ICF when capability write=false (ECC)', () => {
+    expect(routeTextpool('mock', 'write', { ...currentCap, write: false })).toBe('icf');
+  });
+
+  it('routes reads to ADT when capability read=true', () => {
+    expect(routeTextpool('mock', 'read', { ...currentCap, write: false })).toBe('adt');
+  });
+
+  it('falls back to conservative defaults when capability is absent, no runtime probe', () => {
+    expect(routeTextpool('mock', 'read', null)).toBe('adt');
+    expect(routeTextpool('mock', 'write', null)).toBe('icf');
+    expect(adtDiscovery).not.toHaveBeenCalled();
   });
 });

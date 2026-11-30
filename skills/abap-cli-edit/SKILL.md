@@ -197,7 +197,7 @@ CLI 解析器（[tabl-artifact.ts:parseTablDdic](https://github.com/chunrichi/ab
 | `channel-adt` / `channel-icf` | TTYP/MSAG/DDLS 通道检测 | `CHANNEL_DETECTION_FAILED` / `DDLS_NOT_SUPPORTED_ON_ECC` |
 | `read` | textpool 读（混合模式 pre-stage） | 通常不报错 |
 
-> ⚠️ **textpool 写受 SAP release 限制**：只有 ADT text-elements 写端点可用的系统才能写文本元素；`adtTextpool.write: false` 的系统（vhcala4hci / A4H 实测）走 ICF POST，无条件报 `TEXTPOOL_WRITE_UNSUPPORTED`。textpool **读**始终可用；写不可用时选择屏幕标签改用 `SELECTION-SCREEN COMMENT <pos>(<len>) lbl_xxx` + `INITIALIZATION` 赋值。详见 [references/workflow.md 变体 8](./references/workflow.md)。
+> ⚠️ **textpool 写看系统**：写需要系统提供 ADT text-elements 服务（S/4HANA、SAP_BASIS 7.51+）；先看 `pull --textpool --json` 的 `data.writable`。`writable: false` 的系统（ECC EHP7/EHP8）走 ICF POST，无条件报 `TEXTPOOL_WRITE_UNSUPPORTED`。textpool **读**始终可用；写不可用时选择屏幕标签改用 `SELECTION-SCREEN COMMENT <pos>(<len>) lbl_xxx` + `INITIALIZATION` 赋值。详见 [references/workflow.md 变体 8](./references/workflow.md)。
 
 ## 注入安全（DDIC）
 

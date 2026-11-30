@@ -1,8 +1,4 @@
-import {
-  getTextElements as adtGetTextElements,
-  setTextElements as adtSetTextElements,
-  textElementsUrl,
-} from 'abap-adt-api/build/api/textelements.js';
+import { adtDiscovery } from 'abap-adt-api/build/api/discovery.js';
 import { buildBasicAuth } from './basic-auth.js';
 import { withRawAdtSession } from './raw-adt-session.js';
 import { getPassword } from '../config/secrets.js';
@@ -14,16 +10,44 @@ export interface TextpoolCapability {
   read: boolean;
   write: boolean;
   checkedAt: string;
+  /**
+   * Probe that produced the record. Records written by the retired empty-PUT
+   * probe carry no marker and are treated as stale: that probe addressed a
+   * throwaway program that never exists, so its `false` says nothing about
+   * whether the endpoint is there.
+   */
+  method?: string;
 }
+
+/** Marker for the discovery-based probe. */
+export const TEXTPOOL_PROBE_METHOD = 'discovery-v1';
 
 /**
  * Probe outcome. `reached` separates "logged in but the endpoint is missing"
- * (ECC → write=false) from "never reached the system" (bad password/unreachable):
- * only a reached probe may be persisted, otherwise a transient outage would
- * pin the profile to false/false.
+ * (ECC → read/write=false) from "never reached the system" (bad password,
+ * unreachable host): only a reached probe may be persisted, otherwise a
+ * transient outage would pin the profile to false/false.
  */
 export interface TextpoolProbeResult extends TextpoolCapability {
   reached: boolean;
+}
+
+/**
+ * Text-elements collection advertised by `/sap/bc/adt/discovery`:
+ * `/sap/bc/adt/textelements/{programs|classes|functiongroups}`. The service is
+ * absent on releases before SAP_BASIS 7.51 (ECC EHP7/EHP8) — there is no
+ * endpoint to probe, so discovery membership IS the capability.
+ */
+const TEXTPOOL_COLLECTION = /\/sap\/bc\/adt\/textelements(?:\/|$)/i;
+
+/** True when the system advertises the ADT text-elements service. */
+export async function detectTextpoolEndpoint(
+  httpClient: Parameters<typeof adtDiscovery>[0],
+): Promise<boolean> {
+  const workspaces = await adtDiscovery(httpClient);
+  return workspaces.some((workspace) =>
+    (workspace.collection ?? []).some((collection) => TEXTPOOL_COLLECTION.test(String(collection.href ?? ''))),
+  );
 }
 
 /**
@@ -32,8 +56,11 @@ export interface TextpoolProbeResult extends TextpoolCapability {
  * add` may run in a directory bound to a different system, and `init` may be
  * creating a brand-new profile.
  *
- * - read: getTextElements succeeds (all SAP systems; author-doc confirmed).
- * - write: setTextElements succeeds; unsupported systems (ECC) throw → write=false.
+ * Endpoint presence is read/write capability: the same text-elements resource
+ * serves GET and PUT, so a system that advertises the collection can write.
+ * Authorization is not probed — a PUT without S_DEVELOP fails at write time
+ * with a real SAP error, which is more honest than caching "unsupported".
+ *
  * Never throws: any probe failure degrades to read=false/write=false/reached=false
  * rather than blocking the calling command (init / profile add stay non-blocking).
  */
@@ -41,7 +68,7 @@ export async function probeTextpoolCapability(systemName: string): Promise<Textp
   const checkedAt = new Date().toISOString();
   const profile = getSystem(systemName);
   if (!profile) {
-    return { read: false, write: false, reached: false, checkedAt };
+    return { read: false, write: false, reached: false, checkedAt, method: TEXTPOOL_PROBE_METHOD };
   }
 
   let read = false;
@@ -69,26 +96,48 @@ export async function probeTextpoolCapability(systemName: string): Promise<Textp
         options: auth.options,
       },
       async (client) => {
+        const supported = await detectTextpoolEndpoint(client.httpClient);
+        // `reached` flips only after discovery answered: a 401/ICM error must
+        // not be persisted as "this system cannot write text elements".
         reached = true;
-        const textElementUrl = textElementsUrl('PROG', 'ZABAP_VIBE_PROBE');
-        const te = await adtGetTextElements(client.httpClient, textElementUrl, 'symbols');
-        read = Array.isArray(te?.textElements);
-        try {
-          // A write probe verifies the PUT endpoint. The throwaway object name
-          // means no real text element is touched; on ECC the endpoint itself is
-          // absent (404/501), which surfaces as "write unsupported".
-          await adtSetTextElements(client.httpClient, textElementUrl, 'symbols', [], '');
-          write = true;
-        } catch {
-          write = false;
-        }
+        read = supported;
+        write = supported;
       },
     );
   } catch {
     read = false;
     write = false;
   }
-  return { read, write, reached, checkedAt };
+  return { read, write, reached, checkedAt, method: TEXTPOOL_PROBE_METHOD };
+}
+
+/**
+ * Fill the capability cache when it is missing or was produced by the retired
+ * probe. Uses the caller's already-open ADT session (no second SAP login) and
+ * persists on success only. Any failure returns whatever was cached so the
+ * router can still apply its conservative defaults.
+ */
+export async function ensureTextpoolCapability(
+  systemName: string,
+  detect: () => Promise<boolean>,
+): Promise<TextpoolCapability | undefined> {
+  const cached = readCapability(systemName);
+  if (cached?.method === TEXTPOOL_PROBE_METHOD) return cached;
+  try {
+    const supported = await detect();
+    const capability: TextpoolCapability = {
+      read: supported,
+      write: supported,
+      checkedAt: new Date().toISOString(),
+      method: TEXTPOOL_PROBE_METHOD,
+    };
+    await recordCapability(systemName, capability);
+    return capability;
+  } catch {
+    // Namespace/authorization restrictions can hide discovery; keep whatever
+    // evidence the profile already has instead of pinning a new verdict.
+    return cached;
+  }
 }
 
 /** Persist the probe result (and optional system release) onto a SystemProfile. */
@@ -105,7 +154,12 @@ export async function recordCapability(
   upsertSystem(systemName, {
     ...current,
     ...(cap.systemVersion ? { systemVersion: cap.systemVersion } : {}),
-    adtTextpool: { read: cap.read, write: cap.write, checkedAt: cap.checkedAt },
+    adtTextpool: {
+      read: cap.read,
+      write: cap.write,
+      checkedAt: cap.checkedAt,
+      method: cap.method ?? TEXTPOOL_PROBE_METHOD,
+    },
   });
 }
 

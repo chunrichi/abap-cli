@@ -11,7 +11,7 @@ changed at: 2026-11-04 00:45:00
 
 把本地 ABAP 文件推送到 SAP 系统，核心流程是 **lock → set source → syntax check → activate → unlock**。支持：普通源码对象（CLAS/PROG/INTF）、FUGR 子对象、textpool `.properties`，以及 ICF 路由的 `.json`（DDIC / HTTP / TRAN / VIEW / SHLP / XSLT / SM59 / SRFC / OA2P / UCON_HTTP / JOBD，其中 DOMA/DTEL 同目录的 `<name>.<type>.docu.json` 长文本伴生会随主文件自动推送，XSLT 的 `<name>.xslt.xml` 源码随 `.xslt.json` 一起推送）与通道路由的 TTYP / MSAG / DDLS。文件级编排在 `flows/edit/push.ts`（`runPush` / `preparePushTarget` / `dispatchPushFile`；`preparePushTarget` 只做本地判定，失败时不创建 ADT client），单对象核心在 `flows/edit/push-object.ts`（`pushObject`）。
 
-> ⚠️ **textpool 写限制**：textpool `.properties` 的**读**（`abap pull --textpool`）在 ADT / ICF 两种路由都可用；**写**需要 ADT text-elements 写端点。在只提供非交互式 textpool API 的 release 上（vhcala4hci / A4H 实测），profile 缓存 `adtTextpool.write: false` → 写路由到 ICF `/textpool/*`，而自带 ICF handler 对 POST **无条件**返回 `TEXTPOOL_WRITE_UNSUPPORTED`（SAP_ERROR / exit 6）。此时选择屏幕标签改用 `SELECTION-SCREEN COMMENT <pos>(<len>) lbl_xxx` + `INITIALIZATION` 赋值，不要依赖 `push` 文本元素。
+> ⚠️ **textpool 写限制**：textpool `.properties` 的**读**（`abap pull --textpool`）在 ADT / ICF 两种路由都可用；**写**需要 ADT text-elements 服务。系统是否具备该服务由 `/sap/bc/adt/discovery` 判定（S/4HANA、SAP_BASIS 7.51 及以上有；ECC EHP7/EHP8 没有）。没有该服务的系统上，写路由落到 ICF `/textpool/*`，而自带 ICF handler 对 POST **无条件**返回 `TEXTPOOL_WRITE_UNSUPPORTED`（SAP_ERROR / exit 6）。此时选择屏幕标签改用 `SELECTION-SCREEN COMMENT <pos>(<len>) lbl_xxx` + `INITIALIZATION` 赋值，不要依赖 `push` 文本元素。旧版 CLI 缓存的 `adtTextpool.write: false` 会在下次 push/pull 时自动重判，无需重跑 `abap init`。
 
 ## Usage
 
@@ -106,7 +106,7 @@ DDIC/TRAN 的探测在 `--dry-run` 之后（plan-only 不做多余 round-trip）
 |------|------|------|
 | 普通源码（adt） | `pushObject` | 锁对象 → 写每个 part 源码 → check/activate → 解锁（`finally` 保证） |
 | FUGR | `push-fugr.ts` | 子对象（FM/include）是独立 ADT 锁对象，逐文件锁自己的目标、写源，最后激活整个 function group |
-| Textpool | `push-textpool.ts` | 混合模式：profile 缓存能力决定走 ADT `setTextElements`（lock→write→unlock）还是 ICF `/textpool/*`；`--check-only` 不支持（`VALIDATION_ERROR`）。**ICF 写为 stub**——`adtTextpool.write: false` 的系统上 POST 无条件报 `TEXTPOOL_WRITE_UNSUPPORTED`（见上方限制说明） |
+| Textpool | `push-textpool.ts` | 混合模式：profile 缓存能力决定走 ADT `setTextElements` 还是 ICF `/textpool/*`；缓存缺失或来自旧探测时，先用 ADT discovery 重判一次再路由。ADT 分支对同一 text-elements 资源执行 lock → write → unlock → activate（类/函数组不再锁到 programs 路径；不激活则运行时仍是旧文本）。`--check-only` 不支持（`VALIDATION_ERROR`）。**ICF 写为 stub**——`write: false` 的系统上 POST 无条件报 `TEXTPOOL_WRITE_UNSUPPORTED`（见上方限制说明） |
 | ICF JSON（`route: 'icf'`） | `TYPE_ROUTES`（`icf-json`）→ `push-icf.ts` / `ucon-object-flows.ts` | DDIC（`.doma/.dtel/.tabl/.stru/.enqu/.view/.shlp/.nrob.json`）、JOBD（`.jobd.json`）、HTTP（`.http.json`）、TRAN（`.tran.json`）、SM59（`.sm59.json`）、SRFC（`.srfc.json`）、OA2P（`.oa2p.json`）、UCON_HTTP（`.ucon_http.json`）。`dispatchPushFile` 查 `routing.ts` 的 `TYPE_ROUTES[objectType]` 取到具体 handler，不再有 per-type `if` 分支。DOMA/DTEL 额外处理同目录长文本伴生（见下节） |
 | TTYP / MSAG / DDLS / NROB（`route: 'adt'` 或 `icf`） | `TYPE_ROUTES`（`aff-json`）→ `push-{ttyp,msag,ddls,nrob}.ts` | 路由表里这几类 `channel: 'auto'`（NROB 为 `icf`），`resolveFile` 给的是 `route: 'adt'`，但文件是 AFF `.json` 而非 ABAP 源码，所以 dispatch 必须在通用源码分支**之前**拦截；每个 flow 自己跑 `channel-detect` |
 
@@ -275,7 +275,7 @@ abap push src/ztest_e2e.tabl.json
 abap push src/zthree.tabl.json --tr NDK900001 --yes
 # 等价于：abap push src/zthree.tabl.json src/zthree.tabl.ddic src/zthree.tabl.settings.json --tr NDK900001 --yes
 
-# 推送 textpool（仅 ADT text-elements 写可用时；A4H 上报 TEXTPOOL_WRITE_UNSUPPORTED）
+# 推送 textpool（ADT text-elements 服务可用时；写后自动激活文本池。无该服务的系统上报 TEXTPOOL_WRITE_UNSUPPORTED）
 abap push src/zprog.prog.texts.en.properties
 ```
 
@@ -337,7 +337,6 @@ abap push src/zmy_xslt.xslt.json --atomic --yes
 
 - [ ] **B** — `src/abap_cli/commands/push.ts` 的 `--tr` help 文案仍写 "required in non-TTY mode"，与新的按对象解析行为不符（已绑定请求或 `$TMP` 对象不再必输）。应改为描述解析规则。
 - [ ] **C** — textpool 的 ADT 路由在 lock 失败时走通用 HTTP 分类（`SAP_ERROR`），不是精确的 `LOCK_FAILED`（无 `inspect --locks` 指引）。与源码对象/FUGR 的锁错误体验不一致。
-- [ ] **D** — ICF `/textpool/*` 的 POST 是无条件 stub（`TEXTPOOL_WRITE_UNSUPPORTED`，非声明错误码）：应在 `pull --textpool --json` 暴露 `data.writable`（来自 profile 的 `adtTextpool.write`），让 agent 在编辑前就知道文本元素写不可用。
 
 ## todo
 

@@ -185,27 +185,28 @@ abap create local CLAS ZCL_NEW --dir ./src
 
 ## 变体 8 — textpool
 
-> ⚠️ **textpool 读可用，写受 SAP release 限制**：只有 ADT text-elements 写端点可用的系统才能 `push` 文本元素。在只提供非交互式 textpool API 的 release 上（vhcala4hci / A4H 实测），`push` **必然失败**并返回 `TEXTPOOL_WRITE_UNSUPPORTED`——下面的 push 示例在该类系统上不成立。
+> ⚠️ **textpool 读可用，写看系统**：写需要系统提供 ADT text-elements 服务（S/4HANA、SAP_BASIS 7.51 及以上）。先看 `abap pull <obj> --type X --textpool --json` 的 `data.writable`：`false` 的系统（ECC EHP7/EHP8）上 `push` 必然返回 `TEXTPOOL_WRITE_UNSUPPORTED`，下面的 push 示例不成立，选择屏幕标签改用 `SELECTION-SCREEN COMMENT <pos>(<len>) lbl_xxx` + `INITIALIZATION` 赋值。
 
 ```bash
 # 拉（ADT / ICF 两种路由都可用）
-abap pull ZCL_FOO --textpool
-# → src/zcl_foo.clas.texts.en.properties
+abap pull ZCL_FOO --type CLAS --textpool --json
+# → data.route: adt | icf，data.writable: true | false
+# → src/zcl_foo.clas.texts.en.properties（语言后缀 = profile 会话语言）
 # → src/zcl_foo.clas.selections.en.properties
 # → src/zcl_foo.clas.headings.en.properties
 
 # 改
 # 编辑 .properties
 
-# 推（仅 ADT text-elements 写可用时；A4H 上 → TEXTPOOL_WRITE_UNSUPPORTED）
+# 推（data.writable: true 时；写后会自动激活文本池）
 abap push src/zcl_foo.clas.texts.en.properties
 ```
 
-**可用性检查**：`abap init` 针对目标 profile **一次探测**并缓存 textpool 读写能力到 `adtTextpool`（`~/.abap-cli/systems.json`；系统连不上时不缓存，避免把故障固化成能力结论）；`adtTextpool.write: false` 表示写会路由到 ICF `/textpool/*`，而自带 ICF handler 对 textpool POST **无条件**返回 `TEXTPOOL_WRITE_UNSUPPORTED`（不是可重试的运行时故障）。
+**可用性检查**：能力由 `/sap/bc/adt/discovery` 是否广告 text-elements 服务决定，`abap init` 针对目标 profile 记录一次（`adtTextpool`）；缓存缺失或来自旧探测时，下一次 pull/push 会自动重判，无需重跑 `abap init`。`writable: false` 表示写会路由到 ICF `/textpool/*`，而自带 ICF handler 对 textpool POST **无条件**返回 `TEXTPOOL_WRITE_UNSUPPORTED`（不是可重试的运行时故障）。系统连不上时不缓存，避免把故障固化成能力结论。
 
 **选择屏幕文本的变通做法（A4H 实测）**：`TEXT-xxx` / 选择文本无法通过 CLI 定义时，用 `SELECTION-SCREEN COMMENT <pos>(<len>) lbl_xxx` 声明字段标签，并在 `INITIALIZATION` 里给 `lbl_xxx` 赋值。
 
-混合模式：ADT 文本元素 API 可用时走 ADT，否则 ICF `/textpool/*`。能力**一次探测**并缓存到 profile，后续直接读缓存路由，无运行时回退。JSON 结果 `data.route: 'adt' | 'icf'`。
+混合模式：ADT 文本元素服务可用时走 ADT（lock → write → unlock → activate），否则 ICF `/textpool/*`。能力记录在 profile 上，缓存过期时先重判再路由，无按请求回退。JSON 结果 `data.route: 'adt' | 'icf'`、`data.writable: boolean`。
 
 ## 变体 9 — FUGR 包含错误
 

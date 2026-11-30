@@ -5,6 +5,7 @@ import type { ErrorCode } from '../../output/error-codes.js';
 import { readAbapFile } from '../../formats/abap-source.js';
 import { parseTextpoolProperties, textpoolCategoryFromExtension } from '../../formats/textpool/properties.js';
 import { routeTextpool } from '../../clients/textpool-router.js';
+import { ensureTextpoolCapability, readCapability } from '../../clients/textpool-capability.js';
 import type { PushStage } from './push-object.js';
 import { toRelativeOutputPath } from '../../core/path-output.js';
 
@@ -13,6 +14,13 @@ interface TextpoolResolved {
   objectType: string;
   subtype: string;
 }
+
+/**
+ * Text elements are the PROG/PX sub-object of these repository objects. Their
+ * activation URI is the text-elements resource itself; activating the program
+ * or class URI does not reach the text pool.
+ */
+const TEXTPOOL_ACTIVATABLE = ['PROG', 'CLAS', 'FUGR'];
 
 /**
  * Push a single textpool .properties file via the mixed-mode route
@@ -49,25 +57,48 @@ export async function pushTextpoolFile(
   const adtCat = textpoolCategoryFromExtension(rawFileCat);
   const fileCat = rawFileCat as 'texts' | 'selections' | 'headings';
 
-  // Mixed-mode route: read the cached capability and pick ADT/ICF directly.
+  // Mixed-mode route: refresh a missing/legacy capability record first, then
+  // pick ADT/ICF directly. A dry run must stay offline (no discovery, no cache
+  // write), so it falls back to whatever the profile already recorded.
   const { loadConfig } = await import('../../config/project-config.js');
   const cfg = await loadConfig();
-  const route = routeTextpool(cfg.systemName, 'write');
+  const capability = opts.dryRun
+    ? readCapability(cfg.systemName)
+    : await ensureTextpoolCapability(cfg.systemName, () => client.textElementsSupported());
+  const route = routeTextpool(cfg.systemName, 'write', capability);
   onStage(route === 'adt' ? 'textpool-adt' : 'textpool-icf');
 
   if (opts.dryRun) return; // plan only — no mutating call
 
   if (route === 'adt') {
     const elements = parseTextpoolProperties(fileCat, content);
-    const lock = await client.lock(`/sap/bc/adt/textelements/programs/${resolved.objectName.toLowerCase()}`);
+    // Lock, write and activate all address the text-elements resource; a
+    // class/function group does not live under /programs.
+    const url = client.textElementsUrl(resolved.objectType, resolved.objectName);
+    const lock = await client.lock(url);
+    const lockHandle = lock.LOCK_HANDLE ?? '';
     try {
-      await client.setTextElements(resolved.objectType, resolved.objectName, adtCat, elements, lock.LOCK_HANDLE ?? '', cfg.transport || undefined);
+      await client.setTextElements(
+        resolved.objectType,
+        resolved.objectName,
+        adtCat,
+        elements,
+        lockHandle,
+        cfg.transport || undefined,
+      );
     } finally {
       try {
-        await client.unLock(`/sap/bc/adt/textelements/programs/${resolved.objectName.toLowerCase()}`, lock.LOCK_HANDLE ?? '');
+        await client.unLock(url, lockHandle);
       } catch {
         // best-effort unlock; warning surfaces separately
       }
+    }
+    // The PUT leaves an inactive text pool; without activating the resource
+    // itself the runtime keeps serving the previous texts. `requireExecuted`
+    // stays fail-closed, but a pool that is already active degrades to a
+    // warning instead of failing the push.
+    if (TEXTPOOL_ACTIVATABLE.some((t) => resolved.objectType.toUpperCase().startsWith(t))) {
+      await client.activate(url, 'REPT', resolved.objectName, { requireExecuted: true });
     }
     return;
   }

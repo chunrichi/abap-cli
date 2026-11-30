@@ -30,6 +30,7 @@ changed at: 2026-11-04 02:32:00
 | [014](014-profile-input-hardening.md) | profile 输入在写入前归一化与校验 | URL 只存 origin、profile 名限字符集、交互/参数同一套校验、textpool 探测定向、`init` 字段更新走 merge |
 | [015](015-session-lifecycle.md) | 会话复用的存储与生命周期 | 只有 durable 存储 + 完整会话身份（含 `sap-contextid`）+ 未被连续拒绝才保留会话；移除 `$TMPDIR` 兜底，新增工作区存储与结构化降级告警 |
 | [016](016-aff-over-icf-vs-adt-bluesource.md) | AFF 对象按能力拆分通道 | `APLO` / `CHDO` / `EVTB` / `SMBC` 走 ADT blueSource（`source/main` 即官方 AFF JSON，读写全生命周期）；`ENHO` / `ENHS` 保留 ICF `/aff` 只读 pull（AFF handler 写/删不完整），写入留后续 SEEF 适配 |
+| [017](017-textpool-capability-discovery.md) | textpool 能力按 ADT discovery 判定 | 用 discovery 是否广告 text-elements collection 取代「对临时程序试写」；旧缓存带 `method` 标记，缺省即重判；ECC 保持只读 |
 
 ## 阅读顺序建议
 
@@ -43,6 +44,7 @@ changed at: 2026-11-04 02:32:00
 - 改会话复用 / SM04 相关行为：先读 [015](015-session-lifecycle.md)
 - 改内置 ICF 服务的源码布局 / deploy 形态：先读 [012](012-icf-dev-global-release-merged.md)
 - 改 AFF 对象（APLO/CHDO/EVTB/SMBC/ENHO/ENHS）的通道与能力：先读 [016](016-aff-over-icf-vs-adt-bluesource.md)
+- 改 textpool 能力探测 / 读写路由：先读 [017](017-textpool-capability-discovery.md)
 - 改反馈链路 / 反馈文档：先读 [013](013-github-issues-feedback.md)
 - 改 profile / init 的输入与配置写入：先读 [014](014-profile-input-hardening.md)（认证边界见 [009](009-basic-auth-only.md)）
 

@@ -34,7 +34,7 @@ export interface SystemProfile {
   /** session policy override at the profile level. */
   sessionPolicy?: 'reuse' | 'always-logout' | 'default';
   /** ADT text-element capability recorded once at connect/init. */
-  adtTextpool?: { read: boolean; write: boolean; checkedAt: string };
+  adtTextpool?: { read: boolean; write: boolean; checkedAt: string; method?: string };
   /** Cached ADT runtime tier from the last successful `probeAdtRuntime`
    *  `profile test`. Used by `deploy` to pick an ICF register
    *  strategy without re-probing the network. Refreshed by `profile test`
