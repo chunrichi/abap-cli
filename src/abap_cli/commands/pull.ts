@@ -31,7 +31,7 @@ export const SCHEMA: CommandSchema = {
     { description: 'Pull a single class', command: 'abap pull ZCL_MY_CLASS --type CLAS' },
     { description: 'Pull a whole package', command: 'abap pull --package ZPKG --limit 50' },
     { description: 'Pull all objects bound to a transport', command: 'abap pull --tr DEVK900001' },
-    { description: 'Pull textpool files alongside the source', command: 'abap pull ZCL_MY_CLASS --textpool' },
+    { description: 'Pull textpool files alongside the source', command: 'abap pull ZCL_MY_CLASS --type CLAS --textpool' },
   ],
   errors: [
     { code: 'OBJECT_NOT_FOUND', category: 'NOT_FOUND', exitCode: 8 },

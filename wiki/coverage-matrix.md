@@ -73,7 +73,7 @@ abap-cli 的终极目标：**用 CLI + agent 覆盖绝大部分 SAP 内支持的
 | BAdI 定义/实现 | — | ❌ | 可用 `where-used` 查引用 |
 | AMDP 类 / CDS Table Function | — | ❌ | |
 | 创建/删除包（DEVC） | `create / pull / delete DEVC` | ✅ | ADT `DEVC/K`；软件组件 LOCAL 的包名须以 `$`/`TEST` 开头；**push 不支持**（ADT 拒绝 `PUT`），改包需 SAP GUI 或删后重建 |
-| 文本元素（textpool） | `pull --textpool` / `push *.texts.*.properties` | 🟡 | 读可用；写依赖系统 ADT text-elements 写端点，旧系统（如 A4H/ECC）走 ICF 写桩时返回 `TEXTPOOL_WRITE_UNSUPPORTED` |
+| 文本元素（textpool） | `pull --textpool` / `push *.texts.*.properties` | 🟡 | 读双路由可用（ADT / ICF）；写需要系统广告 ADT text-elements 服务（S/4HANA / SAP_BASIS ≥ 7.51，写后激活文本池）。ECC EHP7/EHP8 无此服务：读走 ICF，写返回 `TEXTPOOL_WRITE_UNSUPPORTED` |
 | Simple Transformation（STRANS） | — | ❌ | 与 XSLT program 共用 `xslt-v1.json`，但写路径仅支持 XSLT program；可用 `abap pull` 前的 XSLT program 路径替代大部分场景 |
 | SAPscript / Smart Form / Adobe Form | — | ❌ | |
 | Web Dynpro / ITS / BSP | — | ❌ | |

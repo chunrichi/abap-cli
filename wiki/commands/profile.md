@@ -85,7 +85,7 @@ abap profile add <name> --url <url> --username <user> --password '<pwd>'
 - **历史 auth profile**：`show` 返回 `unsupportedAuth`；`test` 与所有连接类命令报 `CONFIG_ERROR` + 迁移 `nextSteps`（不会静默按 basic 连接）
 - **`test` 分层退出码**：最差层决定退出码（TLS→4、AUTH→5、ADT/ICF→6），但各层结果都返回（部分结果，非崩溃）
 - **`delete` 非 TTY 无 `--yes`** → `VALIDATION_ERROR`（exit 7）；`--json` 返回 `passwordCleaned` / `caOrphanRemoved`
-- **textpool 能力探测**：由 `abap init` 针对**目标 profile** 一次性探测 ADT text-elements 读写能力并缓存（`adtTextpool`，落盘 `~/.abap-cli/systems.json`）——textpool 操作据此选路由，无运行时回退。探测未连上系统时**不落盘**（避免把网络故障固化成 read/write=false）。`adtTextpool.write: false` 表示写路由到 ICF `/textpool/*`，而该 POST 在无 ADT 写端点的 release 上是 stub（`TEXTPOOL_WRITE_UNSUPPORTED`，A4H 实测）；读不受影响。
+- **textpool 能力探测**：由 `abap init` 针对**目标 profile** 一次性探测并缓存（`adtTextpool`，落盘 `~/.abap-cli/systems.json`）。判定依据是 `/sap/bc/adt/discovery` 是否广告 text-elements collection（`/sap/bc/adt/textelements/*`）——同一资源同时提供读写，因此「有 collection」即「可读写」；不拿具体对象试写。textpool 操作据此选路由，无运行时回退。探测未连上系统、或 discovery 本身失败时**不落盘**（避免把网络/授权故障固化成 read/write=false）。缓存带 `method` 标记；旧版探测（拿不存在的程序试写、必然 404）留下的记录没有该标记，下一次 `abap pull --textpool` / `push` 会用当前会话重判并覆盖。`write: false` 表示写路由到 ICF `/textpool/*`，而该 POST 在无 ADT 服务的 release 上是 stub（`TEXTPOOL_WRITE_UNSUPPORTED`，A4H 实测）；读不受影响。
 
 - **ADT runtime cache（034）**：`profile test` 在 adt layer 成功时主动探测 ADT runtime tier + API capabilities 并缓存到 `systems[].runtime: { tier, icfSetupBlocked, source, apiCapabilities: { icf, httpService, steampunkMarkers? }, probedAt }`。`deploy` 优先读 cache，缺时再 `probeAdtRuntime`。`profile test --json` 本身不变（runtime 仍只在 adt 路径内部缓存）。
 - **`use` 已移除**：绑定工作区用 `abap init --profile <name>`

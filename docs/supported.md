@@ -116,12 +116,14 @@ Local artifacts follow the AFF flat layout `<name>.<type>[.<sub_type>][.<content
 
 ## Text elements (`--textpool`)
 
-`abap pull <name> --textpool --type <CLAS|INTF|PROG|FUGR|TABL|STRU>` adds the object's text elements as `<name>.<type>.{texts,selections,headings}.en.properties`; `abap push` of those `.properties` files writes them back. `--type` is required so the pull cannot silently miss CLAS/INTF/FUGR text elements.
+`abap pull <name> --textpool --type <CLAS|INTF|PROG|FUGR|TABL|STRU>` adds the object's text elements as `<name>.<type>.{texts,selections,headings}.<lang>.properties`; `abap push` of those `.properties` files writes them back. `--type` is required so the pull cannot silently miss CLAS/INTF/FUGR text elements, and `<lang>` follows the profile's session language.
 
-- The route is decided per profile from a capability probe: `abap init` records whether the ADT text-element read/write endpoints are reachable. A profile without a recorded capability uses the conservative defaults — read through ADT, write through ICF.
+- The route is decided per profile from a capability probe: `abap init` records whether `/sap/bc/adt/discovery` advertises the text-elements service. The same resource serves read and write, so its presence is the capability — there is no object-level write probe.
+- A profile without a record, or with one written by an older CLI (the retired probe addressed a throwaway program and always answered "unsupported"), is re-probed once by the next `pull --textpool` or `push` of a `.properties` file and cached again. No `init` rerun is needed.
 - Both routes read text elements; the ICF read endpoint is part of the bundled service and therefore needs `abap deploy` once per system, the ADT route does not.
-- Writing text elements needs the ADT write endpoint. The ICF textpool write endpoint is a stub that always answers `TEXTPOOL_WRITE_UNSUPPORTED`, so on a system whose ADT write probe failed, `abap push <file>.properties` fails with that code (not retryable — maintain the texts in SE38 / SE80 instead).
+- Writing text elements needs the ADT service. On systems that do not advertise it (ECC with SAP_BASIS < 7.51, older releases) `abap push <file>.properties` fails with `TEXTPOOL_WRITE_UNSUPPORTED`: the ICF textpool write endpoint is a deliberate stub, and there is no non-interactive write path on those releases — maintain the texts in SE38 / SE80 instead.
 - The route is fixed per profile for the whole command; there is no runtime fallback between ADT and ICF.
+- `abap pull --textpool --json` reports `data.writable` so an agent knows before editing whether `push` can write the files back on this system.
 - A category the object does not carry (for example a class without selection texts) is skipped with a `TEXTPOOL_CATEGORY_MISSING` warning instead of failing the pull; real SAP errors are reported per category as `failed` entries.
 
 ## Channel routing

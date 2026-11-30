@@ -12,6 +12,7 @@ import { fileExists, writeAbapFile } from '../../formats/abap-source.js';
 import { affObjectToken } from '../../formats/file-resolver.js';
 import { serializeTextpoolProperties, type TextElementCategory } from '../../formats/textpool/properties.js';
 import { routeTextpool } from '../../clients/textpool-router.js';
+import { ensureTextpoolCapability } from '../../clients/textpool-capability.js';
 import { CliError } from '../../output/json.js';
 import type { ErrorCode } from '../../output/error-codes.js';
 import { collectWarning } from '../../output/meta.js';
@@ -35,8 +36,15 @@ export async function runPullTextpool(objectName: string, type: string | undefin
       example: `abap pull ${objectName} --type CLAS --textpool`,
     });
   }
-  const { systemName } = await loadProjectConfig();
-  const route = routeTextpool(systemName, 'read');
+  const cfg = await loadProjectConfig();
+  const client = await AdtClientWrapper.create();
+  // Refresh a missing/legacy capability record before routing: the old probe
+  // answered 404 for a throwaway program on every system, so trusting its
+  // cached `false` would keep ECC-style ICF routing on systems that do have the
+  // ADT endpoint.
+  const capability = await ensureTextpoolCapability(cfg.systemName, () => client.textElementsSupported());
+  const route = routeTextpool(cfg.systemName, 'read', capability);
+  const language = (cfg.language || 'en').toLowerCase();
 
   const categories: TextElementCategory[] = ['symbols', 'selections', 'headings'];
   const entries: PullEntry[] = [];
@@ -44,12 +52,11 @@ export async function runPullTextpool(objectName: string, type: string | undefin
   const skipped: string[] = [];
   const failed: string[] = [];
 
-  const client = await AdtClientWrapper.create();
   const icf = await IcfClient.create();
 
   for (const adtCat of categories) {
     const fileCat: 'texts' | 'selections' | 'headings' = adtCat === 'symbols' ? 'texts' : adtCat;
-    const filename = `${affObjectToken(objectName)}.${objType.toLowerCase()}.${fileCat}.en.properties`;
+    const filename = `${affObjectToken(objectName)}.${objType.toLowerCase()}.${fileCat}.${language}.properties`;
     const relPath = path.join(opts.dir, filename);
     const targetPath = path.resolve(process.cwd(), relPath);
 
@@ -110,14 +117,25 @@ export async function runPullTextpool(objectName: string, type: string | undefin
   }
 
   return {
-    data: normalizePullData({ object: objectName, type: objType, route, entries, written, skipped, failed }),
+    data: normalizePullData({
+      object: objectName,
+      type: objType,
+      route,
+      // Whether `abap push` can write these files back on this system. Textpool
+      // writes need the ADT text-elements service; the ICF POST stays a stub.
+      writable: capability?.write ?? false,
+      entries,
+      written,
+      skipped,
+      failed,
+    }),
     human: `Pulled textpool for ${objType} ${objectName} (route: ${route})`,
   };
 }
 
-/** Load the active system name for route decisions. */
-async function loadProjectConfig(): Promise<{ systemName: string }> {
+/** Load the active system name and session language for route/naming decisions. */
+async function loadProjectConfig(): Promise<{ systemName: string; language: string }> {
   const { loadConfig } = await import('../../config/project-config.js');
   const cfg = await loadConfig();
-  return { systemName: cfg.systemName };
+  return { systemName: cfg.systemName, language: cfg.sap.language || 'en' };
 }

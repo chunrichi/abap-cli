@@ -157,7 +157,7 @@ abap pull [options] [object-name]
 - Pull textpool files alongside the source
 
   ```bash
-  abap pull ZCL_MY_CLASS --textpool
+  abap pull ZCL_MY_CLASS --type CLAS --textpool
   ```
 
 ## `abap run`

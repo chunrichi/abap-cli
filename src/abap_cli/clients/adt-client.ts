@@ -12,6 +12,7 @@ import {
   getTextElements as adtGetTextElements,
   setTextElements as adtSetTextElements,
 } from 'abap-adt-api/build/api/textelements.js';
+import { detectTextpoolEndpoint } from './textpool-capability.js';
 import { AxiosHttpClient } from 'abap-adt-api/build/AxiosHttpClient.js';
 import { loadConfig, type ProjectConfig } from '../config/project-config.js';
 import { CONFIG_ERROR_REFERENCE } from '../config/recovery.js';
@@ -1473,6 +1474,20 @@ export class AdtClientWrapper {
       const url = this.textElementsUrlFor(objectType, objectName);
       return adtSetTextElements(this.client.httpClient, url, category, elements, lockHandle, transport);
     });
+  }
+
+  /**
+   * ADT text-elements resource URL. Lock, write and activation all address the
+   * same resource, so the push flow derives it once here instead of rebuilding
+   * a programs-only path for every object type.
+   */
+  textElementsUrl(objectType: string, objectName: string): string {
+    return this.textElementsUrlFor(objectType, objectName);
+  }
+
+  /** True when `/sap/bc/adt/discovery` advertises the text-elements service. */
+  textElementsSupported(): Promise<boolean> {
+    return this._call(() => detectTextpoolEndpoint(this.client.httpClient));
   }
 
   /** Synchronous URL builder (no round-trip); avoids double async for callers. */

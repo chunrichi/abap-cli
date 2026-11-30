@@ -40,7 +40,7 @@ export interface ProjectConfig {
   /** Directory that contains the workspace `.abap.json` (workspace root). */
   workspaceRoot: string | null;
   /** ADT text-element capability recorded at connect/init (optional). */
-  adtTextpool?: { read: boolean; write: boolean; checkedAt: string };
+  adtTextpool?: { read: boolean; write: boolean; checkedAt: string; method?: string };
   systemVersion?: string;
 }
 
@@ -50,7 +50,7 @@ interface LoadedConfig {
   sap: Omit<SapConfig, 'password'>;
   transport: string;
   package: string;
-  adtTextpool?: { read: boolean; write: boolean; checkedAt: string };
+  adtTextpool?: { read: boolean; write: boolean; checkedAt: string; method?: string };
   systemVersion?: string;
 }
 
