@@ -51,7 +51,7 @@ export const DUMPS_SCHEMA: CommandSchema = {
   globalOptions: ['--json', '--pretty-json'],
   examples: [
     { description: 'List the most recent runtime dump summaries', command: 'abap dumps' },
-    { description: 'Agent integration: restrict the result to five compact entries', command: 'abap dumps --limit 5 --json' },
+    { description: 'Only the five most recent dumps', command: 'abap dumps --limit 5' },
     { description: 'Query all users (override default login-user filter)', command: 'abap dumps --user ""' },
   ],
   errors: [

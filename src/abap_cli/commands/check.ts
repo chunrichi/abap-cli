@@ -55,7 +55,7 @@ export function registerCheckCommand(program: Command): void {
         failMissingInvocation(
           cmd,
           "Missing subcommand: use 'check syntax', 'check content', or 'check atc'.",
-          'abap check syntax src/zcl_demo.clas.abap --json',
+          'abap check syntax src/zcl_demo.clas.abap',
         );
       }
       const files = opts.files as string[];

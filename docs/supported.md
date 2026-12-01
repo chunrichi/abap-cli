@@ -123,7 +123,7 @@ Local artifacts follow the AFF flat layout `<name>.<type>[.<sub_type>][.<content
 - Both routes read text elements; the ICF read endpoint is part of the bundled service and therefore needs `abap deploy` once per system, the ADT route does not.
 - Writing text elements needs the ADT service. On systems that do not advertise it (ECC with SAP_BASIS < 7.51, older releases) `abap push <file>.properties` fails with `TEXTPOOL_WRITE_UNSUPPORTED`: the ICF textpool write endpoint is a deliberate stub, and there is no non-interactive write path on those releases — maintain the texts in SE38 / SE80 instead.
 - The route is fixed per profile for the whole command; there is no runtime fallback between ADT and ICF.
-- `abap pull --textpool --json` reports `data.writable` so an agent knows before editing whether `push` can write the files back on this system.
+- `abap pull --textpool` reports `writable` in its summary line (and `data.writable` with `--json`) so an agent knows before editing whether `push` can write the files back on this system.
 - A category the object does not carry (for example a class without selection texts) is skipped with a `TEXTPOOL_CATEGORY_MISSING` warning instead of failing the pull; real SAP errors are reported per category as `failed` entries.
 
 ## Channel routing

@@ -4,7 +4,7 @@ title: abap run-report
 description: "执行一个已激活的可执行报表并返回其经典 list 输出（只读，经 bundled ICF 的 /run/report），支持 variant 与客户端 raw/tsv/csv 格式化。"
 tags: [abap-cli, command, run-report, report, submit, icf, read-only]
 created at: 2026-10-29 14:30:14
-changed at: 2026-11-01 22:05:00
+changed at: 2026-12-01 22:40:00
 ---
 
 # abap run-report
@@ -41,12 +41,12 @@ abap run-report --schema --json
 ```bash
 # 用默认选择参数跑报表，打印原始 list
 abap run-report ZR_MY_REPORT
-# 指定选择变式，取 JSON
-abap run-report ZR_MY_REPORT --variant VAR1 --json
+# 指定选择变式
+abap run-report ZR_MY_REPORT --variant VAR1
 # 客户端转成 TSV（不重跑报表）
 abap run-report ZR_MY_REPORT --format tsv
 # --param 只做转发/回显，不会覆盖报表默认值
-abap run-report ZR_MY_REPORT --param P_USERNAME=DEVELOPER --param P_MAX=10 --json
+abap run-report ZR_MY_REPORT --param P_USERNAME=DEVELOPER --param P_MAX=10
 ```
 
 ## Expected Output
@@ -56,7 +56,6 @@ abap run-report ZR_MY_REPORT --param P_USERNAME=DEVELOPER --param P_MAX=10 --jso
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap run-report", "version": "2.7.0", "timestamp": "2026-10-31T05:40:18.204Z", "durationMs": 2317, "warnings": [] },
   "data": {
     "report": "ZR_MY_REPORT", "params": [ { "name": "P_MAX", "value": "10" } ],
     "lines": ["|------|--------|", "|USER  |COUNT   |", "|DEV   |42      |", "|------|--------|"],

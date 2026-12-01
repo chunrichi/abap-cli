@@ -77,7 +77,7 @@ export const SCHEMA = {
     },
   ],
   examples: [
-    { description: 'Field inventory as JSON', command: 'abap fields VRSD --json' },
+    { description: 'Field inventory', command: 'abap fields VRSD' },
     { description: 'Human-readable listing', command: 'abap fields VRSD' },
     { description: 'Reverse lookup: tables that record a change user + date', command: 'abap fields --find CHANGED_BY,CHANGED_ON --tabclass TRANSP' },
     { description: 'Reverse lookup: tables with a UNAM field', command: 'abap fields --find UNAM' },

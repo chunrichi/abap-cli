@@ -4,7 +4,7 @@ title: output path contract (POSIX across platforms)
 description: CLI 在所有 --json 输出与 human 文本中统一使用 POSIX 相对路径（`/`），与 host OS（Windows / Linux / macOS）解耦
 tags: [abap-cli, contract, output, paths, windows, cross-platform, json, agent]
 created at: 2026-08-26 21:00:00
-changed at: 2026-10-30 20:00:00
+changed at: 2026-12-01 22:40:00
 ---
 
 # output path contract
@@ -59,7 +59,6 @@ Agent 在 Windows / Linux / macOS 下消费同一份结构化输出时，看到�
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap pull", "version": "0.2.2", "timestamp": "2026-08-26T21:00:00.000Z", "durationMs": 87, "warnings": [] },
   "data": {
     "object": "ZCL_DEMO",
     "type": "CLAS",

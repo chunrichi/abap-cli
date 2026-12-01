@@ -10,6 +10,15 @@
 
 - **`UCON_HTTP`（UCON HTTP service）**：新增 UCON HTTP service 类型，支持 `create` / `pull` / `push` / `delete`，本地文件为 `<name>.ucon_http.json`。文档建模按顺序排列的 handler 类列表（至少一个，类必须存在，服务序号唯一且可省略）、可选的短文本和可选的 SICF 节点关联；`pull` 会把已有服务的 handler 列表、描述和 ICF 节点关联一并带回，`push` 原样写回。服务是 TADIR 对象：`--package` / `--tr` 适用，`$` 开头的本地包免传输；写入即激活并保存（没有单独的 `--no-activate` 步骤）。短文本按会话语言读写（其它语言行不被修改）；UCON profile、运行时缓存维护和 handler 逻辑仍在 UCONCOCKPIT 完成。本类型依赖内置 ICF 服务 2.7.0，升级后执行一次 `abap deploy --yes`。
 
+### Changed
+
+- **Agent 默认读文本输出，`--json` 留给脚本与管道**：文本模式的错误行现在带错误码——`Error [AUTH_ERROR]: ...`，其后仍是 `Try:` / `See:`；配合退出码，agent 不加 `--json` 也能按错误码分支。随包分发的 agent / skill / 示例不再要求「所有命令都加 `--json`」：`select` 这类数据型命令、以及脚本 / 管道（`jq`、`JSON.parse`、`--schema`）继续使用 `--json`。同样的信息，文本输出比原来的 `--json` 信封小三到六成（`whoami` 198 vs 398 字节、`profile list` 160 vs 477、`doctor` 469 vs 973、`types` 6764 vs 10099）。`--help` 中 `--json` 的说明同步改为「for scripts and pipes」。
+
+### Removed
+
+- **`--json` 信封不再携带命令元数据（breaking）**：成功 / 失败信封都不再输出命令名、CLI 版本、时间戳与耗时；`meta` 只在有 warning 时出现，且只含 `warnings`；错误对象里 `category` 与 `code` 相同时不再输出（退出码已表达分类），`example` 已被某条 `nextSteps` 原样包含时不再输出；`--schema` 输出恒为 `{ status, data }`。信封越小省得越多：`whoami` / `session status` / `profile list` 减少 25%–35%，大 payload（`types`）约 1%。
+  **Migration**：需要 CLI 版本用 `abap --version`；读 warning 用 `envelope.meta?.warnings ?? []`（无 warning 时没有 `meta`）；原来按 `error.category` 分支的脚本改用退出码或 `error.code`；原来读 `error.example` 的改读 `error.nextSteps`。
+
 ### Fixed
 
 - **S/4HANA 上文本元素（textpool）写入恢复可用**：此前 `abap push` 文本元素在任何系统都会失败——能力探测拿一个不存在的程序试写，得到「不支持」的结论并缓存下来，之后所有写入都落到只会报错的内置 ICF 占位端点。现在按系统的 ADT 服务清单判断：提供 text-elements 服务的系统（S/4HANA、SAP_BASIS 7.51 及以上）直接走 ADT 写入并在写后激活文本池，类与函数组也不再锁错对象；旧缓存会在下一次 `abap pull --textpool` / `abap push` 时自动重判，不必重跑 `abap init`。ECC 等没有该服务的系统保持只读，写入仍会失败。

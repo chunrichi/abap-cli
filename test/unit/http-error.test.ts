@@ -11,7 +11,7 @@ describe('http-error classifier', () => {
     expect(TLS_ERROR_CODE_LIST).toContain('CERT_HAS_EXPIRED');
   });
 
-  it('classified errors carry the explicit category via toErrorShape', () => {
+  it('classified errors resolve to their own category, so toErrorShape omits the duplicate field', () => {
     const ax = new AxiosError('Unauthorized', '401', undefined, undefined, {
       status: 401,
       statusText: 'Unauthorized',
@@ -20,7 +20,8 @@ describe('http-error classifier', () => {
       config: undefined as never,
     });
     const cli = classifyHttpError(ax);
-    expect(toErrorShape(cli).category).toBe('AUTH_ERROR');
+    expect(toErrorShape(cli).code).toBe('AUTH_ERROR');
+    expect(toErrorShape(cli).category).toBeUndefined();
 
     const ax500 = new AxiosError('Server Error', '500', undefined, undefined, {
       status: 500,
@@ -29,7 +30,9 @@ describe('http-error classifier', () => {
       headers: {},
       config: undefined as never,
     });
-    expect(toErrorShape(classifyHttpError(ax500)).category).toBe('SAP_ERROR');
+    const shape500 = toErrorShape(classifyHttpError(ax500));
+    expect(shape500.code).toBe('SAP_ERROR');
+    expect(shape500.category).toBeUndefined();
   });
 
   it('isTlsErrorCode recognises a TLS code', () => {

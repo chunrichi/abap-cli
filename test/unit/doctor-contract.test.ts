@@ -169,7 +169,8 @@ describe('abap doctor command contract', () => {
     const parsed = JSON.parse(res.stderr);
     expect(parsed.status).toBe('error');
     expect(parsed.error.code).toBe('CONFIG_ERROR');
-    expect(parsed.error.category).toBe('CONFIG_ERROR');
+    // CONFIG_ERROR is its own category; the exit code carries it.
+    expect(parsed.error).not.toHaveProperty('category');
     expect(parsed.error.details.ok).toBe(false);
     expect(parsed.error.details.issues.map((i: { key: string }) => i.key)).toEqual(['env.config', 'config.workspace']);
     expect(parsed.error.nextSteps).toEqual(['Run "abap init".']);

@@ -458,8 +458,8 @@ describe('human output (non-JSON) reads well for a user', () => {
       { cwd },
     );
     expect(res.exitCode).toBe(7);
-    // Human mode prints message + Try lines (the error code lives in --json).
-    expect(res.stderr).toContain('Error: SM59 destinations are client-independent');
+    // Human mode prints the error code + message + Try lines.
+    expect(res.stderr).toContain('Error [TYPE_NOT_SUPPORTED]: SM59 destinations are client-independent');
     expect(res.stderr).toContain('drop --package');
     expect(res.stderr).toContain('Try:');
   });

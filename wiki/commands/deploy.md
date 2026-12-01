@@ -4,7 +4,7 @@ title: abap deploy
 description: 部署内置 ICF ABAP 服务 — `abap deploy` 默认推送发布形态（helper 合并为 handler 内 `lcl_*` 本地类，SAP 上只装 3 个全局类）；`--dev` 安装开发形态的全部全局类；`abap deploy status` 只读探测版本匹配
 tags: [abap-cli, command, deploy, icf, steampunk, btp, merge]
 created at: 2026-09-05 00:00:00
-changed at: 2026-11-04 00:45:00
+changed at: 2026-12-01 22:40:00
 ---
 
 # abap deploy
@@ -88,13 +88,13 @@ abap deploy --dev --yes
 abap deploy --dry-run --diff
 
 # 幂等检查（两次 deploy 之间应全部 unchanged）
-abap deploy --diff --json
+abap deploy --diff
 
 # 部署到正式包
 abap deploy --package ZABAP_VIBE --tr DEVK900001 --yes
 
 # 探测状态
-abap deploy status --json
+abap deploy status
 ```
 
 ## Expected Output
@@ -104,7 +104,6 @@ abap deploy status --json
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap deploy", "version": "2.7.0", "timestamp": "2026-10-30T00:00:00.000Z", "durationMs": 8400, "warnings": [] },
   "data": {
     "mode": "release",
     "mergedClasses": 16,
@@ -132,7 +131,6 @@ abap deploy status --json
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap deploy status", "version": "0.2.6", "timestamp": "2026-09-05T00:00:00.000Z", "durationMs": 300, "warnings": [] },
   "data": { "installed": true, "status": "current", "remoteVersion": "0.6.0", "expectedVersion": "0.6.0", "match": true, "runtime": "netweaver750", "icfSetupBlocked": false }
 }
 ```

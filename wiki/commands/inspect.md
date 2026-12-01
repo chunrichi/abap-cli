@@ -4,7 +4,7 @@ title: abap inspect
 description: 只读探测 SAP 对象元数据 — structure / includes / locks / activation / package / versions / symbols，不获取锁、不修改 SAP
 tags: [abap-cli, command, inspect, metadata, read-only, agent-loop, versions, symbols]
 created at: 2026-08-09 22:40:00
-changed at: 2026-11-01 00:20:00
+changed at: 2026-12-01 22:40:00
 ---
 
 # abap inspect
@@ -17,10 +17,10 @@ changed at: 2026-11-01 00:20:00
 abap inspect <object> [--structure] [--includes] [--locks] [--activation] [--package]
 abap inspect <object> --versions [--include <part>] [--limit <n>] [--show <version>] [--out <file>]
 abap inspect <object> --symbols [--kinds method,attribute] [--name-pattern <regex>]
-abap inspect ZCL_FOO --structure --json
-abap inspect ZCL_FOO --activation --json    # 诊断 stale 激活
-abap inspect ZCL_FOO --versions --json      # 版本历史（ADT versions feed）
-abap inspect ZCL_FOO --symbols --json       # 扁平符号表 + 行号
+abap inspect ZCL_FOO --structure
+abap inspect ZCL_FOO --activation    # 诊断 stale 激活
+abap inspect ZCL_FOO --versions      # 版本历史（ADT versions feed）
+abap inspect ZCL_FOO --symbols       # 扁平符号表 + 行号
 ```
 
 ## Options
@@ -134,7 +134,6 @@ abap inspect ZCL_FOO --symbols --json       # 扁平符号表 + 行号
 ```jsonc
 {
   "status": "success",
-  "meta": { "command": "abap inspect", ... },
   "data": {
     "metadata": { "object": "ZCL_FOO", "type": "CLAS", "uri": "..." },
     "structure": { /* methods / attributes / events */ },
@@ -165,19 +164,19 @@ abap inspect ZCL_FOO --symbols --json       # 扁平符号表 + 行号
 
 ```bash
 # 基础元数据
-abap inspect ZCL_FOO --json
+abap inspect ZCL_FOO
 
 # 诊断 stale 激活
-abap inspect ZCL_FOO --activation --json
+abap inspect ZCL_FOO --activation
 
 # 查锁 / 归属
-abap inspect ZCL_FOO --locks --json
+abap inspect ZCL_FOO --locks
 
 # 查结构（methods / attrs）
-abap inspect ZCL_FOO --structure --json
+abap inspect ZCL_FOO --structure
 
 # 多个 flag 组合
-abap inspect ZCL_FOO --includes --locks --package --json
+abap inspect ZCL_FOO --includes --locks --package
 ```
 
 ## Expected Output
@@ -185,7 +184,6 @@ abap inspect ZCL_FOO --includes --locks --package --json
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap inspect", "version": "0.2.0", ... },
   "data": {
     "metadata": { "object": "ZCL_FOO", "type": "CLAS", "uri": "/sap/bc/adt/oo/classes/zcl_foo" },
     "includes": ["main", "definitions", "implementations", "testclasses"],
@@ -232,4 +230,4 @@ abap inspect ZCL_FOO --includes --locks --package --json
 - 文档: [docs/commands.md#abap-inspect](../../docs/commands.md#abap-inspect)
 - 相关命令页: [abap activate](activate.md)、[abap diff](diff.md)、[abap status](status.md)、[abap pull](pull.md)
 - 测试: `test/unit/inspect.test.ts`、`test/unit/inspect-activation.test.ts`、`test/unit/inspect-versions-symbols.test.ts`（versions 列表/show/out/NOT_SUPPORTED/参数校验、symbols 扁平化/行号/过滤/非类对象）
-- 修复脚本：直接走 `abap inspect <obj> --activation --json` + `abap activate <obj> --yes --json`（agent 按 SKILL.md 错误恢复表现写）
+- 修复路径：直接走 `abap inspect <obj> --activation` + `abap activate <obj> --yes`（agent 按 SKILL.md 错误恢复表现写）

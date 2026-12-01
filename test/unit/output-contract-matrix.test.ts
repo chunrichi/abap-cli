@@ -22,7 +22,6 @@ import { Command } from 'commander';
 import { CliExit } from '../../src/abap_cli/output/exit.js';
 import { categoryOf, type ErrorCode } from '../../src/abap_cli/output/error-codes.js';
 import { exitCodeFor } from '../../src/abap_cli/output/exit-codes.js';
-import { setProgram } from '../../src/abap_cli/output/meta.js';
 import { handleTopLevelError, type Streams } from '../../src/abap_cli/top-error.js';
 import { registerCheckCommand } from '../../src/abap_cli/commands/check.js';
 import { registerMimeCommand } from '../../src/abap_cli/commands/mime.js';
@@ -105,7 +104,6 @@ async function runContract(argv: string[]): Promise<MatrixResult> {
   }) as never);
 
   const program = makeProgram();
-  setProgram(program);
   process.argv = ['node', 'abap', ...argv];
   const streams: Streams = { stdout: process.stdout, stderr: process.stderr };
   const exit = (code?: number): never => {
@@ -125,7 +123,7 @@ async function runContract(argv: string[]): Promise<MatrixResult> {
       exitCode = error.exitCode;
     } else {
       try {
-        handleTopLevelError(error, { program, argv: process.argv, version: '0.0.0' }, streams, exit);
+        handleTopLevelError(error, { program, argv: process.argv }, streams, exit);
       } catch (caught) {
         if (caught instanceof ExitSignal) exitCode = caught.code;
         else throw caught;
@@ -147,11 +145,12 @@ function expectUsageContract(result: MatrixResult, label: string): void {
   // JSON.parse throw (the regression this matrix exists to prevent).
   const payload = JSON.parse(result.stderr) as {
     status: string;
-    error: { code: ErrorCode; category: string; message: string; details?: { help?: string } };
+    error: { code: ErrorCode; category?: string; message: string; details?: { help?: string } };
   };
   expect(payload.status, `${label}: status`).toBe('error');
   expect(payload.error.code, `${label}: code`).toBe('USAGE');
-  expect(payload.error.category, `${label}: category`).toBe(categoryOf('USAGE'));
+  // category equals code for USAGE, so the envelope omits it; the exit code carries it.
+  expect(payload.error, `${label}: category omitted when equal to code`).not.toHaveProperty('category');
   expect(result.exitCode, `${label}: exit code maps from category`).toBe(
     exitCodeFor(categoryOf(payload.error.code)),
   );
@@ -227,7 +226,7 @@ describe('output contract matrix: USAGE failures under --json', () => {
       const result = await runContract([...argv]);
       expect(result.stdout, `${argv.join(' ')}: stdout`).toBe('');
       expect(result.exitCode, `${argv.join(' ')}: exit`).toBe(2);
-      expect(result.stderr, `${argv.join(' ')}: error line`).toMatch(/^(Error:|  Try:)/m);
+      expect(result.stderr, `${argv.join(' ')}: error line`).toMatch(/^(Error \[USAGE\]:|  Try:)/m);
       expect(result.stderr, `${argv.join(' ')}: help pointer`).toContain('--help');
       expect(result.stderr, `${argv.join(' ')}: no help body`).not.toContain('Usage:');
     }

@@ -26,7 +26,7 @@ Verification is done via:
 1. **`npm run build`** — TypeScript compile gate
 2. **`npm test` (vitest)** — unit tests in `test/unit/` covering command option contracts, error codes, output envelope, config handling, and SAP wire mappings
 3. **`npm run test:integration` (vitest)** — process-level tests in `test/integration/` that spawn the built CLI (`dist/index.js`) or drive the mock ADT server over real HTTP; run `npm run build` first
-4. **`output-contract-audit.test.ts`** — automated check that all CLI errors carry the correct category/exit-code mapping and that every `--json` envelope has a stable `meta` block
+4. **`output-contract-audit.test.ts`** — automated check that all CLI errors carry the correct category/exit-code mapping, that text-mode errors print `Error [<CODE>]:`, and that `meta` appears in a JSON envelope only when there are warnings
 5. **`skill-bundle.test.ts`** — automated check that the shipped skill prompts cover every CLI command and respect frontmatter/path/length constraints
 6. **Local mock ADT server** — offline end-to-end checks (no SAP needed)
 7. **Real SAP integration** — protocol-level verification against a live system (`tests/<run-id>-*` directories)
@@ -148,15 +148,15 @@ abap push abap/src/zcl_abap_vibe_icf_data.clas.abap --yes   # or:
 abap deploy --dev --yes                                  # all 24 globals, dependency order
 
 # 2. verify the class itself, then the endpoint
-abap inspect ZCL_ABAP_VIBE_ICF_DATA --activation --json
-abap check syntax abap/src/zcl_abap_vibe_icf_data.clas.abap --json
+abap inspect ZCL_ABAP_VIBE_ICF_DATA --activation
+abap check syntax abap/src/zcl_abap_vibe_icf_data.clas.abap
 
 # 3. publish-form check (merges into the handler, 3 objects)
 abap deploy --yes
-abap deploy status --json
+abap deploy status
 
 # 4. idempotency
-abap deploy --diff --json     # every part unchanged after the previous deploy
+abap deploy --diff     # every part unchanged after the previous deploy
 ```
 
 Adding or renaming an ICF helper:
@@ -254,7 +254,7 @@ export function registerMyCommand(program: Command): void {
 ## Conventions
 
 - **Reuse, don't duplicate** — config (`loadConfig`), transport resolution (`resolveTransport`), and output helpers are shared; do not re-implement them
-- **All commands support `--json`**（见 `AGENTS.md` 的验证与架构约定）
+- **默认文本输出对 agent 可读**：失败行固定为 `Error [<CODE>]: message`，退出码给出类别；`--json` 留给脚本 / 管道 / `select`（见 `AGENTS.md` 的验证与架构约定）
 - **Credentials never in output** — passwords only via keychain / `--password` / TTY prompt
 - **SAP-side code via Dogfooding** — develop `abap/` ICF code using the CLI's own pull → edit → push loop (no Eclipse/SAP GUI); `abap deploy --dev` installs the single-class development form so each helper can be checked and activated on its own (see [ICF Service Development](#icf-service-development))
 

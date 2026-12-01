@@ -52,7 +52,7 @@ export const SCHEMA: CommandSchema = {
   ],
   globalOptions: ['--json', '--pretty-json'],
   examples: [
-    { description: 'Show the effective session store and jar state', command: 'abap session info --json' },
+    { description: 'Show the effective session store and jar state', command: 'abap session info' },
     { description: 'Forget the persisted session (e.g. after reuse was paused)', command: 'abap session reset --yes' },
   ],
   errors: [
@@ -130,7 +130,7 @@ export function registerSessionCommand(program: Command): void {
       }
       // Bare `abap session` is a USAGE failure; help is only printed by
       // `abap session --help`.
-      failMissingInvocation(cmd, "Missing subcommand: use 'session info' or 'session reset'.", 'abap session info --json');
+      failMissingInvocation(cmd, "Missing subcommand: use 'session info' or 'session reset'.", 'abap session info');
     });
 
   session
@@ -196,10 +196,10 @@ async function runSessionCommand(sub: 'info' | 'reset', opts: SessionOptions, mo
     const message = error instanceof Error ? error.message : String(error);
     throw new CliError('CONFIG_ERROR', `session ${sub} failed: ${message}`, {
       nextSteps: [
-        'Check the bound profile: abap profile list --json',
+        'Check the bound profile: abap profile list',
         'Re-bind the workspace: abap init --profile <name>',
       ],
-      example: `abap session ${sub} --json`,
+      example: `abap session ${sub}`,
       references: CONFIG_ERROR_REFERENCE,
     });
   }

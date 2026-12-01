@@ -4,7 +4,7 @@ title: abap whoami
 description: 由 SAP 系统返回当前连接的实际身份 — 用户、SID + client，以及应用服务器 / 数据库 / OS / ABAP release；需要新版内置 ICF 服务
 tags: [abap-cli, command, whoami, identity, system-side, icf, deploy]
 created at: 2026-11-03 22:35:00
-changed at: 2026-11-03 23:12:31
+changed at: 2026-12-01 22:40:00
 ---
 
 # abap whoami
@@ -16,7 +16,7 @@ changed at: 2026-11-03 23:12:31
 ## 前置条件
 
 - 工作区已绑定 profile（`.abap.json`），SAP 可达且认证成功。
-- 已部署包含 `/whoami` 端点的内置 ICF 服务：首次使用或升级 CLI 后执行 `abap deploy --yes`；`abap deploy status --json` 应显示 `current`。
+- 已部署包含 `/whoami` 端点的内置 ICF 服务：首次使用或升级 CLI 后执行 `abap deploy --yes`；`abap deploy status` 应显示 `current`。
 - 服务未部署 / 版本过旧时，`abap whoami` 报 `ICF_IDENTITY_UNAVAILABLE`（exit 8），按 `error.nextSteps` 部署后重试；`abap whoami --schema --json` 不受影响（不连 SAP）。
 
 ## Usage
@@ -50,7 +50,6 @@ Connection identity:
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap whoami", "version": "2.7.0", "timestamp": "2026-11-03T00:00:00.000Z", "durationMs": 280, "warnings": [] },
   "data": {
     "profile": "test",
     "url": "https://sap.example.com:44300",
@@ -94,7 +93,7 @@ Connection identity:
 
 ## Gotchas
 
-- **需要新版 ICF 服务**：身份端点随 2.3.0 内置服务提供；旧服务 / 未部署报 `ICF_IDENTITY_UNAVAILABLE`（exit 8）。先 `abap deploy --yes`，再用 `abap deploy status --json` 确认 `current`。
+- **需要新版 ICF 服务**：身份端点随 2.3.0 内置服务提供；旧服务 / 未部署报 `ICF_IDENTITY_UNAVAILABLE`（exit 8）。先 `abap deploy --yes`，再用 `abap deploy status` 确认 `current`。
 - **刚部署完可能短暂仍报 `ICF_IDENTITY_UNAVAILABLE`**：SICF handler 的 class load 刷新有延迟（部署页「部署后的会话缓存」），等待约 1 分钟或换新会话重试；`abap deploy status` 已显示 `current` 时不需要重复部署。
 - **身份来自系统，不来自 CLI 配置**：`user` / `system` / `client` 全部由 SAP 会话返回，profile 只标出用哪套连接参数。配置与实际登录不一致时以输出为准；这也是将来支持 SSO / ticket 认证时命令仍然有效的原因。
 - **只看工作区绑定的 profile**：命令没有 `--profile` 选项；要确认另一个 profile，先 `abap init --profile <name>` 绑定，或用 `abap profile test <name>` 做该 profile 的分层探测。
@@ -106,15 +105,12 @@ Connection identity:
 ## Examples
 
 ```bash
-# 当前连接在 SAP 系统里是谁、属于哪个系统 / 客户端
+# 当前连接在 SAP 系统里是谁、属于哪个系统 / 客户端（agent 直接读这条文本输出；脚本要字段时加 --json）
 abap whoami
-
-# 机器可读：agent / 脚本读 data.user / data.system / data.client
-abap whoami --json
 
 # 升级 CLI 后先部署新版 ICF 服务，再确认身份
 abap deploy --yes
-abap whoami --json
+abap whoami
 ```
 
 # More

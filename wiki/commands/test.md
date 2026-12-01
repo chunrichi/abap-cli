@@ -4,7 +4,7 @@ title: abap test
 description: 通过 ADT ABAP Unit API 跑类/程序单测，输出 summary 与失败用例；失败 exit 7
 tags: [abap-cli, command, test, abap-unit, adt, read-only]
 created at: 2026-10-31 14:36:00
-changed at: 2026-11-01 22:05:00
+changed at: 2026-12-01 22:40:00
 ---
 
 # abap test
@@ -26,7 +26,7 @@ abap test --schema [--json]
 - `--duration <levels>`: 逗号分隔的时长等级，取值 `short` / `medium` / `long`，默认 `short`。
 - `--all`: 等价于全选 risk + duration 等级（`--all` 与 `--risk` / `--duration` 互斥）。
 - `--strict`: 把 warning alert 也视为失败（默认 warning 不影响退出码）。
-- `--json`: 输出统一 JSON 信封，供 Agent 消费；`--pretty-json` 缩进。
+- `--json`: 输出统一 JSON 信封，供脚本 / 管道消费；`--pretty-json` 缩进。
 - `--schema`: 输出机器可读的参数 schema，不访问 SAP。
 
 ## 行为规则
@@ -49,10 +49,10 @@ abap test ZCL_MY_THING
 abap test ZCL_MY_THING --all
 
 # 只跑 dangerous 用例、把 warning 当失败
-abap test ZCL_MY_THING --risk dangerous --strict --json
+abap test ZCL_MY_THING --risk dangerous --strict
 
 # 同名多类型时显式指定类型
-abap test Z_MY_PROGRAM --type PROG --json
+abap test Z_MY_PROGRAM --type PROG
 
 # Agent 自省：当前命令的参数契约
 abap test --schema
@@ -65,7 +65,6 @@ abap test --schema
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap test", "version": "2.7.0", "timestamp": "2026-10-31T06:30:00.000Z", "durationMs": 431, "warnings": [] },
   "data": {
     "object": { "name": "ZCL_MY_THING", "type": "CLAS/OC" },
     "riskLevels": ["harmless"],
@@ -80,7 +79,6 @@ abap test --schema
 ```json
 {
   "status": "error",
-  "meta": { "command": "abap test", "version": "2.7.0", "timestamp": "2026-10-31T06:31:00.000Z", "durationMs": 398, "warnings": [] },
   "error": {
     "code": "TEST_FAILED",
     "category": "VALIDATION_ERROR",

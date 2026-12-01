@@ -84,7 +84,7 @@ describe('end-to-end: --help renders exactly once', () => {
     try {
       handleTopLevelError(
         err,
-        { program, argv: ['node', 'abap', '--help'], version: '0.0.0' },
+        { program, argv: ['node', 'abap', '--help'] },
         { stdout: process.stdout, stderr: process.stderr },
         (code?: number): never => {
           exitCode = code;

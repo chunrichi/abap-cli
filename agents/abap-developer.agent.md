@@ -33,7 +33,7 @@ metadata:
 | `AUTH_ERROR` / `TLS_ERROR` / `CONFIG_ERROR` | abap-cli-setup | `profile test`；`init` 重写 `.abap.json` |
 | `WRAPPER_NOT_DEPLOYED` | abap-cli-setup | `deploy --yes` |
 | `TABLE_NOT_FOUND` / `OBJECT_NOT_FOUND` | abap-cli-search | `search <name>` 校对 |
-| `SYNTAX_ERROR` / `ACTIVATION_FAILED` / `DDIC_NOT_SUPPORTED` | abap-cli-edit | 读 `data.errors` 修复；看 `abap create --schema` |
+| `SYNTAX_ERROR` / `ACTIVATION_FAILED` / `DDIC_NOT_SUPPORTED` | abap-cli-edit | 按 `check` 输出的 `file:line [severity] code — message` 行修复；看 `abap create --schema` |
 | `QUERY_FAILED` | abap-cli-edit | `activate <table>` |
 | `TCODE_NOT_FOUND` / `TCODE_NOT_AUTHORIZED` | abap-cli-search | 校对业务码或换有权限用户 |
 | 性能瓶颈 / 慢路径 / 优化建议 | abap-cli-performance | 先量后改；`abap check` / `abap check atc` 核验 |
@@ -41,8 +41,8 @@ metadata:
 
 ## 通用规则
 
-1. **永远 `--json`**：所有命令都支持；分支判断只看 `status` / `error.code`。
-2. **失败时 stdout 严格为空**：错误信封在 stderr。
+1. **默认不加 `--json`**：文本输出就是给 agent 读的。失败时 stderr 首行是 `Error [<code>]: ...`，随后 `Try:` / `See:`，按 code 查上方错误表；退出码给出分类。`--json` 只在脚本 / 管道（`jq`、`JSON.parse`）和 `select`（要精确字段值）时加。
+2. **失败时 stdout 为空**：错误行走 stderr；`--json` 下是 stderr 上的单个 JSON 信封。
 3. **凭证走 keychain**：密码用 `profile add/set` 写入；不在命令行传明文。
 4. **推送先小步**：`--check-only` / `--dry-run` 先看。
 5. **多文件推送用 `--atomic`**：避免半写状态。

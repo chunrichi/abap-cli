@@ -30,8 +30,8 @@
 | 8 | NOT_FOUND | 对象未找到 |
 | 9 | LOCKED | 对象被锁 |
 
-`error.category` 在 `--json` 信封中 1:1 对应退出码。≥10 保留。
+退出码与错误分类 1:1；文本模式错误行带 `Error [<code>]:`，`--json` 信封只在分类与 code 不同时输出 `category`。≥10 保留。
 
 ## JSON 输出契约参考
 
-- `--json` 中的路径字段统一使用 `/` 分隔（POSIX 风格），不随运行平台变化；以 `abap <cmd> --schema --json` 为准。
+- `--json` 中的路径字段统一使用 `/` 分隔（POSIX 风格），不随运行平台变化；以 `abap <cmd> --schema` 为准。

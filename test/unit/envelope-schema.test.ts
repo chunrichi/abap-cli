@@ -5,12 +5,12 @@
  * (single source of truth). This test:
  *  1. Validates the schema file itself (well-formed, one success/error branch).
  *  2. Validates renderResult / renderError output against the schema.
- *  3. Validates the extension-meta variant and the reduced --schema meta.
+ *  3. Validates the warnings-only meta and that --schema output carries no meta.
  *  4. Runs EVERY registered command (scan of src/abap_cli/commands/*.ts):
  *       - failure path (unknown option): error envelope on stderr, stdout empty,
  * exit 2, schema-valid — the stream-separation contract.
  *       - success path (commands with --schema): success envelope on stdout,
- *         schema-valid with reduced meta.
+ *         schema-valid without meta.
  *  5. Asserts extension errors use dedicated EXTENSION_* codes and never
  *     masquerade as built-in codes.
  */
@@ -96,6 +96,9 @@ function validate(inst: unknown, schema: Schema, root: Schema, p: string): strin
 
   if (inst !== null && typeof inst === 'object') {
     if (Array.isArray(inst)) {
+      if (typeof schema.minItems === 'number' && inst.length < schema.minItems) {
+        errors.push(at(`must have at least ${schema.minItems} item(s)`));
+      }
       if (schema.items) {
         (inst as unknown[]).forEach((item, i) => {
           errors.push(...validate(item, schema.items as Schema, root, `${p}[${i}]`));
@@ -162,7 +165,7 @@ async function runCli(program: Command, args: string[]): Promise<CliOutcome> {
     } catch (error) {
       handleTopLevelError(
         error,
-        { program, argv: process.argv, version: '0.0.0-test' },
+        { program, argv: process.argv },
         streams,
         (code?: number): never => {
           exitCode = code;
@@ -239,10 +242,18 @@ describe('P1 envelope JSON Schema (cli-output.schema.json)', () => {
     const branches = schema.oneOf as Schema[];
     expect(branches).toHaveLength(2);
     expect(branches.map((b) => b.title)).toEqual(['success', 'error']);
-    // The validator itself accepts a minimal valid success envelope.
+    // The validator itself accepts a minimal valid success envelope (no meta)…
+    expect(validate({ status: 'success', data: {} }, schema, schema)).toEqual([]);
+    // …and one that carries warnings as its only meta.
     expect(
-      validate({ status: 'success', data: {}, meta: { command: 'abap x', version: '1', durationMs: 1 } }, schema, schema),
+      validate({ status: 'success', data: {}, meta: { warnings: [{ code: 'LOCAL_FILE_KEPT', message: 'kept' }] } }, schema, schema),
     ).toEqual([]);
+    // An empty warnings list and the retired command/version/timestamp meta are rejected.
+    expect(validate({ status: 'success', data: {}, meta: { warnings: [] } }, schema, schema)).not.toEqual([]);
+    expect(validate({ status: 'success', data: {}, meta: { command: 'abap x', version: '1', durationMs: 1 } }, schema, schema)).not.toEqual([]);
+    // An error only needs code + message; category is optional.
+    expect(validate({ status: 'error', error: { code: 'USAGE', message: 'bad' } }, schema, schema)).toEqual([]);
+    expect(validate({ status: 'error', error: { code: 'LOCK_FAILED', category: 'LOCKED', message: 'locked' } }, schema, schema)).toEqual([]);
     // And rejects garbage.
     expect(validate({}, schema, schema)).not.toEqual([]);
   });
@@ -264,7 +275,7 @@ describe('P1 envelope JSON Schema (cli-output.schema.json)', () => {
 
   it('data is always an object — a scalar data payload is rejected', () => {
     expect(
-      validate({ status: 'success', data: 'nope', meta: { command: 'x', version: '1', durationMs: 1 } }, schema, schema),
+      validate({ status: 'success', data: 'nope' }, schema, schema),
     ).not.toEqual([]);
   });
 
@@ -295,13 +306,13 @@ describe('P1 per-command contract validation', () => {
   });
 
   it.each(entries.filter((e) => e.hasSchema))(
-    '$name --schema success: envelope on stdout, schema-valid with reduced meta',
+    '$name --schema success: envelope on stdout, schema-valid without meta',
     async ({ name }) => {
       const res = await runCli(program, [name, '--schema', '--json']);
       const envelope = parseEnvelope(res.stdout);
       expect(validate(envelope, schema, schema)).toEqual([]);
       expect(envelope.status).toBe('success');
-      expect(Object.keys((envelope.meta as Record<string, unknown>)).sort()).toEqual(['command', 'durationMs', 'version']);
+      expect(envelope).not.toHaveProperty('meta');
     },
   );
 });

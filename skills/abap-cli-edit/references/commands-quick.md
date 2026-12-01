@@ -167,10 +167,10 @@ abap publish <object-name> [options]
   ```bash
   abap publish ZUI_MY_SERVICE
   ```
-- Publish and print the full envelope
+- Publish a service binding
 
   ```bash
-  abap publish ZUI_MY_SERVICE --json
+  abap publish ZUI_MY_SERVICE
   ```
 
 ## `abap unpublish`
@@ -188,10 +188,10 @@ abap unpublish <object-name> [options]
   ```bash
   abap unpublish ZUI_MY_SERVICE
   ```
-- Unpublish and print the full envelope
+- Unpublish a service binding
 
   ```bash
-  abap unpublish ZUI_MY_SERVICE --json
+  abap unpublish ZUI_MY_SERVICE
   ```
 
 ## `abap create local`

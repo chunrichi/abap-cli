@@ -28,7 +28,7 @@ metadata:
 - 离线起一份草稿（`create local`）再 push
 - DDIC 定义 CRUD：`pull <name> --type DOMA|DTEL|TABL|STRU`、`create <type> <name> --file <json>`、`push <name>.<type>.json`。TABL/STRU 现在遵循 abap-file-format 三件套（`--file` 指向 main `.tabl.json` + 同目录 `.tabl.ddic` + 可选 `.tabl.settings.json`）；只有 main JSON 时回落 legacy wire-flat（详见 workflow.md 变体 2）。**写新 TABL/STRU 时直接 `cp` [assets/tabl-templates](./assets/tabl-templates/README.md) 里的 DDL 骨架**（5 个场景：透明表 / include / 货币金额 / 数量单位 / STRU），别凭空写 `@AbapCatalog.*` 注释
 - 上传 UI 资产（JavaScript / CSS / 图片 / 模板）到 SAP MIME Repository（SE80）→ `mime create / push`；删 MIME 目录走 `mime delete --recursive`
-- 写盘前用官方 AFF schema 严格校验本地 JSON（CLAS / INTF / PROG / FUGR / TABL / STRU / DOMA / DTEL / HTTP / TRAN / TTYP / MSAG / DDLS / APLO / CHDO / EVTB / SMBC / ENHO / ENHS）→ `validate:aff <file-or-dir> --json`（纯本地 ajv + Draft 2020-12，**不进 SAP**；CI / pretest gate）。退出码即结论：`0` 通过（含 WARN）、`2` 参数/路径错误、`7` 校验失败（`error.details.files[]` 列出每个失败文件与 `missingCompanions`）
+- 写盘前用官方 AFF schema 严格校验本地 JSON（CLAS / INTF / PROG / FUGR / TABL / STRU / DOMA / DTEL / HTTP / TRAN / TTYP / MSAG / DDLS / APLO / CHDO / EVTB / SMBC / ENHO / ENHS）→ `validate:aff <file-or-dir>`（纯本地 ajv + Draft 2020-12，**不进 SAP**；CI / pretest gate）。退出码即结论：`0` 通过（含 WARN）、`2` 参数/路径错误、`7` 校验失败（按文件输出 `FAIL <file>: <schema 路径>: <错误>` 行；`--json` 时在 `error.details.files[]`，含 `missingCompanions`）
 - 发布/取消发布 OData 服务绑定（SRVB）的本地 endpoint：`abap publish <SRVB>` / `abap unpublish <SRVB>`（ADT publish/unpublish job；版本从绑定元数据推导）
 - 清理或审计 SAP 上的对象：列出包内对象用 `list --package <pkg> [--type <type>]`（只读）；删除单个对象用 `delete <name> --type <type> [--tr <req>] --yes`（lock → delete → unlock，必传 `--yes`，非本地包（`$` 前缀之外）必传 `--tr`，与 `push` 语义一致）。常用于删除一次性探针类 / $TMP 草稿清理 / 批量接管前先看包
 
@@ -69,9 +69,9 @@ MIME Repository（SE80 / UI 资产）？
 └── 删目录 → mime delete /<path> [--recursive] --tr <request> --yes
 
 AFF 写盘前 gate（纯本地，不进 SAP）
-├── 单文件 → validate:aff <file>.tabl.json --json
-├── 目录递归 → validate:aff src/ --json
-└── 多路径 → validate:aff src/ --wire tmp/s4h/wire/ --json   # 同时扫 AFF 目录 + wire 目录
+├── 单文件 → validate:aff <file>.tabl.json
+├── 目录递归 → validate:aff src/
+└── 多路径 → validate:aff src/ --wire tmp/s4h/wire/   # 同时扫 AFF 目录 + wire 目录
 ```
 
 ## 支持的对象类型（权威列表）
@@ -162,7 +162,7 @@ CLI 解析器（[tabl-artifact.ts:parseTablDdic](https://github.com/chunrichi/ab
 2. **transport 解析**：已绑定 / 本地包（`$` 前缀，如 `$TMP`）无需 `--tr`；其余必填 `--tr` 或跳 `abap-cli-setup` 用 `transport` 解析脚本
 3. **`--atomic`** 多文件必加：任一失败零写入
 4. **`--dry-run`** 大改动前先看 plan
-5. **`--json`**：解析信封，失败时看 `error.code`
+5. **读错误码**：失败时 stderr 首行 `Error [<code>]: ...` + `Try:`，按下方错误表处理
 
 ## 错误恢复（本 skill 专属错误码）
 
@@ -197,7 +197,7 @@ CLI 解析器（[tabl-artifact.ts:parseTablDdic](https://github.com/chunrichi/ab
 | `channel-adt` / `channel-icf` | TTYP/MSAG/DDLS 通道检测 | `CHANNEL_DETECTION_FAILED` / `DDLS_NOT_SUPPORTED_ON_ECC` |
 | `read` | textpool 读（混合模式 pre-stage） | 通常不报错 |
 
-> ⚠️ **textpool 写看系统**：写需要系统提供 ADT text-elements 服务（S/4HANA、SAP_BASIS 7.51+）；先看 `pull --textpool --json` 的 `data.writable`。`writable: false` 的系统（ECC EHP7/EHP8）走 ICF POST，无条件报 `TEXTPOOL_WRITE_UNSUPPORTED`。textpool **读**始终可用；写不可用时选择屏幕标签改用 `SELECTION-SCREEN COMMENT <pos>(<len>) lbl_xxx` + `INITIALIZATION` 赋值。详见 [references/workflow.md 变体 8](./references/workflow.md)。
+> ⚠️ **textpool 写看系统**：写需要系统提供 ADT text-elements 服务（S/4HANA、SAP_BASIS 7.51+）；先看 `pull --textpool` 输出里的 `writable:`。`writable: false` 的系统（ECC EHP7/EHP8）走 ICF POST，无条件报 `TEXTPOOL_WRITE_UNSUPPORTED`。textpool **读**始终可用；写不可用时选择屏幕标签改用 `SELECTION-SCREEN COMMENT <pos>(<len>) lbl_xxx` + `INITIALIZATION` 赋值。详见 [references/workflow.md 变体 8](./references/workflow.md)。
 
 ## 注入安全（DDIC）
 
@@ -207,7 +207,7 @@ CLI 解析器（[tabl-artifact.ts:parseTablDdic](https://github.com/chunrichi/ab
 
 ## 通用规则
 
-1. **永远 `--json`**：`status` / `error.code` 分支
+1. **默认不加 `--json`**：读文本输出，失败时 stderr 首行是 `Error [<code>]: ...`；脚本 / 管道需要字段时才加 `--json`
 2. **`check syntax` 默认对 SAP**：无副作用，可反复跑
 3. **`--atomic` 防雪崩**：多文件必加
 4. **`push` 报 activated 还要 `inspect --activation`（[abap-cli-search]）复核**：method / OSI 层级是真机经验

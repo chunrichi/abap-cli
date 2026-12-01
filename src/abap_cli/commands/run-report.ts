@@ -50,7 +50,7 @@ export const SCHEMA = {
   globalOptions: ['--json', '--pretty-json'],
   examples: [
     { description: 'Run a report and print its list', command: 'abap run-report ZR_MY_REPORT' },
-    { description: 'Run with a selection variant, as JSON', command: 'abap run-report ZR_MY_REPORT --variant VAR1 --json' },
+    { description: 'Run with a selection variant', command: 'abap run-report ZR_MY_REPORT --variant VAR1' },
     { description: 'Run with --format tsv for machine-readable rows', command: 'abap run-report ZR_MY_REPORT --format tsv' },
     { description: 'Pass selection-screen params (forwarded to SAP, echoed in response)', command: 'abap run-report ZR_MY_REPORT --param P_USERNAME=DEVELOPER --param P_MAX=10' },
   ],

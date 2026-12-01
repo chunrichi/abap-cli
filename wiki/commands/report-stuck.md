@@ -4,7 +4,7 @@ title: abap report-stuck
 description: "把一次 agent 卡死记录成本地 JSON 报告（离线、不连 SAP / 网络），供事后 offline triage。"
 tags: [abap-cli, command, report-stuck, meta, local, triage, feedback-loop]
 created at: 2026-10-29 14:30:14
-changed at: 2026-11-01 22:05:00
+changed at: 2026-12-01 22:40:00
 ---
 
 # abap report-stuck
@@ -40,8 +40,7 @@ abap report-stuck --schema --json
 abap report-stuck \
   --goal "push ZCL_DEMO" \
   --tried "retried 3x; syntax check OK; push 报 LOCK_FAILED" \
-  --where "abap push src/zcl_demo.clas.abap --tr NDK900123 --yes" \
-  --json
+  --where "abap push src/zcl_demo.clas.abap --tr NDK900123 --yes"
 
 # 记录一次卡死的 deploy
 abap report-stuck --goal "deploy ICF service" --tried "deploy --yes 两次均超时" --where "abap deploy --yes"
@@ -57,7 +56,6 @@ abap report-stuck --schema --json
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap report-stuck", "version": "2.7.0", "timestamp": "2026-10-31T05:36:20.430Z", "durationMs": 6, "warnings": [] },
   "data": {
     "id": "STUCK-20261031T053620-7f3a",
     "recorded": true,
@@ -71,11 +69,10 @@ abap report-stuck --schema --json
 ```json
 {
   "status": "success",
+  "data": { "id": "STUCK-DEGRADED-20261031T053702-1b2c", "recorded": false, "echo": { "goal": "push ZCL_DEMO", "tried": "retried 3x", "where": "abap push" } },
   "meta": {
-    "command": "abap report-stuck", "version": "2.7.0", "timestamp": "2026-10-31T05:37:02.901Z", "durationMs": 4,
     "warnings": [ { "code": "STUCK_REPORT_DEGRADED", "message": "Could not write stuck report to /home/user/.abap-cli/reports (STUCK-DEGRADED-20261031T053702-1b2c)." } ]
-  },
-  "data": { "id": "STUCK-DEGRADED-20261031T053702-1b2c", "recorded": false, "echo": { "goal": "push ZCL_DEMO", "tried": "retried 3x", "where": "abap push" } }
+  }
 }
 ```
 

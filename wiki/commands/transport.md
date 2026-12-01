@@ -4,7 +4,7 @@ title: abap transport
 description: 管理 SAP 传输请求（CTS）— list 列当前用户请求 / create 新建（写操作）/ show 查看请求元数据 / resolve 解析对象所属请求 / assign 把对象挂到请求（写操作，已挂则 no-op）/ check 写前预检查询将记录到哪个请求 / release 释放请求（不可逆）；create / assign / release 在非 TTY 需 --yes 或 --dry-run
 tags: [abap-cli, command, transport, cts, trkorr, list, create, show, resolve, assign, check, release, dry-run]
 created at: 2026-08-07 00:39:21
-changed at: 2026-11-01 22:05:00
+changed at: 2026-12-01 22:40:00
 ---
 
 # abap transport
@@ -118,13 +118,13 @@ abap transport assign ZCL_DEMO --tr NDK123456 --yes
 abap transport assign ZCL_DEMO --tr NDK123456 --dry-run
 
 # 写前检查：该变更会记录到哪个请求
-abap transport check ZCL_DEMO --json
+abap transport check ZCL_DEMO
 
 # 预演释放（不调 SAP）
-abap transport release DEVK900001 --dry-run --json
+abap transport release DEVK900001 --dry-run
 
 # 释放请求（不可逆，--yes 确认）
-abap transport release DEVK900001 --yes --json
+abap transport release DEVK900001 --yes
 ```
 
 ## Expected Output
@@ -134,7 +134,6 @@ abap transport release DEVK900001 --yes --json
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap transport list", "version": "0.2.0", "timestamp": "2026-08-07T00:39:21.000Z", "durationMs": 300, "warnings": [] },
   "data": {
     "workbench": [
       { "number": "DEVK900001", "description": "My feature work", "status": "D", "owner": "DEV" }
@@ -149,7 +148,6 @@ abap transport release DEVK900001 --yes --json
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap transport create", "version": "0.2.0", "timestamp": "2026-08-07T00:39:21.000Z", "durationMs": 500, "warnings": [] },
   "data": { "transport": "DEVK900123", "description": "My feature work", "package": "$TMP" }
 }
 ```
@@ -159,7 +157,6 @@ abap transport release DEVK900001 --yes --json
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap transport create", "version": "0.2.0", "timestamp": "2026-08-07T00:39:21.000Z", "durationMs": 20, "warnings": [] },
   "data": { "transport": null, "description": "My feature work", "package": "ZTMP", "dryRun": true, "ref": "/sap/bc/adt/packages/ZTMP" }
 }
 ```
@@ -169,7 +166,6 @@ abap transport release DEVK900001 --yes --json
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap transport show", "version": "0.2.0", "timestamp": "2026-08-07T00:39:21.000Z", "durationMs": 250, "warnings": [] },
   "data": {
     "number": "NDK123456",
     "description": "Mock request 1",
@@ -202,7 +198,6 @@ abap transport release DEVK900001 --yes --json
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap transport resolve", "version": "0.2.0", "timestamp": "2026-08-07T00:39:21.000Z", "durationMs": 200, "warnings": [] },
   "data": {
     "object": "ZCL_DEMO",
     "transports": [
@@ -217,7 +212,6 @@ abap transport release DEVK900001 --yes --json
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap transport assign", "version": "0.2.0", "timestamp": "2026-08-07T00:39:21.000Z", "durationMs": 400, "warnings": [] },
   "data": { "object": "ZCL_DEMO", "transport": "NDK123456", "assigned": true }
 }
 ```
@@ -225,7 +219,6 @@ abap transport release DEVK900001 --yes --json
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap transport assign", "version": "0.2.0", "timestamp": "2026-08-07T00:39:21.000Z", "durationMs": 300, "warnings": [] },
   "data": { "object": "ZCL_DEMO", "transport": "NDK123456", "assigned": false }
 }
 ```
@@ -235,7 +228,6 @@ abap transport release DEVK900001 --yes --json
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap transport check", "version": "2.7.0", "timestamp": "2026-11-01T00:20:00.000Z", "durationMs": 220, "warnings": [] },
   "data": {
     "object": "ZCL_DEMO",
     "ok": true,
@@ -251,7 +243,6 @@ abap transport release DEVK900001 --yes --json
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap transport check", "version": "2.7.0", "timestamp": "2026-11-01T00:20:00.000Z", "durationMs": 210, "warnings": [] },
   "data": {
     "object": "ZCL_DEMO",
     "ok": false,
@@ -267,7 +258,6 @@ abap transport release DEVK900001 --yes --json
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap transport release", "version": "2.7.0", "timestamp": "2026-11-01T00:20:00.000Z", "durationMs": 900, "warnings": [] },
   "data": {
     "transport": "DEVK900001",
     "released": true,
@@ -283,7 +273,6 @@ abap transport release DEVK900001 --yes --json
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap transport release", "version": "2.7.0", "timestamp": "2026-11-01T00:20:00.000Z", "durationMs": 15, "warnings": [] },
   "data": { "transport": "DEVK900001", "dryRun": true, "released": false }
 }
 ```
@@ -293,10 +282,8 @@ abap transport release DEVK900001 --yes --json
 ```json
 {
   "status": "error",
-  "meta": { "command": "abap transport create", "version": "0.2.0", "timestamp": "2026-08-07T00:39:21.000Z", "durationMs": 10, "warnings": [] },
   "error": {
     "code": "VALIDATION_ERROR",
-    "category": "VALIDATION_ERROR",
     "message": "transport create is a write operation; confirm with --yes or pass --dry-run.",
     "details": { "nextSteps": ["Re-run with --yes to actually create the transport.", "Or pass --dry-run to preview the request without creating it."], "example": "abap transport create \"<description>\" --yes" }
   }
@@ -308,10 +295,8 @@ abap transport release DEVK900001 --yes --json
 ```json
 {
   "status": "error",
-  "meta": { "command": "abap transport show", "version": "0.2.0", "timestamp": "2026-08-07T00:39:21.000Z", "durationMs": 200, "warnings": [] },
   "error": {
     "code": "NOT_FOUND",
-    "category": "NOT_FOUND",
     "message": "Transport request Z_NOPE not found",
     "details": { "nextSteps": ["List your requests: 'abap transport list'", "Create one: 'abap transport create <description>'"], "example": "abap transport show NDK123456" }
   }

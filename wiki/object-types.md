@@ -4,7 +4,7 @@ title: 支持的对象类型
 description: abap CLI 支持的 ABAP 对象类型总览 — 52 个类型码 × create/pull/push/delete 路由（ADT / ICF）与本地 AFF 文件布局
 tags: [abap-cli, object-types, ddic, http, sicf, reference]
 created at: 2026-08-29 10:00:00
-changed at: 2026-11-12 23:15:00
+changed at: 2026-12-01 22:58:00
 ---
 
 # 支持的对象类型
@@ -116,7 +116,7 @@ abap CLI 的类型注册表（`src/abap_cli/types/registry.ts`）覆盖 **52 个
 
 ```bash
 # 拉一个已有 SICF 节点（可传输节点也可以，用于只读查看）
-abap pull ZMY_SERVICE --type HTTP --json
+abap pull ZMY_SERVICE --type HTTP
 
 # 创建（必须 --file，走真实 SAP；只支持本地包）
 abap create HTTP ZMY_SERVICE --file src/zmy_service.http.json --package '$TMP' --description "My service"

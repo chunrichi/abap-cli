@@ -45,7 +45,7 @@ metadata:
 ├── 关键词含 "跑 / 查表数据 / select / run / test / 单测 / ABAP Unit / 翻页" → abap-cli-data
 ├── 关键词含 "慢 / 性能 / 优化 / N² / FOR ALL ENTRIES / 内表 / HASHED / AMDP / CDS" → abap-cli-performance
 ├── 关键词含 "反馈 / bug / issue / 提 issue" → 本 meta skill → 建 GitHub issue（见下）
-├── 关键词含 "stuck / 卡死" → 本 meta skill → abap report-stuck --goal ... --tried ... --where ... --json
+├── 关键词含 "stuck / 卡死" → 本 meta skill → abap report-stuck --goal ... --tried ... --where ...
 └── 模糊 / 无法分类 → 留在 abap-cli（meta），先问用户 1 个澄清问题，再路由
 ```
 
@@ -64,7 +64,7 @@ CLI 行为不对 / 缺功能时，直接建 GitHub issue，**默认仓库 `chunr
 **issue 正文模板**（缺什么写 unknown，不要编）：
 
 - CLI 与 Node 版本：`abap --version`、`node -v`
-- 失败命令的完整参数、期望 vs 实际、错误码 / 退出码（附 `--json` 错误信封更有用）
+- 失败命令的完整参数、期望 vs 实际、错误码 / 退出码（stderr 的 `Error [<code>]:` 行与 `Try:` 原文）
 - 环境：on-prem / BTP、SAP release（与问题相关时）
 - 最小复现步骤
 - **脱敏**：不含密码、`.abap.json` 内容、业务数据、内网地址
@@ -79,8 +79,7 @@ CLI 行为不对 / 缺功能时，直接建 GitHub issue，**默认仓库 `chunr
 abap report-stuck \
     --goal "Create ZCL_ORDER class" \
     --tried "search ZCL_ORDER; pull ZCL_ORDER; check syntax; push --tr DEVK900001 --yes" \
-    --where "abap push src/zcl_order.clas.abap" \
-    --json
+    --where "abap push src/zcl_order.clas.abap"
 ```
 
 | flag | 含义 | 必填 |

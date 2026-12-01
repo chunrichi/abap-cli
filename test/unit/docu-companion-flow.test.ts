@@ -128,7 +128,7 @@ describe('pull DOCU companion', () => {
     ]);
     expect(out.data.written).toEqual([MAIN, COMPANION]);
     expect(readCompanion()).toEqual({ formatVersion: '1', lines: DOCU_LINES });
-    expect(out.meta.warnings).toEqual([]);
+    expect(out.meta).toBeUndefined(); // no warnings → no meta block
   });
 
   it('does not write a companion when SAP reports DOCU_NOT_FOUND', async () => {

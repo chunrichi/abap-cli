@@ -94,7 +94,7 @@ metadata:
 
 ## 通用规则
 
-1. **永远 `--json`**：`status` / `error.code` 分支；`select` 可放心反复调用（不修改数据、不加锁、不写 transport）
+1. **`select` 加 `--json`**（要精确字段值）；其它命令读默认文本输出，失败时 stderr 首行是 `Error [<code>]: ...`，按 code 分支。`select` 可放心反复调用（不修改数据、不加锁、不写 transport）
 2. **`run --method` 前先看 `deploy status`**（[abap-cli-setup]）：若 `WRAPPER_NOT_DEPLOYED`，跳 `abap-cli-setup` 部署
 3. **`run` 业务退出码 vs CLI 退出码**：`data.exitCode` 是**业务退出码**（SAP 端写），CLI 退出码是命令本身状态——`jq '.data.exitCode'` 读业务码
 4. **`select --count-only` 比 `select --limit 10000` 快**：只取 `COUNT(*)`，不取明细行

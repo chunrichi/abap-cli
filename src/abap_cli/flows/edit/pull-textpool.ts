@@ -129,7 +129,7 @@ export async function runPullTextpool(objectName: string, type: string | undefin
       skipped,
       failed,
     }),
-    human: `Pulled textpool for ${objType} ${objectName} (route: ${route})`,
+    human: `Pulled textpool for ${objType} ${objectName} (route: ${route}, writable: ${capability?.write ?? false})`,
   };
 }
 

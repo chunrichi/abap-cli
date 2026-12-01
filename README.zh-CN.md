@@ -8,7 +8,7 @@
   <a href="https://nodejs.org"><img alt="Node.js 24.22.1+" src="https://img.shields.io/badge/node-%3E%3D24.22.1-brightgreen.svg"></a>
 </p>
 
-`abap-cli` 把 SAP 的 ADT REST API，连同 ADT 覆盖不到的那部分能力所需的捆绑 ABAP 服务，收敛成一条命令链：pull → 编辑 → check → push → run → 验证。每条命令都支持 `--json` 并提供 `--schema` 契约，npm 包还自带 skills 与 agent 定义，所以 AI agent 可以完全脱离 GUI 端到端驱动 SAP。
+`abap-cli` 把 SAP 的 ADT REST API，连同 ADT 覆盖不到的那部分能力所需的捆绑 ABAP 服务，收敛成一条命令链：pull → 编辑 → check → push → run → 验证。每条命令都提供 `--schema` 契约，默认文本输出就能被 agent 直接读懂（失败行是 `Error [<CODE>]:`，退出码给出错误类别），脚本需要字段时再加 `--json`；npm 包还自带 skills 与 agent 定义，所以 AI agent 可以完全脱离 GUI 端到端驱动 SAP。
 
 🌐 **项目主页**: [chunrichi.github.io/abap-cli](https://chunrichi.github.io/abap-cli/)
 
@@ -28,7 +28,7 @@ abap pull ZCL_MY_CLASS                                  # 类 + 源码 part → 
 abap push src/zcl_my_class.clas.abap --tr DEVK900001    # 锁 → 写 → 激活 → 解锁
 ```
 
-因为每条命令都说 `--json`，agent 可以不间断地跑同一个循环——`pull` → 编辑 → `check syntax` → `push` → `run` → 验证——并靠稳定的错误码而不是自然语言去恢复。
+每次失败都带稳定错误码——stderr 的 `Error [<CODE>]: ...` 行加上按类别区分的退出码——agent 可以不间断地跑同一个循环（`pull` → 编辑 → `check syntax` → `push` → `run` → 验证），并靠错误码而不是自然语言去恢复。
 
 ### 替代 GUI 里的往返操作
 
@@ -58,7 +58,7 @@ abap push src/zcl_my_class.clas.abap --tr DEVK900001    # 锁 → 写 → 激活
 - **只读探查 SAP**——`search`、`inspect`、`where-used`、`tcode`、`list`、`dumps`、`fields`、`select`、`run-report` 都不改系统。
 - **运行与验证**——`abap run` 执行类（classrun）或 PUBLIC STATIC 方法；`abap run-report` 返回列表输出；`abap select` 就是 SE16N 的等价物。
 - **管理传输**——`transport list / create / show / resolve / assign`，`push` 时按对象自动解析。
-- **交给 agent**——所有命令都有 `--json` 与 `--schema`，退出码按类别稳定，npm 包自带 skills 与 agent 上下文，用 `abap init --agent` 一键安装。
+- **交给 agent**——文本输出带 `Error [<CODE>]:` 行、退出码按类别稳定，脚本需要字段时有 `--json` / `--schema`，npm 包自带 skills 与 agent 上下文，用 `abap init --agent` 一键安装。
 
 ---
 
@@ -99,7 +99,7 @@ abap pull ZCL_MY_CLASS
 abap push src/zcl_my_class.clas.abap --tr DEVK900001
 
 # 4. 没有打开的 transport？现建一个
-abap transport create "Feature work" --yes --json
+abap transport create "Feature work" --yes
 ```
 
 在终端里裸跑 `abap init` 会进入交互向导。
@@ -131,7 +131,7 @@ abap init --agent agents    # agents | copilot | claude | cursor | generic
 
 ```mermaid
 graph LR
-    A[Agent / 编辑器] -->|abap 命令, --json| C[abap-cli<br/>TypeScript CLI]
+    A[Agent / 编辑器] -->|abap 命令（文本 / --json）| C[abap-cli<br/>TypeScript CLI]
     C -->|ADT REST API| S1[SAP ADT]
     C -->|JSON /sap/abap_cli| S2[捆绑 ICF 服务]
     C <-->|AFF 文件| F[src/]
@@ -200,7 +200,7 @@ src/(ui2)cl_json.clas.abap                # 命名空间对象 /UI2/CL_JSON
 | `abap types` | 打印 CLI 类型 ↔ TADIR / DDIC 映射，纯本地（`<type>`、`--tadir-object`） |
 | `abap report-stuck` | 在本地记录 agent 卡死报告用于 triage（`--goal`、`--tried`、`--where`） |
 
-所有命令支持 `--json`（紧凑）和 `--pretty-json`（缩进）。每个顶层命令还支持 `--schema --json`，在不连 SAP 的情况下返回参数、选项、允许值、示例与错误码；嵌套子命令（如 `create local`、`transport list`、`deploy status`）只提供 `--help`。
+默认输出是紧凑文本：成功写 stdout，失败写 stderr，形如 `Error [<CODE>]: message` 后跟 `Try:` / `See:`——agent 直接读这行。`--json`（紧凑）与 `--pretty-json`（缩进）切换到机器信封；每个顶层命令还支持 `--schema`，在不连 SAP 的情况下以 JSON 返回参数、选项、允许值、示例与错误码；嵌套子命令（如 `create local`、`transport list`、`deploy status`）只提供 `--help`。
 
 ---
 
@@ -214,22 +214,28 @@ src/(ui2)cl_json.clas.abap                # 命名空间对象 /UI2/CL_JSON
 
 ## 为 agent 设计
 
-### `--json` 契约
+### 输出契约
 
-```jsonc
-// 成功 — 写 stdout，exit 0
-{ "status": "success", "meta": { "command": "abap pull", "version": "2.7.0", "timestamp": "...", "durationMs": 42, "warnings": [] }, "data": { /* ... */ } }
-
-// 失败 — 写 stderr，非零退出码，stdout 保持为空
-{ "status": "error", "meta": { /* ... */ }, "error": { "code": "NO_TRANSPORT", "category": "VALIDATION_ERROR", "message": "..." } }
+```text
+# 失败 — 写 stderr，非零退出码，stdout 保持为空
+Error [NO_TRANSPORT]: No open transport request found for package ZDEV
+  Try: abap transport create "Feature work" --yes / abap push ... --tr DEVK900001
 ```
 
-退出码稳定且与 `error.category` 一一对应：`0` 成功、`1` 未知、`2` 用法、`3` 配置、`4` TLS、`5` 认证、`6` SAP、`7` 校验、`8` 未找到、`9` 锁定。警告只进 `meta.warnings`，不改变退出码。另有保留区退出码：`64` 本版本不支持 DDLS、`65` 通道探测。
+```jsonc
+// --json 成功 — 写 stdout，exit 0
+{ "status": "success", "data": { /* ... */ } }
+
+// --json 失败 — 写 stderr，非零退出码，stdout 保持为空
+{ "status": "error", "error": { "code": "NO_TRANSPORT", "message": "...", "nextSteps": ["..."] } }
+```
+
+退出码稳定且与错误类别一一对应：`0` 成功、`1` 未知、`2` 用法、`3` 配置、`4` TLS、`5` 认证、`6` SAP、`7` 校验、`8` 未找到、`9` 锁定。另有保留区退出码：`64` 本版本不支持 DDLS、`65` 通道探测。`meta` 只在有 warning 时出现（`{ "warnings": [...] }`），`error.category` 只在它不同于 `error.code` 时出现。
 
 ### 命令自描述
 
 ```bash
-abap select --schema --json    # 参数、选项、允许值、示例、错误码
+abap select --schema    # 参数、选项、允许值、示例、错误码
 ```
 
 agent 可以直接从二进制里发现整个命令面——不用查文档，也不用在 prompt 里猜。`--schema` 同时是[命令参考](docs/commands.md)的唯一生成来源。
@@ -275,7 +281,7 @@ npm 包内含 6 个 skill 和 1 个 agent 定义：
 - [docs/configuration.md](docs/configuration.md)——profile、`.abap.json`、凭证、环境变量
 - [docs/commands.md](docs/commands.md)——生成的命令与参数参考
 - [docs/supported.md](docs/supported.md)——支持的对象类型、产物文件集、通道路由与逐类型注意事项
-- [docs/agent-integration.md](docs/agent-integration.md)——`--json` 信封、错误码、agent 循环
+- [docs/agent-integration.md](docs/agent-integration.md)——输出契约（文本 + `--json` 信封）、错误码、agent 循环
 - [docs/architecture.md](docs/architecture.md)——三层架构与捆绑 ICF 服务
 - [docs/development.md](docs/development.md)——构建、测试、发布、新增命令
 - [wiki/index.md](wiki/index.md)——知识库：对象类型、覆盖率矩阵、设计决策

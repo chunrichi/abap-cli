@@ -25,7 +25,7 @@ export const SCHEMA: CommandSchema = {
   globalOptions: ['--json'],
   examples: [
     { description: 'Find references to a class', command: 'abap where-used ZCL_TARGET --type CLAS' },
-    { description: 'JSON envelope via the references alias', command: 'abap references ZTAB_TARGET --type TABL --ref-type TABL --json' },
+    { description: 'Same lookup through the references alias', command: 'abap references ZTAB_TARGET --type TABL --ref-type TABL' },
   ],
 };
 

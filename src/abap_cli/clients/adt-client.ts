@@ -217,7 +217,7 @@ export class AdtClientWrapper {
       const message = error instanceof Error ? error.message : String(error);
       throw new CliError('CONFIG_ERROR', message, {
         nextSteps: [
-          'Check the bound profile: abap profile list --json',
+          'Check the bound profile: abap profile list',
           'Re-bind the workspace: abap init --profile <name>',
         ],
         example: 'abap init --profile dev',

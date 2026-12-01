@@ -4,7 +4,7 @@ title: abap validate:aff
 description: 用本地镜像的官方 abap-file-format JSON Schema 校验 AFF canonical JSON；统一信封 / exit 0-2-7 / cwd-relative POSIX 路径，作为 create / push --file 的写盘前 gate
 tags: [abap-cli, command, validate:aff, validate, abap-file-format, schema, validator, ajv, canonical, doma, dtel, docu, tabl, stru, fugr, clas, intf, prog, http, tran]
 created at: 2026-09-03 00:00:00
-changed at: 2026-11-01 22:05:00
+changed at: 2026-12-01 22:40:00
 ---
 
 # abap validate:aff
@@ -42,7 +42,6 @@ abap validate:aff <file-or-dir> [--wire <wire-dir>] [--json | --pretty-json]
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap validate:aff", "version": "2.7.0", "timestamp": "2026-11-01T00:00:00.000Z", "durationMs": 34, "warnings": [] },
   "data": {
     "summary": { "pass": 2, "warn": 0, "fail": 0 },
     "files": [
@@ -58,10 +57,8 @@ abap validate:aff <file-or-dir> [--wire <wire-dir>] [--json | --pretty-json]
 ```json
 {
   "status": "error",
-  "meta": { "command": "abap validate:aff", "version": "2.7.0", "timestamp": "2026-11-01T00:00:00.000Z", "durationMs": 35, "warnings": [] },
   "error": {
     "code": "VALIDATION_ERROR",
-    "category": "VALIDATION_ERROR",
     "message": "1 of 2 file(s) failed AFF validation.",
     "details": {
       "summary": { "pass": 1, "warn": 0, "fail": 1 },
@@ -157,9 +154,6 @@ abap validate:aff src/zmy_doma.doma.docu.json
 
 # 同时校验一个 wire payload 目录
 abap validate:aff src/zt_x.tabl.json --wire path/to/wire
-
-# JSON 信封输出（Agent 友好，紧凑）
-abap validate:aff src/ --json
 
 # 打印命令参数 schema（无 SAP 调用）
 abap validate:aff --schema

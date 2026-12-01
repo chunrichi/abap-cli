@@ -29,7 +29,7 @@ export const PUBLISH_SCHEMA: CommandSchema = {
   options: [schemaOption()],
   examples: [
     { description: 'Publish a service binding', command: 'abap publish ZUI_MY_SERVICE' },
-    { description: 'Publish and print the full envelope', command: 'abap publish ZUI_MY_SERVICE --json' },
+    { description: 'Publish a service binding', command: 'abap publish ZUI_MY_SERVICE' },
   ],
   errors: [
     { code: 'OBJECT_NOT_FOUND', category: 'NOT_FOUND', exitCode: 8 },
@@ -49,7 +49,7 @@ export const UNPUBLISH_SCHEMA: CommandSchema = {
   options: [schemaOption()],
   examples: [
     { description: 'Unpublish a service binding', command: 'abap unpublish ZUI_MY_SERVICE' },
-    { description: 'Unpublish and print the full envelope', command: 'abap unpublish ZUI_MY_SERVICE --json' },
+    { description: 'Unpublish a service binding', command: 'abap unpublish ZUI_MY_SERVICE' },
   ],
   errors: [
     { code: 'OBJECT_NOT_FOUND', category: 'NOT_FOUND', exitCode: 8 },

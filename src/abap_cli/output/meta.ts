@@ -1,14 +1,12 @@
 /**
- * Envelope meta + structured warnings.
+ * Envelope warnings.
  *
  * Public API:
- *  - setProgram: register the commander program once (from index.ts) so
- *    buildMeta can derive the canonical command name from argv + command tree.
  *  - collectWarning / getWarnings / resetWarnings: structured non-fatal
- *    warnings that only ever appear in meta.warnings, never in the error
+ *    warnings that only ever appear in `meta.warnings`, never in the error
  *    envelope.
- *  - buildMeta: snapshot of command, version, timestamp, durationMs, warnings.
- *  - buildSchemaMeta: reduced metadata for deterministic schema introspection.
+ *  - buildMeta: snapshot of the collected warnings. It is the only metadata
+ *    the envelope carries, and is omitted entirely when there are none.
  *  - getOriginalArgv: lazy snapshot of process.argv.slice(2) captured on first
  *    call, before commander mutates process.argv. Used to detect flags that the
  *    parser silently swallowed (e.g. unknown flags on a subcommand that doesn't
@@ -18,15 +16,11 @@
 let _originalArgv: string[] | undefined;
 
 /** Lazy snapshot of process.argv.slice(2) captured on first call, before
- *  commander mutates process.argv. Replaces the module-top `originalArgv`
- *  constant so we don't freeze argv at import time. */
+ *  commander mutates process.argv. */
 export function getOriginalArgv(): string[] {
   if (!_originalArgv) _originalArgv = process.argv.slice(2);
   return _originalArgv;
 }
-
-import type { Command } from 'commander';
-import { createRequire } from 'node:module';
 
 export type WarningCode =
   | 'UNLOCK_WARNING'        // push succeeded but the edit lock could not be released
@@ -85,28 +79,13 @@ export interface Warning {
   details?: Record<string, unknown>;
 }
 
+/** The only envelope metadata: structured warnings. Rendered as
+ *  `"meta": { "warnings": [...] }` and omitted when the list is empty. */
 export interface OutputMeta {
-  /** Canonical command name, e.g. 'abap pull', 'abap profile test'. */
-  command: string;
-  /** CLI version from package.json. */
-  version: string;
-  /** ISO 8601 (UTC) timestamp. */
-  timestamp: string;
-  /** Milliseconds since CLI start (non-negative integer). */
-  durationMs: number;
-  /** Structured warnings; always present, empty when none. */
   warnings: Warning[];
 }
 
-const startTime = Date.now();
-
-let program: Command | undefined;
 const warnings: Warning[] = [];
-
-/** Register the commander program so buildMeta can derive the command name. */
-export function setProgram(cmd: Command): void {
-  program = cmd;
-}
 
 /** Record a non-fatal warning (only surfaces in meta.warnings). */
 export function collectWarning(
@@ -118,8 +97,6 @@ export function collectWarning(
 }
 
 /** Snapshot of collected warnings (copy, so callers cannot mutate the store). */
-export { deriveCommand };
-
 export function getWarnings(): Warning[] {
   return warnings.slice();
 }
@@ -129,59 +106,7 @@ export function resetWarnings(): void {
   warnings.length = 0;
 }
 
-function deriveCommand(argv: string[]): string {
-  let cmd: Command | undefined = program;
-  const parts: string[] = [];
-  for (const token of argv.slice(2)) {
-    if (token.startsWith('-')) continue;
-    const sub = cmd?.commands.find((c) => c.name() === token);
-    if (sub) {
-      cmd = sub;
-      parts.push(sub.name());
-    } else {
-      break;
-    }
-  }
-  return ['abap', ...parts].join(' ');
-}
-
-function readVersion(): string {
-  const require = createRequire(import.meta.url);
-  // Works from both layouts: dist/output/ -> ../../package.json (dist/, miss)
-  // then ../../../package.json (repo root); src/abap_cli/output/ skips the
-  // first two and resolves the repo root as well.
-  for (const candidate of ['../../package.json', '../../../package.json']) {
-    try {
-      const { version } = require(candidate) as { version?: string };
-      if (version) return version;
-    } catch {
-      // try next candidate
-    }
-  }
-  return 'unknown';
-}
-
-/** Build the envelope meta block. */
+/** Build the envelope meta block (warnings only; omitted when empty). */
 export function buildMeta(): OutputMeta {
-  return {
-    command: deriveCommand(process.argv),
-    version: readVersion(),
-    timestamp: new Date().toISOString(),
-    durationMs: Math.max(0, Date.now() - startTime),
-    warnings: getWarnings(),
-  };
-}
-
-/** Reduced metadata used by the agent-facing `--schema` response
- *  excludes timestamp and warnings so the contract stays stable and minimal. */
-export type SchemaOutputMeta = Pick<OutputMeta, 'command' | 'version' | 'durationMs'>;
-
-/** Build the reduced meta block used by `--schema`. */
-export function buildSchemaMeta(): SchemaOutputMeta {
-  const meta = buildMeta();
-  return {
-    command: meta.command,
-    version: meta.version,
-    durationMs: meta.durationMs,
-  };
+  return { warnings: getWarnings() };
 }

@@ -4,7 +4,7 @@ title: abap create
 description: 在 SAP 创建新对象并激活 — 源对象（CLAS/INTF/PROG/FUGR，ADT REST）、DDIC（DOMA/DTEL/TABL/STRU/ENQU/VIEW/SHLP/NROB，--file 走 ICF）、HTTP/SICF 节点、SM59 HTTP 目标、UCON RFC service（SRFC）、UCON HTTP service（UCON_HTTP）、OAuth 2.0 client profile（OA2P）、应用作业定义（JOBD）、事务码、TTYP/MSAG/DDLS 及 CDS/RAP 配套对象；FUGR 配 --func 可在既有函数组内新建函数模块（FUGR/FF）；--no-activate / --template / --no-pull / --check-only / --audit；--schema 提供 agent 参数自省；create local 为离线草稿（仅 4 类源对象）
 tags: [abap-cli, command, create, clas, intf, prog, fugr, fugr-ff, doma, dtel, tabl, stru, ddic, icf, sm59, template, schema]
 created at: 2026-08-07 00:00:00
-changed at: 2026-11-04 00:45:00
+changed at: 2026-12-01 22:40:00
 ---
 
 # abap create
@@ -175,10 +175,10 @@ abap create --schema UCON_HTTP
 
 ```bash
 # 应用日志对象（$TMP 免 transport；ADT blueSource）
-abap create APLO ZCLI_AFF_LOG --file src/zcli_aff_log.aplo.json --package '$TMP' --yes --json
+abap create APLO ZCLI_AFF_LOG --file src/zcli_aff_log.aplo.json --package '$TMP' --yes
 abap create --schema APLO   # 带 exampleJson 的机器契约
 # ENHO / ENHS：只读，只能 pull；create 会被拒绝
-abap pull ZEX_HU_BASICS_PRODUCT --type ENHO --json
+abap pull ZEX_HU_BASICS_PRODUCT --type ENHO
 ```
 
 - `APLO` / `CHDO` / `EVTB` / `SMBC` 不需要 `abap deploy`；字段契约与本地文件形态见 [objects/aplo](../objects/aplo.md) 等各类型页。
@@ -197,11 +197,11 @@ abap pull ZEX_HU_BASICS_PRODUCT --type ENHO --json
 
 ```bash
 # $TMP 下的本地子包（LOCAL 软件组件 → 名字必须以 $ 或 TEST 开头）
-abap create DEVC '$MY_PACKAGE' --package '$TMP' --description "Scratch package" --yes --json
+abap create DEVC '$MY_PACKAGE' --package '$TMP' --description "Scratch package" --yes
 
 # 非 LOCAL 的可传输包（显式软件组件 + 传输层 + transport）
 abap create DEVC ZPKG_SUB --package ZPKG_MAIN --description "Sub package" \
-  --software-component HOME --transport-layer SAP --package-type main --tr NDK900123 --yes --json
+  --software-component HOME --transport-layer SAP --package-type main --tr NDK900123 --yes
 ```
 
 `--check-only` 是零副作用预检（SAP 返回 `SEVERITY=OK/ERROR`）；`--package` 是父包，`--tr` 只对
@@ -265,7 +265,6 @@ abap create local CLAS ZCL_DRAFT --template public-method --dir src/
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap create", "version": "0.2.0", "timestamp": "2026-08-07T00:00:00.000Z", "durationMs": 1200, "warnings": [] },
   "data": {
     "object": "ZCL_MY_CLASS",
     "type": "CLAS",
@@ -284,7 +283,6 @@ abap create local CLAS ZCL_DRAFT --template public-method --dir src/
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap create", "version": "0.2.3", "timestamp": "2026-09-02T00:00:00.000Z", "durationMs": 1600, "warnings": [] },
   "data": {
     "object": "ZFG_DEMO_FF01",
     "type": "FUGR/FF",
@@ -303,7 +301,6 @@ abap create local CLAS ZCL_DRAFT --template public-method --dir src/
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap create", "version": "0.2.0", "timestamp": "2026-08-07T00:00:00.000Z", "durationMs": 900, "warnings": [] },
   "data": {
     "object": "ZDOMA_CODE",
     "type": "DOMA",
@@ -318,7 +315,6 @@ abap create local CLAS ZCL_DRAFT --template public-method --dir src/
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap create local", "version": "0.2.0", "timestamp": "2026-08-07T00:00:00.000Z", "durationMs": 20, "warnings": [] },
   "data": {
     "object": "ZCL_DRAFT",
     "type": "CLAS",
@@ -334,7 +330,6 @@ abap create local CLAS ZCL_DRAFT --template public-method --dir src/
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap create", "version": "0.2.0", "timestamp": "2026-08-07T00:00:00.000Z", "durationMs": 84, "warnings": [] },
   "data": {
     "schemaVersion": 1,
     "command": "create",
@@ -365,10 +360,8 @@ abap create local CLAS ZCL_DRAFT --template public-method --dir src/
 ```json
 {
   "status": "error",
-  "meta": { "command": "abap create", "version": "0.2.0", "timestamp": "2026-08-07T00:00:00.000Z", "durationMs": 300, "warnings": [] },
   "error": {
     "code": "OBJECT_EXISTS",
-    "category": "OBJECT_EXISTS",
     "message": "Object ZCL_MY_CLASS already exists",
     "details": { "object": "ZCL_MY_CLASS" }
   }

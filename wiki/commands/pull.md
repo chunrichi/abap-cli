@@ -4,7 +4,7 @@ title: abap pull
 description: 从 SAP 下载对象到本地文件 — 支持源码对象、包批量、DDIC JSON（含 DOMA/DTEL 长文本伴生）、SM59 HTTP 目标、UCON RFC service / OAuth 2.0 client profile、应用作业定义（JOBD）、textpool 与远程版本拉取
 tags: [abap-cli, command, pull, download, abap-file-format, ddic, docu, sm59, textpool, version-management]
 created at: 2026-08-06 23:21:15
-changed at: 2026-11-04 00:45:00
+changed at: 2026-12-01 22:40:00
 ---
 
 # abap pull
@@ -207,7 +207,7 @@ src/<name>.devc.json        # 如 src/$tmp.devc.json、src/(accgo)acmcm_bw.devc.
 
 ```bash
 # 拉取一个包（DEVC）
-abap pull ZLOCAL --type DEVC --json
+abap pull ZLOCAL --type DEVC
 
 # 拉取单个类（含所有 include parts）
 abap pull ZCL_MY_CLASS
@@ -219,8 +219,8 @@ abap pull ZPROG --type PROG
 abap pull --package Z_MY_PACKAGE --limit 50 --page 1
 
 # 拉取 DDIC 对象为本地 JSON（DOMA/DTEL 有长文本时连带 .docu.json；VIEW 走 /ddic/view）
-abap pull ZCLI_TC_VIEW --type VIEW --overwrite --json
-abap pull ZCLI_TC_SHLP --type SHLP --overwrite --json
+abap pull ZCLI_TC_VIEW --type VIEW --overwrite
+abap pull ZCLI_TC_SHLP --type SHLP --overwrite
 abap pull ZDOMA_TEST --type DOMA
 
 # 拉取 textpool 文本元素
@@ -242,13 +242,6 @@ abap pull --tr NDK123456
 ```json
 {
   "status": "success",
-  "meta": {
-    "command": "abap pull",
-    "version": "0.2.0",
-    "timestamp": "2026-08-06T23:21:15.000Z",
-    "durationMs": 42,
-    "warnings": []
-  },
   "data": {
     "object": "ZPROG",
     "type": "PROG",
@@ -273,7 +266,6 @@ DOMA/DTEL 提示：有长文本时 `data.entries[]` 额外出现 `{file:'src/<na
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap pull", "version": "0.2.0", "timestamp": "...", "durationMs": 1200, "warnings": [] },
   "data": {
     "transport": "NDK123456",
     "requested": 3,

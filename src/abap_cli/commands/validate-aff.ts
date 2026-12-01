@@ -98,7 +98,7 @@ export interface ValidateAffResult {
 async function collectFromTarget(target: string, cwd: string): Promise<string[]> {
   const raw = target.trim();
   const usage = (message: string, nextSteps: string[]): CliError =>
-    new CliError('USAGE', message, { nextSteps, example: 'abap validate:aff src/ --json' });
+    new CliError('USAGE', message, { nextSteps, example: 'abap validate:aff src/' });
   if (!raw) {
     throw usage('Empty path target.', ['Pass an AFF JSON file or a directory of AFF JSON files.']);
   }
@@ -109,7 +109,7 @@ async function collectFromTarget(target: string, cwd: string): Promise<string[]>
   } catch {
     throw usage(`Path not found: ${toOutputPath(raw)}.`, [
       'Check the path; it must be an AFF JSON file or a directory of AFF JSON files.',
-      'Validate the workspace fixtures: abap validate:aff test/fixtures --json',
+      'Validate the workspace fixtures: abap validate:aff test/fixtures',
     ]);
   }
   if (stat.isFile()) {
@@ -184,9 +184,9 @@ export async function runValidateAff(
     throw new CliError('USAGE', 'A file or directory target is required.', {
       nextSteps: [
         'Pass an AFF JSON file or a directory to validate.',
-        'Validate the workspace fixtures: abap validate:aff test/fixtures --json',
+        'Validate the workspace fixtures: abap validate:aff test/fixtures',
       ],
-      example: 'abap validate:aff src/zmy_basic.tabl.json --json',
+      example: 'abap validate:aff src/zmy_basic.tabl.json',
     });
   }
 
@@ -243,7 +243,7 @@ export async function runValidateAff(
       nextSteps: [
         'Inspect error.details.files[] where status is "fail" (schema instance paths and missing companions), fix the files, then re-run.',
       ],
-      example: 'abap validate:aff src/ --json',
+      example: 'abap validate:aff src/',
     },
   );
   return { data, lines, failure };

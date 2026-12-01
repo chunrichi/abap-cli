@@ -52,10 +52,10 @@ abap fields <table> [--json] | abap fields --find <f1>,<f2>,...
 | `--limit <n>` | Max matches to return (default 200, hard cap 5000). |
 | `--json` | Emit a single JSON envelope (global flag). |
 
-- Field inventory as JSON
+- Field inventory
 
   ```bash
-  abap fields VRSD --json
+  abap fields VRSD
   ```
 - Human-readable listing
 
@@ -109,10 +109,10 @@ abap run-report <report> [--variant <name>] [--format raw|tsv|csv] [--param NAME
   ```bash
   abap run-report ZR_MY_REPORT
   ```
-- Run with a selection variant, as JSON
+- Run with a selection variant
 
   ```bash
-  abap run-report ZR_MY_REPORT --variant VAR1 --json
+  abap run-report ZR_MY_REPORT --variant VAR1
   ```
 
 ## `abap test`

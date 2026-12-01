@@ -4,7 +4,7 @@ title: abap tcode
 description: 只读解析事务码到其配置的 ABAP 入口程序与屏幕 — 走 ICF /tcode/<code> 端点（TSTC → TSTCT）
 tags: [abap-cli, command, tcode, tstc, icf, read-only, agent-loop]
 created at: 2026-08-19 23:00:00
-changed at: 2026-11-01 00:27:00
+changed at: 2026-12-01 22:40:00
 ---
 
 # abap tcode
@@ -34,8 +34,8 @@ abap tcode --schema [--json]
 # 标准事务码
 abap tcode SE38
 
-# 自定义事务码，结构化输出给 agent 消费
-abap tcode ZMY_TRANSACTION --json
+# 自定义事务码
+abap tcode ZMY_TRANSACTION
 
 # 自省参数契约，不连 SAP
 abap tcode --schema --json
@@ -48,7 +48,6 @@ abap tcode --schema --json
 ```jsonc
 {
   "status": "success",
-  "meta": { "command": "abap tcode", "version": "0.2.0", "timestamp": "...", "durationMs": 42, "warnings": [] },
   "data": {
     "tcode": "SE38",
     "description": "ABAP Editor",
@@ -79,7 +78,7 @@ resolution: entry_only
 | `resolutionState` | 本版本统一为 `entry_only`（见下方边界） |
 | `resolutionChain` | 多跳解析链；本版本通常为空数组 |
 
-> ⚠️ **耗时不在 data 里**：`durationMs` 只出现在 `meta` 中（022 token-efficient 信封约定）——早期分支实现曾在 `data` 里重复一份，已移除。
+> ⚠️ **耗时不在 `data` 里**：`durationMs` 不出现在 JSON 信封中（022 token-efficient 信封约定）——早期分支实现曾在 `data` 里重复一份，已移除。
 
 ## 错误码
 
@@ -101,9 +100,9 @@ resolution: entry_only
 典型 agent 闭环 —— 从"用户只给了一个事务码"到"定位并修改代码"：
 
 ```bash
-abap tcode ZMY_TRANSACTION --json     # → entry.program = ZPROG_FOO
+abap tcode ZMY_TRANSACTION               # → entry.program = ZPROG_FOO
 abap pull ZPROG_FOO --type PROG       # 拉到本地
-abap where-used ZPROG_FOO --json      # 谁引用了它（影响面）
+abap where-used ZPROG_FOO             # 谁引用了它（影响面）
 ```
 
 - [pull](pull.md) — 拿到 `entry.program` 后下载源码

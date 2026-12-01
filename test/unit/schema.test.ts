@@ -62,21 +62,14 @@ describe('abap search --schema (introspection)', () => {
     expect(cap).toMatchObject({ type: 'int', default: 50 });
   });
 
-  it('--schema output carries the reduced meta block (U, 025)', async () => {
+  it('--schema output is the success envelope without meta', async () => {
     const program = makeProgram();
     registerSearchCommand(program);
     const res = await runCommand(program, ['search', '--schema']);
     const parsed = parseStdout(res);
-    expect(Object.keys(parsed).sort()).toEqual(['data', 'meta', 'status']);
-    // buildSchemaMeta: command/version/durationMs only.
-    expect(Object.keys(parsed.meta).sort()).toEqual(['command', 'durationMs', 'version']);
-    expect(parsed.meta).toMatchObject({
-      command: expect.any(String),
-      version: expect.any(String),
-      durationMs: expect.any(Number),
-    });
-    expect(parsed.meta).not.toHaveProperty('timestamp');
-    expect(parsed.meta).not.toHaveProperty('warnings');
+    expect(Object.keys(parsed).sort()).toEqual(['data', 'status']);
+    // Introspection carries no warnings, so no meta block is emitted at all.
+    expect(parsed).not.toHaveProperty('meta');
   });
 
   it('a bare search without a query still fails with USAGE (exit 2)', async () => {

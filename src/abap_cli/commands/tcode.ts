@@ -32,7 +32,7 @@ export const SCHEMA = {
   globalOptions: ['--json'],
   examples: [
     { description: 'Show a transaction code entry program', command: 'abap tcode ZMY_TRANSACTION' },
-    { description: 'Agent integration: structured result', command: 'abap tcode SE38 --json' },
+    { description: 'Resolve a transaction code', command: 'abap tcode SE38' },
   ],
   errors: [
     { code: 'TCODE_NOT_FOUND', category: 'NOT_FOUND', exitCode: 8 },
@@ -60,7 +60,7 @@ export function registerTcodeCommand(program: Command): void {
         failMissingInvocation(
           cmd,
           'Missing required argument: <tcode> is required.',
-          'abap tcode SE38 --json',
+          'abap tcode SE38',
         );
       }
 

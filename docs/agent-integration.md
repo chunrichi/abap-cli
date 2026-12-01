@@ -1,30 +1,53 @@
 # Agent Integration
 
-abap-cli is designed to be driven by AI agents. Every command supports `--json` output that is stable, machine-parseable, and never requires an interactive TTY (write commands take `--yes`).
+abap-cli is designed to be driven by AI agents. Commands never require an interactive TTY (write commands take `--yes`), and the default **text** output is already agent-readable: every failure line carries the error code, and the exit code carries its category.
+
+`--json` is for programs that need typed fields — shell pipes, `jq`, `JSON.parse`, and the data-heavy `select` command. It is not the default contract for an LLM agent.
+
+## Text Output Contract
+
+Default output (no `--json`) is compact text:
+
+```text
+# success — stdout
+Pulled ZCL_DEMO (CLAS):
+  src/zcl_demo.clas.abap
+
+# failure — stderr, exit code non-zero
+Error [USAGE]: missing required argument 'description'
+  Try: Run 'abap transport create --help' for the full option list.
+```
+
+- Failures go to **stderr**, successes to **stdout**. Exit code `0` = success, `1` = unknown/unmapped failure, `2`–`9` = categorized (usage / config / TLS / auth / SAP / validation / not-found / locked), plus reserved-range codes `64` DDLS not supported on this release and `65` channel detection.
+- The `Error [<CODE>]:` prefix is the stable branch point — `CODE` is one of the [error codes](commands.md#error-codes). Exit code and code always agree, so `if abap push ...; then` plus the bracketed code is enough for recovery logic.
+- Non-fatal problems print as `Warning: ...` lines before the result and never change the exit code.
 
 ## The `--json` Contract
 
-```jsonc
-// Success — written to stdout
-{ "status": "success", "meta": { "command": "abap pull", "version": "2.7.0", "timestamp": "...", "durationMs": 42, "warnings": [] }, "data": { ... } }
+Use `--json` when a script needs fields, not when an agent needs to read.
 
-// Failure — written to stderr (stdout empty), exit code non-zero
-{ "status": "error", "meta": { ... }, "error": { "code": "NO_TRANSPORT", "category": "VALIDATION_ERROR", "message": "...", ... } }
+```jsonc
+// Success — stdout
+{ "status": "success", "data": { ... } }
+
+// Failure — stderr (stdout stays empty), exit code non-zero
+{ "status": "error", "error": { "code": "NO_TRANSPORT", "category": "VALIDATION_ERROR", "message": "...", "nextSteps": ["..."], "example": "..." } }
 ```
 
-- Success goes to **stdout**; errors go to **stderr**. Capture them separately.
-- In `--json` mode a failure writes **exactly one** JSON envelope to stderr and nothing to stdout — do not expect a help block appended to the error, and `JSON.parse(stderr)` always succeeds.
+- `meta` is **omitted** when there are no warnings. When warnings exist it is the last key and holds only them: `"meta": { "warnings": [ { "code": "...", "message": "..." } ] }`.
+- `error.category` is present only when it differs from `code` (for example `LOCK_FAILED` → `LOCKED`); otherwise the exit code already carries it.
+- `error.example` is dropped when one of `nextSteps` already contains it verbatim.
+- In `--json` mode a failure writes **exactly one** envelope to stderr and nothing to stdout — do not expect a help block appended to the error, and `JSON.parse(stderr)` always succeeds.
 - Human-readable help is only printed by `--help` (and `abap help <command>`). A bare invocation (for example `abap pull` with no object/`--package`/`--tr`) or a missing required argument is a `USAGE` failure (`exit 2`); its envelope points at the full option list through `error.details.help`.
-- Exit code `0` = success, `1` = unknown/unmapped failure, `2`–`9` = categorized (usage / config / TLS / auth / SAP / validation / not-found / locked), plus reserved-range codes `64` DDLS not supported on this release and `65` channel detection. The mapping is stable and 1:1 with `error.category`.
-- `error.code` is stable and machine-readable; `error.category` is explicit (see [Commands → Error Codes](commands.md#error-codes)). Non-fatal warnings live in `meta.warnings` and never change the exit code.
 - Recovery metadata is structured, not prose: `error.nextSteps` (ordered actions), `error.example` (one canonical invocation), `error.references` (repo-relative skill doc) and, where a value is missing, `error.details.missing`. A first run in an unconfigured workspace therefore reports `CONFIG_ERROR` with `details.missing: ["system"]` instead of a message-only error.
+- `--schema` always emits `{ "status": "success", "data": { ... } }` with no `meta`; it is a machine contract, so `--json` is implied there.
 
 ## Non-Interactive Operation
 
 Commands require no TTY:
 
 - Fully parameterized `abap init` (no prompts)
-- `--json` on every command
+- `--json` available on every command (for scripts, not required for agents)
 - Write commands (`create`, `push`, `delete`, `mime create/push/delete`, `transport create`) require `--yes` outside a TTY, or `--dry-run` where supported to preview; read-only commands never prompt
 
 ## The Core Loop for Agents
@@ -33,15 +56,20 @@ Commands require no TTY:
 
 ```bash
 # Create a class with a default skeleton (activated by default)
-abap create CLAS ZCL_DEMO --package ZDEV --description "Demo" --tr DEVK900001 --yes --json
+abap create CLAS ZCL_DEMO --package ZDEV --description "Demo" --tr DEVK900001 --yes
+# → Created CLAS ZCL_DEMO in ZDEV (DEVK900001)
 
 # Pull it back to edit locally
-abap pull ZCL_DEMO --json
+abap pull ZCL_DEMO
+# → Pulled ZCL_DEMO (CLAS):
+#     src/zcl_demo.clas.abap
 
 # ... edit src/zcl_demo.clas.abap ...
 
 # Push the change (lock → write → activate → unlock)
-abap push src/zcl_demo.clas.abap --tr DEVK900001 --yes --json
+abap push src/zcl_demo.clas.abap --tr DEVK900001 --yes
+# → Pushed 1 file(s):
+#     src/zcl_demo.clas.abap → activated (DEVK900001)
 ```
 
 ### 2. Recovering from `NO_TRANSPORT`
@@ -50,15 +78,15 @@ When a test/dev account has no open transport request, `push`/`create` fail with
 
 ```bash
 # Confirm no request is available
-abap transport list --open --json
-# → { "status": "success", "data": { "workbench": [], "customizing": [] } }
+abap transport list --open
+# → No transport requests
 
 # Create a request (default $TMP → local request)
-abap transport create "Feature work" --yes --json
-# → { "status": "success", "data": { "transport": "DEVK900123", ... } }
+abap transport create "Feature work" --yes
+# → Created transport request DEVK900123 ($TMP)
 
 # Retry with the explicit request
-abap push src/zcl_demo.clas.abap --tr DEVK900123 --yes --json
+abap push src/zcl_demo.clas.abap --tr DEVK900123 --yes
 ```
 
 This closes the "no request → create → use with `--tr`" loop without touching SAP GUI.
@@ -69,27 +97,32 @@ A `push` that reports `activated` can still leave the object stale on real SAP w
 
 ```bash
 # Check whether active source really matches latest (per part)
-abap inspect <object> --activation --json
-# → { status: "success", data: { ..., activation: { ok: false, parts: [{ includeType, sourceUri, active }] } } }
+abap inspect <object> --activation
+# → ZCL_DEMO (CLAS)
+#     activation: STALE (active != latest)
+#       main: active (/sap/bc/adt/oo/classes/zcl_demo/source/main)
+#       implementations: stale (/sap/bc/adt/oo/classes/zcl_demo/source/implementations)
 
 # Activate all inactive items of the object (method/OSI level)
-abap activate <object> --yes --json
-# → { status: "success", data: { object, activated: <n> } }
+abap activate <object> --yes
+# → Activated 2 inactive item(s) of ZCL_DEMO.
 
 # Re-verify
-abap inspect <object> --activation --json   # activation.ok should now be true
+abap inspect <object> --activation   # → activation: OK (active == latest)
 ```
 
 This keeps the normal `push` flow lightweight: diagnose on demand with `inspect --activation`, repair with `activate`.
 
 ## Parsing Examples
 
+Scripts are the one place where `--json` pays for itself — the envelope never reaches the model.
+
 ### Node.js
 
 ```js
 import { execFileSync } from 'node:child_process';
 
-const stdout = execFileSync('abap', ['transport', 'list', '--json'], { encoding: 'utf8' });
+const stdout = execFileSync('abap', ['transport', 'list', '--open', '--json'], { encoding: 'utf8' });
 const result = JSON.parse(stdout);
 if (result.status === 'success') {
   const numbers = result.data.workbench.map((r) => r.number);
@@ -101,13 +134,21 @@ if (result.status === 'success') {
 
 ```bash
 transport=$(abap transport create "task" --yes --json | jq -r '.data.transport')
-abap push src/zcl_demo.clas.abap --tr "$transport" --yes --json
+abap push src/zcl_demo.clas.abap --tr "$transport" --yes
+```
+
+### Data-heavy reads
+
+`abap select` returns rows and columns; keep `--json` there so exact values and `NULL`s survive intact:
+
+```bash
+abap select --table SFLIGHT --fields carrid,connid,price --where "CARRID EQ 'AA'" --limit 20 --json
 ```
 
 ## Guidance for Agents
 
-- **Always use `--json`** in automation; reserve human-readable output for interactive terminals.
-- **Check `status` and `error.code`**, not free-text messages.
+- **Read the text output by default.** Branch on the `Error [<CODE>]:` line and the exit code; add `--json` only when you need a specific field that the text does not show, or when piping into a script.
+- **Check the code, not the prose** — messages are for humans and may be reworded.
 - **Never echo credentials** — passwords come from the OS keychain (or `--password` / a TTY prompt); never pass them on command lines that are logged.
 - **Prefer explicit `--tr`** when a specific transport is required; automatic resolution only finds requests in the user's modifiable list.
 - **Loop safely** — each step is idempotent at the boundary (create reports `OBJECT_EXISTS` rather than overwriting; push reports per-file results).

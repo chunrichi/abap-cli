@@ -4,7 +4,7 @@ title: abap delete
 description: "从 SAP 删除单个 ABAP 对象（lock → delete → unlock）：--type 必填消歧、--yes 显式确认、非本地包对象必须用 --tr 指定传输请求；SM59 / DEVC 等无 transport 的路径单独处理；SRFC / OA2P / UCON_HTTP / JOBD 从 ICF GET 读 package 决定是否需要 --tr。"
 tags: [abap-cli, command, delete, adt, lock, transport, sm59, cleanup]
 created at: 2026-10-29 14:30:14
-changed at: 2026-11-04 00:45:00
+changed at: 2026-12-01 22:40:00
 ---
 
 # abap delete
@@ -40,16 +40,16 @@ abap delete --schema --json
 
 ```bash
 # 删除 $TMP 里的临时探针类（不需要 transport）
-abap delete ZCL_ZR_CHK9 --type CLAS --yes --json
+abap delete ZCL_ZR_CHK9 --type CLAS --yes
 
 # 删除非本地包对象：必须带 --tr
 abap delete ZR_OLD --type PROG --tr NDK900123 --yes
 
 # 删除 $TMP 下的本地子包（无需 transport，不加锁）
-abap delete '$MY_PACKAGE' --type DEVC --yes --json
+abap delete '$MY_PACKAGE' --type DEVC --yes
 
 # 删除 transportable 包：软件组件非 LOCAL，必须带 --tr
-abap delete ZPKG_SUB --type DEVC --tr NDK900123 --yes --json
+abap delete ZPKG_SUB --type DEVC --tr NDK900123 --yes
 
 # 同名对象同时是 CLAS / PROG 时用 --type 消歧
 abap delete ZFOO --type PROG --tr NDK900123 --yes
@@ -66,20 +66,20 @@ abap delete ZMY_XSLT --type XSLT --tr NDK900123 --yes
 
 ```bash
 # $TMP 里的 SICF 节点（HTTP）；根节点 / 有子节点 / 可传输节点请在 SICF 删除
-abap delete ZMY_SERVICE --type HTTP --yes --json
+abap delete ZMY_SERVICE --type HTTP --yes
 
 # 也可以直接给 SICF 路径
-abap delete /sap/zmy_service --type HTTP --yes --json
+abap delete /sap/zmy_service --type HTTP --yes
 ```
 
 ```bash
 # 删除 SM59 HTTP 目标（client-independent 系统表条目：无 package、无 transport，不能带 --tr）
-abap delete ZCLI_SM59_DEMO --type SM59 --yes --json
+abap delete ZCLI_SM59_DEMO --type SM59 --yes
 
 # 删除 UCON RFC service / OAuth 2.0 client profile（TADIR 对象：非 $ 前缀本地包需要 --tr）
-abap delete ZCLI_SRFC_DEMO --type SRFC --yes --json
-abap delete ZCLI_OA2P_DEMO --type OA2P --tr NDK900123 --yes --json
-abap delete ZCLI_HTTP_DEMO --type UCON_HTTP --yes --json
+abap delete ZCLI_SRFC_DEMO --type SRFC --yes
+abap delete ZCLI_OA2P_DEMO --type OA2P --tr NDK900123 --yes
+abap delete ZCLI_HTTP_DEMO --type UCON_HTTP --yes
 
 # 非 HTTP 目标（RFCTYPE != G）会被拒绝：SM59_TYPE_NOT_SUPPORTED（exit 7）
 # 目标不存在 → NOT_FOUND（exit 8）；带 --tr → TYPE_NOT_SUPPORTED（exit 7）
@@ -92,7 +92,6 @@ abap delete ZCLI_HTTP_DEMO --type UCON_HTTP --yes --json
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap delete", "version": "2.7.0", "timestamp": "2026-10-31T05:20:11.482Z", "durationMs": 1432, "warnings": [] },
   "data": { "object": "ZCL_ZR_CHK9", "type": "CLAS", "packageName": "$TMP", "deleted": true, "lockReleased": true }
 }
 ```
@@ -103,7 +102,6 @@ lock/unlock）：
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap delete", "version": "2.7.0", "timestamp": "2026-10-31T08:09:44.747Z", "durationMs": 1490, "warnings": [] },
   "data": { "object": "$ZCLI_TC_PKG10", "type": "DEVC", "packageName": "$TMP", "deleted": true, "lockReleased": false }
 }
 ```
@@ -113,7 +111,6 @@ lock/unlock）：
 ```json
 {
   "status": "error",
-  "meta": { "command": "abap delete", "version": "2.7.0", "timestamp": "2026-10-31T05:21:03.117Z", "durationMs": 803, "warnings": [] },
   "error": {
     "code": "MISSING_TRANSPORT", "category": "USAGE",
     "message": "Object ZCL_MY_CLASS is in package ZDEV; --tr is required",

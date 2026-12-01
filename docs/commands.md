@@ -204,7 +204,7 @@ abap run [options] <class-name>
 - Agent integration: JSON envelope
 
   ```bash
-  abap run ZCL_FOO --method bar --args '{}' --json
+  abap run ZCL_FOO --method bar --args '{}'
   ```
 
 ## `abap select`
@@ -286,10 +286,10 @@ abap fields <table> [--json] | abap fields --find <f1>,<f2>,...
 
 ### Examples
 
-- Field inventory as JSON
+- Field inventory
 
   ```bash
-  abap fields VRSD --json
+  abap fields VRSD
   ```
 - Human-readable listing
 
@@ -336,10 +336,10 @@ abap run-report <report> [--variant <name>] [--format raw|tsv|csv] [--param NAME
   ```bash
   abap run-report ZR_MY_REPORT
   ```
-- Run with a selection variant, as JSON
+- Run with a selection variant
 
   ```bash
-  abap run-report ZR_MY_REPORT --variant VAR1 --json
+  abap run-report ZR_MY_REPORT --variant VAR1
   ```
 - Run with --format tsv for machine-readable rows
 
@@ -544,12 +544,12 @@ abap test [options] <object>
 - Treat warnings as failures
 
   ```bash
-  abap test ZCL_MY_THING --strict --json
+  abap test ZCL_MY_THING --strict
   ```
-- Agent integration: read summary + failures from the envelope
+- Summary and failures only
 
   ```bash
-  abap test ZCL_MY_THING --json
+  abap test ZCL_MY_THING
   ```
 
 ## `abap search`
@@ -834,7 +834,7 @@ abap doctor [options]
 - Gate on a healthy environment (exit 3 when not ok)
 
   ```bash
-  abap doctor --strict --json
+  abap doctor --strict
   ```
 - Apply safe fixes
 
@@ -932,10 +932,10 @@ abap where-used <object> [options]
   ```bash
   abap where-used ZCL_TARGET --type CLAS
   ```
-- JSON envelope via the references alias
+- Same lookup through the references alias
 
   ```bash
-  abap references ZTAB_TARGET --type TABL --ref-type TABL --json
+  abap references ZTAB_TARGET --type TABL --ref-type TABL
   ```
 
 ## `abap tcode`
@@ -963,10 +963,10 @@ abap tcode <tcode> [--json]
   ```bash
   abap tcode ZMY_TRANSACTION
   ```
-- Agent integration: structured result
+- Resolve a transaction code
 
   ```bash
-  abap tcode SE38 --json
+  abap tcode SE38
   ```
 
 ## `abap publish`
@@ -994,10 +994,10 @@ abap publish <object-name> [options]
   ```bash
   abap publish ZUI_MY_SERVICE
   ```
-- Publish and print the full envelope
+- Publish a service binding
 
   ```bash
-  abap publish ZUI_MY_SERVICE --json
+  abap publish ZUI_MY_SERVICE
   ```
 
 ## `abap unpublish`
@@ -1025,10 +1025,10 @@ abap unpublish <object-name> [options]
   ```bash
   abap unpublish ZUI_MY_SERVICE
   ```
-- Unpublish and print the full envelope
+- Unpublish a service binding
 
   ```bash
-  abap unpublish ZUI_MY_SERVICE --json
+  abap unpublish ZUI_MY_SERVICE
   ```
 
 ## `abap activate`
@@ -1123,10 +1123,10 @@ abap dumps [options]
   ```bash
   abap dumps
   ```
-- Agent integration: restrict the result to five compact entries
+- Only the five most recent dumps
 
   ```bash
-  abap dumps --limit 5 --json
+  abap dumps --limit 5
   ```
 - Query all users (override default login-user filter)
 
@@ -1292,7 +1292,7 @@ abap session info [--profile <name>] | abap session reset [--profile <name>] --y
 - Show the effective session store and jar state
 
   ```bash
-  abap session info --json
+  abap session info
   ```
 - Forget the persisted session (e.g. after reuse was paused)
 
@@ -1319,10 +1319,10 @@ abap whoami
   ```bash
   abap whoami
   ```
-- Agent integration: compact JSON identity
+- Identity of the current connection
 
   ```bash
-  abap whoami --json
+  abap whoami
   ```
 - Enable whoami after upgrading (deploy the bundled ICF service once)
 

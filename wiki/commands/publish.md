@@ -4,7 +4,7 @@ title: abap publish
 description: 发布服务绑定（SRVB）的本地 OData endpoint — 从绑定元数据推导 service/binding 版本并触发 ADT publish job
 tags: [abap-cli, command, publish, srvb, odata, adt]
 created at: 2026-11-03 21:35:00
-changed at: 2026-11-03 21:35:00
+changed at: 2026-12-01 22:40:00
 ---
 
 # abap publish
@@ -39,7 +39,7 @@ job 端点在某些 on-prem release 上只接受 `application/vnd.sap.as+xml` �
 ## Examples
 
 ```bash
-abap publish ZUI_MY_SERVICE --json
+abap publish ZUI_MY_SERVICE
 ```
 
 发布 `ZUI_MY_SERVICE` 并查看 `srvb:published` 标志：

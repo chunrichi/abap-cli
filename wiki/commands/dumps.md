@@ -4,7 +4,7 @@ title: abap dumps
 description: 通过只读 ADT Atom feed 列出近期 ST22 ABAP runtime dump 的紧凑摘要
 tags: [abap-cli, command, dumps, st22, adt, read-only]
 created at: 2026-08-31 22:00:00
-changed at: 2026-10-30 01:14:53
+changed at: 2026-12-01 22:40:00
 ---
 
 # abap dumps
@@ -22,7 +22,7 @@ abap dumps --schema [--json]
 
 - `--limit <n>`: 最大返回条目数，范围为 1 到 100，默认 20。该限制作为 ADT 的 `$top` 查询参数在 SAP 端应用，避免先传输完整 feed 再裁剪。
 - `--user <name>`: SAP 用户过滤条件。省略时使用当前连接的登录用户；传入空值 `--user ""` 时不发送 user 过滤，查询所有用户。
-- `--json`: 输出统一 JSON 信封，供 Agent 消费。
+- `--json`: 输出统一 JSON 信封，供脚本 / 管道消费。
 - `--schema`: 输出机器可读的参数 schema，不访问 SAP。
 
 ## Examples
@@ -31,11 +31,11 @@ abap dumps --schema [--json]
 # 查看近期 dump 摘要
 abap dumps
 
-# 仅获取五条紧凑 JSON 结果
-abap dumps --limit 5 --json
+# 只看五条
+abap dumps --limit 5
 
 # 查询所有用户的近期 dump
-abap dumps --user "" --limit 5 --json
+abap dumps --user "" --limit 5
 
 # Agent 自省：当前命令的参数契约
 abap dumps --schema
@@ -46,10 +46,6 @@ abap dumps --schema
 ```json
 {
   "status": "success",
-  "meta": {
-    "command": "abap dumps",
-    "version": "0.2.3"
-  },
   "data": {
     "updatedAt": "2026-08-31T13:45:00.000Z",
     "total": 3,

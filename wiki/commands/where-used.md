@@ -4,7 +4,7 @@ title: abap where-used
 description: 只读查询对象的直接引用（where-used list）— 走 ADT usageReferences；agent 改动前的影响面评估
 tags: [abap-cli, command, where-used, references, impact-analysis, adt, read-only, agent-loop]
 created at: 2026-08-19 23:00:00
-changed at: 2026-10-30 01:14:53
+changed at: 2026-12-01 22:40:00
 ---
 
 # abap where-used
@@ -39,14 +39,14 @@ abap where-used --schema [--json]
 # 谁引用了这个类
 abap where-used ZCL_MY_CLASS --type CLAS
 
-# 只看程序类型的引用方，结构化输出
-abap where-used ZCL_MY_CLASS --ref-type PROG --json
+# 只看程序类型的引用方
+abap where-used ZCL_MY_CLASS --ref-type PROG
 
 # 表的引用方中只看某个包的
 abap where-used ZTAB_ORDER --type TABL --package ZFI_CORE
 
 # 引用很多时先看总量，再放大 limit
-abap where-used ZCL_UTIL --limit 500 --json
+abap where-used ZCL_UTIL --limit 500
 ```
 
 ## Expected Output
@@ -56,7 +56,6 @@ abap where-used ZCL_UTIL --limit 500 --json
 ```jsonc
 {
   "status": "success",
-  "meta": { "command": "abap where-used", "version": "0.2.0", "timestamp": "...", "durationMs": 180, "warnings": [] },
   "data": {
     "queryStatus": "found",
     "target": {
@@ -127,8 +126,8 @@ References: 1 returned of 1
 改动前的标准影响面评估闭环：
 
 ```bash
-abap where-used ZCL_MY_CLASS --type CLAS --json   # 1. 有多少调用点
-abap inspect ZCL_MY_CLASS --structure --json      # 2. 对象自身结构
+abap where-used ZCL_MY_CLASS --type CLAS     # 1. 有多少调用点
+abap inspect ZCL_MY_CLASS --structure        # 2. 对象自身结构
 abap pull ZCL_MY_CLASS --type CLAS                # 3. 拉下来改
 abap check syntax --files ...                     # 4. 改完校验
 ```

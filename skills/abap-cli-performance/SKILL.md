@@ -21,7 +21,7 @@ metadata:
 - "LOOP 里查表是不是要拆 HASHED？"
 - "检查这段代码是否有 N² 复杂度"
 
-> **本 skill 只读**：调查阶段一律 `abap ... --json` + `--json` 收集证据；不直接 `push` / `activate` / `create` / `transport`。所有写操作必须 handoff 到 [`abap-cli-edit`](../abap-cli-edit/SKILL.md)。
+> **本 skill 只读**：调查阶段读命令的默认文本输出收集证据（失败看 stderr 的 `Error [<code>]:` 行）；`select` 加 `--json`。不直接 `push` / `activate` / `create` / `transport`。所有写操作必须 handoff 到 [`abap-cli-edit`](../abap-cli-edit/SKILL.md)。
 
 ## 平台证据（首要原则）
 
@@ -50,8 +50,8 @@ metadata:
 5. **避免意外 O(n²)**：嵌套全扫描、字符串反复增长、相同数据的重复转换
 6. **授权检查放在贵读前**；改实现时保留异常、事务、显示行为
 7. **改完后必须核验**：
-   - `abap check <file> --json`（语法）
-   - `abap check atc <file> --variant <var> --json`（若 ATC variant 已知）
+   - `abap check <file>`（语法）
+   - `abap check atc <file> --variant <var>`（若 ATC variant 已知）
    - 用代表性、非敏感数据量确认运行时行为
 
 ## 决策树（路由）
@@ -111,10 +111,10 @@ metadata:
 
 ## 通用规则
 
-1. **永远 `--json`**：分支判断只看 `status` / `error.code` / `data`
+1. **默认不加 `--json`**：失败时按 stderr 首行 `Error [<code>]:` 分支；`select` 与脚本解析用 `--json`
 2. **可反复只读**：调查阶段不写 transport / 不加锁
 3. **patch 验证必须**：`abap check <file>` 返回 `status: success` 才算改完
-4. **不要让 `--pretty-json` 干扰解析**：性能脚本只在 `--json` 下稳定
+4. **脚本解析只用 `--json`**：性能脚本不要用 `--pretty-json`
 5. **性能建议必须可验证**：每条建议给出证据（命令 + 输出 + 平台），不泛泛而谈
 
 ## references（按需加载）

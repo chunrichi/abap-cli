@@ -4,7 +4,7 @@ title: abap doctor
 description: 诊断 CLI 环境 — environment / config 两段检查，data.ok 布尔 gate、--strict 退出码、--fix 结构化修复摘要
 tags: [abap-cli, command, doctor, diagnose, setup, gate, strict]
 created at: 2026-08-06 23:10:00
-changed at: 2026-11-01 22:05:00
+changed at: 2026-12-01 22:40:00
 ---
 
 # abap doctor
@@ -59,7 +59,6 @@ abap doctor [--verbose] [--strict] [--fix [--yes]]
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap doctor", "version": "2.7.0", "timestamp": "2026-11-01T00:00:00.000Z", "durationMs": 18, "warnings": [] },
   "data": {
     "ok": false,
     "environment": [
@@ -107,7 +106,6 @@ Agent 只需读 `data.ok` 一个布尔值判断环境是否可用（任何 envir
   "status": "error",
   "error": {
     "code": "CONFIG_ERROR",
-    "category": "CONFIG_ERROR",
     "message": "Doctor found 2 blocking issue(s): env.config, config.workspace.",
     "details": { "ok": false, "issues": [ { "key": "env.config", "message": "..." }, { "key": "config.workspace", "message": "..." } ] },
     "nextSteps": ["Run \"abap init\" (interactive wizard) to create the connection profile and .abap.json, or \"abap init --profile <name>\" to bind an existing profile."]
@@ -132,7 +130,7 @@ abap doctor
 abap doctor --verbose
 
 # CI / agent gate：环境不可用即 exit 3
-abap doctor --strict --json
+abap doctor --strict
 
 # 应用安全修复并在修复后重新诊断
 abap doctor --fix --yes
