@@ -47,7 +47,7 @@ function run(
   try {
     handleTopLevelError(
       error,
-      { program, argv: process.argv, version: '9.9.9' },
+      { program, argv: process.argv },
       streams,
       (code?: number): never => {
         exitCode = code;
@@ -96,7 +96,8 @@ describe('stdout/stderr separation audit (handleTopLevelError)', () => {
       const payload = JSON.parse(res.stderr);
       expect(payload.status).toBe('error');
       expect(payload.error.code).toBe('USAGE');
-      expect(payload.error.category).toBe('USAGE');
+      // USAGE is its own category, so the envelope omits the duplicate field.
+      expect(payload.error).not.toHaveProperty('category');
       expect(payload.error.details.help).toBe('abap transport create --help');
       expect(res.stderr).not.toContain('Usage:');
     });
@@ -176,7 +177,7 @@ describe('stdout/stderr separation audit (handleTopLevelError)', () => {
       const res = run(err, ['transport', 'create'], program);
       expect(res.exitCode).toBe(2);
       expect(res.stdout).toBe('');
-      expect(res.stderr).toMatch(/Error:.*description/);
+      expect(res.stderr).toMatch(/Error \[USAGE\]:.*description/);
       expect(res.stderr).toContain('abap transport create --help');
       expect(res.stderr).not.toContain('Usage:');
     });
@@ -202,7 +203,7 @@ describe('stdout/stderr separation audit (handleTopLevelError)', () => {
       const res = run(err, ['no-such']);
       expect(res.exitCode).toBe(2);
       expect(res.stdout).toBe('');
-      expect(res.stderr).toMatch(/Error:.*no-such/);
+      expect(res.stderr).toMatch(/Error \[USAGE\]:.*no-such/);
     });
 
     it('CliError thrown by an action: error on stderr only', () => {
@@ -210,7 +211,7 @@ describe('stdout/stderr separation audit (handleTopLevelError)', () => {
       const res = run(err, ['boom']);
       expect(res.exitCode).toBe(2);
       expect(res.stdout).toBe('');
-      expect(res.stderr).toMatch(/Error:.*demo/);
+      expect(res.stderr).toMatch(/Error \[USAGE\]:.*demo/);
     });
   });
 

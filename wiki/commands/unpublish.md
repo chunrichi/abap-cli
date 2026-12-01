@@ -4,7 +4,7 @@ title: abap unpublish
 description: 取消发布服务绑定（SRVB）的本地 OData endpoint — 触发 ADT unpublish job
 tags: [abap-cli, command, unpublish, srvb, odata, adt]
 created at: 2026-11-03 21:35:00
-changed at: 2026-11-03 21:35:00
+changed at: 2026-12-01 22:40:00
 ---
 
 # abap unpublish
@@ -34,7 +34,7 @@ abap unpublish <object-name> [options]
 ## Examples
 
 ```bash
-abap unpublish ZUI_MY_SERVICE --json
+abap unpublish ZUI_MY_SERVICE
 ```
 
 取消发布 `ZUI_MY_SERVICE`（幂等，可重复执行）：

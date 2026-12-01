@@ -4,7 +4,7 @@ title: abap check
 description: 校验本地 ABAP 文件 — 子命令 syntax（默认，SAP 语法检查）/ content（本地校验，零 SAP 调用）/ atc（ATC 检查）；--files 是 syntax 的父命令快捷方式；--out 可将原始 ATC worklist 持久化到本地
 tags: [abap-cli, command, check, syntax, atc, validation, worklist]
 created at: 2026-08-17 00:00:00
-changed at: 2026-11-01 00:27:00
+changed at: 2026-12-01 22:40:00
 ---
 
 # abap check
@@ -68,7 +68,6 @@ abap check syntax --all --strict
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap check syntax", "version": "0.2.0", "timestamp": "2026-08-17T00:00:00.000Z", "durationMs": 312, "warnings": [] },
   "data": { "issues": [], "failure": false }
 }
 ```
@@ -78,10 +77,8 @@ abap check syntax --all --strict
 ```json
 {
   "status": "error",
-  "meta": { "command": "abap check atc", "version": "0.2.0", "timestamp": "2026-08-17T00:00:00.000Z", "durationMs": 501, "warnings": [] },
   "error": {
     "code": "VALIDATION_ERROR",
-    "category": "VALIDATION_ERROR",
     "message": "1 issue(s) found across 1 file(s)",
     "details": {
       "issues": [

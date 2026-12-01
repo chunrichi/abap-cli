@@ -4,7 +4,7 @@ import { makeProgram, runCommand, type RunResult } from './cli-helper.js';
 
 // — --schema prints the full command schema without any SAP call.
 // P1 — --schema emits the unified JSON envelope (success) with the schema in
-// `data` and reduced meta (command/version/durationMs only).
+// `data` and no meta block.
 
 function envelopeData(res: RunResult): {
   command: string;
@@ -13,9 +13,9 @@ function envelopeData(res: RunResult): {
   examples: unknown[];
   errors: Array<{ code: string }>;
 } {
-  const envelope = JSON.parse(res.stdout) as { status: string; meta: { command: string; version: string; durationMs: number }; data: unknown };
+  const envelope = JSON.parse(res.stdout) as { status: string; data: unknown };
   expect(envelope.status).toBe('success');
-  expect(Object.keys(envelope.meta).sort()).toEqual(['command', 'durationMs', 'version']);
+  expect(envelope).not.toHaveProperty('meta');
   return envelope.data as never;
 }
 

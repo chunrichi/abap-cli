@@ -54,7 +54,7 @@ const SUBCOMMAND_SCHEMAS: Record<string, CommandSchema> = {
       { name: '--package', type: 'string', valuePlaceholder: '<pkg>', description: 'Target SAP package for the check (defaults to the package SAP derives).' },
       schemaOption(),
     ],
-    examples: [{ description: 'Check an object', command: 'abap transport check ZCL_MY_CLASS --json' }],
+    examples: [{ description: 'Check an object', command: 'abap transport check ZCL_MY_CLASS' }],
   },
   release: {
     ...baseSchema(
@@ -72,8 +72,8 @@ const SUBCOMMAND_SCHEMAS: Record<string, CommandSchema> = {
       schemaOption(),
     ],
     examples: [
-      { description: 'Preview a release', command: 'abap transport release DEVK900001 --dry-run --json' },
-      { description: 'Release a request', command: 'abap transport release DEVK900001 --yes --json' },
+      { description: 'Preview a release', command: 'abap transport release DEVK900001 --dry-run' },
+      { description: 'Release a request', command: 'abap transport release DEVK900001 --yes' },
     ],
   },
 };
@@ -93,7 +93,7 @@ function requireArg(value: string | undefined, name: string): string {
   if (value) return value;
   throw new CliError('USAGE', `missing required argument '${name}'`, {
     nextSteps: ["Run 'abap transport --help' for usage."],
-    example: 'abap transport list --json',
+    example: 'abap transport list',
   });
 }
 
@@ -112,7 +112,7 @@ export function registerTransportCommand(program: Command): void {
       failMissingInvocation(
         cmd,
         "Missing subcommand: use 'transport list', 'create', 'show', 'resolve', or 'assign'.",
-        'abap transport list --json',
+        'abap transport list',
       );
     });
 

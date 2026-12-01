@@ -4,7 +4,7 @@ title: abap-cli 架构与序列图
 description: 三层架构图 + 端到端 pull/push 序列图（Mermaid 渲染）
 tags: [abap-cli, architecture, diagram, mermaid, sequence]
 created at: 2026-09-01 00:00:00
-changed at: 2026-10-30 20:00:00
+changed at: 2026-12-01 22:58:00
 ---
 
 # abap-cli 架构与序列图
@@ -37,7 +37,7 @@ flowchart LR
   end
 
   User --> Agent
-  Agent -->|"`abap <cmd> --json`"| CLI
+  Agent -->|"`abap <cmd>`（文本 / --json）"| CLI
   CLI -->|"HTTP + JSON"| ADT
   CLI -->|"HTTP + JSON"| ICF
   CLI --> Src
@@ -65,7 +65,7 @@ sequenceDiagram
   participant SAP as SAP ADT
   participant FS as 本地 fs
 
-  A->>CLI: abap pull ZCL_X --json
+  A->>CLI: abap pull ZCL_X
   CLI->>CLI: 解析 argv + 加载 .abap.json
   CLI->>CLI: AdtClientWrapper.create()
   CLI->>SAP: GET /sap/bc/adt/.../objectStructure
@@ -76,7 +76,7 @@ sequenceDiagram
   CLI->>CLI: abap-file-format normalize
   CLI->>FS: write src/zcl_x.clas.json
   CLI->>FS: write src/zcl_x.clas.abap
-  CLI-->>A: { status: "success", meta, data: { object, type, entries, written, skipped, failed } }
+  CLI-->>A: Pulled ZCL_X (CLAS): + 写入的文件列表
   A->>A: edit zcl_x.clas.abap
 ```
 
@@ -91,13 +91,13 @@ sequenceDiagram
   participant CLI as abap-cli
   participant SAP as SAP ADT
 
-  A->>CLI: abap push src/zcl_x.clas.abap --tr DEVK900001 --yes --json
+  A->>CLI: abap push src/zcl_x.clas.abap --tr DEVK900001 --yes
   CLI->>CLI: resolveLocalTargets() — 扫目录
   CLI->>SAP: POST .../lock (lockhandle)
   SAP-->>CLI: lockhandle (or 423 Locked)
   alt 锁失败
     CLI->>CLI: 抛 LOCK_FAILED (exit 9)
-    CLI-->>A: { status: "error", error: { code: "LOCK_FAILED", nextSteps: [...] } }
+    CLI-->>A: Error [LOCK_FAILED]: ... (exit 9)
   else 锁成功
     CLI->>SAP: PUT .../source/main (setObjectSource)
     SAP-->>CLI: 200 (or 4xx syntax)
@@ -105,7 +105,7 @@ sequenceDiagram
     SAP-->>CLI: 200 (or 4xx activation errors)
     CLI->>SAP: DELETE .../lock
     SAP-->>CLI: 204
-    CLI-->>A: { status: "success", meta, data: { transport, lockhandle, activation: { ok, errors[] } } }
+    CLI-->>A: Pushed 1 file(s): src/zcl_x.clas.abap → activated (DEVK900001)
     A->>A: inspect ZCL_X --activation 复核
   end
 ```
@@ -124,14 +124,14 @@ sequenceDiagram
 
   Note over CLI,ICF: 仅当目标命令是 DDIC/HTTP/TRAN/select/run --method 时
 
-  A->>CLI: abap pull ZMY_TABLE --type TABL --json
+  A->>CLI: abap pull ZMY_TABLE --type TABL
   CLI->>CLI: 路由识别 typeUpper === 'TABL' → runPullDdic()
   CLI->>ICF: GET /ddic/TABL/ZMY_TABLE
   ICF->>ABAP: read TABL definitions via abap-file-format
   ABAP-->>ICF: formatVersion + header + format + fields
   ICF-->>CLI: JSON wire payload (main + ddicSource + settings)
   CLI->>CLI: extractTablArtifactWire() → wireToLocal()
-  CLI-->>A: { data: { files: ["zmy_table.tabl.json", "zmy_table.tabl.ddic", ...] } }
+  CLI-->>A: Pulled ZMY_TABLE (TABL): + 写入 zmy_table.tabl.json / .ddic
 ```
 
 ---

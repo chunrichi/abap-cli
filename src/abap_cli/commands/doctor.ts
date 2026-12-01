@@ -32,7 +32,7 @@ export const SCHEMA: CommandSchema = {
   globalOptions: ['--json', '--pretty-json'],
   examples: [
     { description: 'Diagnose the environment', command: 'abap doctor' },
-    { description: 'Gate on a healthy environment (exit 3 when not ok)', command: 'abap doctor --strict --json' },
+    { description: 'Gate on a healthy environment (exit 3 when not ok)', command: 'abap doctor --strict' },
     { description: 'Apply safe fixes', command: 'abap doctor --fix --yes' },
   ],
   errors: [
@@ -97,7 +97,7 @@ function doctorData(report: DoctorReport, fix?: FixReport): Record<string, unkno
 async function runDoctor(opts: DoctorOptions, mode: OutputMode): Promise<void> {
   if (opts.fix && !opts.yes && !process.stdin.isTTY) {
     throw new CliError('VALIDATION_ERROR', '--fix is a write operation; confirm with --yes.', {
-      nextSteps: ['Re-run with --yes to apply safe, reversible fixes.', 'Review the report first: abap doctor --json'],
+      nextSteps: ['Re-run with --yes to apply safe, reversible fixes.', 'Review the report first: abap doctor'],
       example: 'abap doctor --fix --yes',
     });
   }

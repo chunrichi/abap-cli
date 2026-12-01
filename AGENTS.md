@@ -7,7 +7,7 @@
 
 ## 规则
 
-- 设计与实现优先考虑 LM Agent 使用优化与 token 经济性；`--json` 输出只保留 Agent 所需的关键字段。
+- 设计与实现优先考虑 LM Agent 使用优化与 token 经济性。agent 读默认文本输出：错误行带 `Error [<code>]:`，配合退出码分支；`--json` 只服务脚本 / 管道（`--schema`、`select`、`jq` / `JSON.parse`），信封不携带命令名、版本、时间戳、耗时，`meta` 仅在有 warning 时出现。
 - 命令的机器契约只有一个事实源：命令 schema（`abap <cmd> --schema --json`）。`docs/commands.md`、`skills/*/references/commands-quick.md` 由 `npm run docs:build` 生成，禁止手改；`wiki/commands/<cmd>.md` 用 `okf` skill 手写叙述页（前置条件 / gotcha / 真机证据），生成器只补缺失 stub。
 - 设计文档（spec / `specs/`）不进 git；需要长期保留的结论写进 wiki 或本文件。
 - 不把 bug / spec / PR 编号写进 commit、PR 描述、代码注释或 wiki；文档不写解释性标注。
@@ -15,7 +15,7 @@
 
 ## 架构（三层）
 
-- **CLI**（`src/abap_cli/`）：TypeScript 薄客户端，所有命令都支持 `--json`；命令清单唯一入口是 `src/abap_cli/registry/commands.ts`。
+- **CLI**（`src/abap_cli/`）：TypeScript 薄客户端，所有命令都支持 `--json`（脚本 / 管道用）；命令清单唯一入口是 src/abap_cli/registry/commands.ts。
 - **SAP**（`abap/`）：ABAP，DDIC CRUD 的 ICF 服务处理器；开发期是全局类树（`abap/src`，32 个类），发布期由 `abap deploy` 合并为单类 handler。
 - **Agent**：`skills/` + `agents/` 是随 npm 包分发给用户的内容；`.agents/skills/` 是本仓库开发用的本地技能，不随包分发。
 - **分发**：`npm run build` 产物为 `dist/index.js`（`rootDir: src/abap_cli`）；npm 包只含 `dist`、`abap/src`、`abap/deploy.json`、`skills`、`agents`。

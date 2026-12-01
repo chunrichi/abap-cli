@@ -52,10 +52,10 @@ metadata:
 ├── 要写 query TADIR 或理解 "CLI X 是 TADIR Y" 的映射？
 │   └── → abap types [STRU] [--tadir-object]    # 纯本地；揭示 HTTP↔SICF、STRU↔TABL+INTTAB 等坑
 ├── 不确定当前实际连的是哪个系统 / 客户端 / 用户？
-│   ├── ICF 服务 current？→ abap whoami [--json]    # 身份由 SAP 系统返回；打印 user / SID+client / 服务器信息
+│   ├── ICF 服务 current？→ abap whoami    # 身份由 SAP 系统返回；打印 user / SID+client / 服务器信息
 │   └── not_deployed / outdated → abap deploy --yes → abap whoami
 └── debug 400 "Session Timed Out" auth 错误？
-    └── → abap session info [--profile <name>] --json    # 确认 cookie jar 状态；session jar 内容用 AES-256-GCM 加密（keychain）
+    └── → abap session info [--profile <name>]    # 确认 cookie jar 状态；session jar 内容用 AES-256-GCM 加密（keychain）
 ```
 
 ## 错误恢复（本 skill 专属错误码）
@@ -77,7 +77,7 @@ metadata:
 
 ## 通用规则
 
-1. **永远 `--json`**：`status` / `error.code` 分支判断；不读自由文本
+1. **默认不加 `--json`**：读文本输出；失败时 stderr 首行是 `Error [<code>]: ...`（结构化错误码，不是自由文本），按下方错误表分支；脚本 / 管道需要字段时才加 `--json`
 2. **密码走 keychain**：`profile add/set` 写入，**不**通过命令行传明文
 3. **多系统用 profile**：每个系统一个 profile，切换用 `--profile <name>`
 4. **`profile test` 退出码反映最差失败层**：TLS→4 / AUTH→5 / ADT-ICF→6

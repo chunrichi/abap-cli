@@ -104,7 +104,7 @@ abap doctor [options]
 - Gate on a healthy environment (exit 3 when not ok)
 
   ```bash
-  abap doctor --strict --json
+  abap doctor --strict
   ```
 
 ## `abap whoami`
@@ -122,10 +122,10 @@ abap whoami
   ```bash
   abap whoami
   ```
-- Agent integration: compact JSON identity
+- Identity of the current connection
 
   ```bash
-  abap whoami --json
+  abap whoami
   ```
 
 ## `abap transport`
@@ -194,7 +194,7 @@ abap session info [--profile <name>] | abap session reset [--profile <name>] --y
 - Show the effective session store and jar state
 
   ```bash
-  abap session info --json
+  abap session info
   ```
 - Forget the persisted session (e.g. after reuse was paused)
 

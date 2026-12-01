@@ -186,7 +186,7 @@ const SAP_EXCEPTION_NEXT_STEPS: ReadonlyArray<{ match: RegExp; steps: string[] }
     match: /(noaccess|noauthoriz|notauthoriz|permission)/i,
     steps: [
       'Your SAP user is not authorized for this object or package.',
-      'Verify the profile user: abap profile test <profile> --json',
+      'Verify the profile user: abap profile test <profile>',
       'If the user is correct, ask an administrator about S_DEVELOP / S_ADT_RES authorizations.',
     ],
   },
@@ -275,7 +275,7 @@ const SAP_ERROR_REFERENCE = 'skills/abap-cli-setup/references/errors.md#sap_erro
 
 /** "What now?" guidance for 401/403 on the only supported auth method (basic). */
 const BASIC_AUTH_NEXT_STEPS = [
-  "Verify credentials: 'abap profile test <name> --json'.",
+  "Verify credentials: 'abap profile test <name>'.",
   "If password expired: 'abap profile set <name> --password <new>'.",
 ];
 const BASIC_AUTH_EXAMPLE = 'abap profile set <name> --password <new>';

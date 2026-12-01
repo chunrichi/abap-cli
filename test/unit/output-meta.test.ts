@@ -1,25 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Command } from 'commander';
 import { CliError, renderError, renderResult } from '../../src/abap_cli/output/json.js';
 import {
   buildMeta,
-  buildSchemaMeta,
   collectWarning,
   getOriginalArgv,
   getWarnings,
   resetWarnings,
-  setProgram,
 } from '../../src/abap_cli/output/meta.js';
-
-function makeTree(): Command {
-  const program = new Command().name('abap');
-  program.command('pull');
-  program.command('search');
-  const profile = program.command('profile');
-  profile.command('test');
-  profile.command('set');
-  return program;
-}
 
 describe('output meta (, U )', () => {
   afterEach(() => {
@@ -27,37 +14,12 @@ describe('output meta (, U )', () => {
     vi.restoreAllMocks();
   });
 
-  it('buildMeta returns complete meta fields', () => {
-    const meta = buildMeta();
-    expect(typeof meta.command).toBe('string');
-    expect(typeof meta.version).toBe('string');
-    expect(meta.version.length).toBeGreaterThan(0);
-    expect(meta.timestamp).toMatch(/^\d{4}-\d{2}-\d{2}T/);
-    expect(Number.isInteger(meta.durationMs)).toBe(true);
-    expect(meta.durationMs).toBeGreaterThanOrEqual(0);
-    expect(meta.warnings).toEqual([]);
-  });
-
-  it('derives a nested command name from argv + command tree', () => {
-    setProgram(makeTree());
-    vi.spyOn(process, 'argv', 'get').mockReturnValue(
-      ['node', 'index.js', 'profile', 'test', 'dev'] as never,
-    );
-    expect(buildMeta().command).toBe('abap profile test');
-  });
-
-  it('derives a top-level command name', () => {
-    setProgram(makeTree());
-    vi.spyOn(process, 'argv', 'get').mockReturnValue(
-      ['node', 'index.js', 'pull', 'Z_CLASS', '--json'] as never,
-    );
-    expect(buildMeta().command).toBe('abap pull');
-  });
-
-  it('falls back to abap when no command matches', () => {
-    setProgram(makeTree());
-    vi.spyOn(process, 'argv', 'get').mockReturnValue(['node', 'index.js', '--json'] as never);
-    expect(buildMeta().command).toBe('abap');
+  it('buildMeta carries only the collected warnings', () => {
+    expect(buildMeta()).toEqual({ warnings: [] });
+    collectWarning('LOCAL_FILE_KEPT', 'kept', { file: 'src/a.abap' });
+    expect(buildMeta()).toEqual({
+      warnings: [{ code: 'LOCAL_FILE_KEPT', message: 'kept', details: { file: 'src/a.abap' } }],
+    });
   });
 
   it('collectWarning appends in order and getWarnings returns a copy', () => {
@@ -80,7 +42,6 @@ describe('output meta (, U )', () => {
   });
 
   it('envelope top-level keys are identical across heterogeneous commands', () => {
-    setProgram(makeTree());
     const payloads = [
       { object: 'ZCL_DEMO', type: 'CLAS', entries: [] }, // pull
       { results: [{ name: 'ZCL_FOO' }], total: 1 }, // search
@@ -90,10 +51,10 @@ describe('output meta (, U )', () => {
     ];
     for (const payload of payloads) {
       const out = renderResult('json', payload, '', buildMeta());
-      expect(Object.keys(JSON.parse(out.stdout[0]!)).sort()).toEqual(['data', 'meta', 'status']);
+      expect(Object.keys(JSON.parse(out.stdout[0]!)).sort()).toEqual(['data', 'status']);
     }
     const failOut = renderError('json', new CliError('USAGE', 'bad'), buildMeta());
-    expect(Object.keys(JSON.parse(failOut.stderr[0]!)).sort()).toEqual(['error', 'meta', 'status']);
+    expect(Object.keys(JSON.parse(failOut.stderr[0]!)).sort()).toEqual(['error', 'status']);
   });
 
   it('warnings live only in meta.warnings and never affect exit codes', () => {
@@ -102,6 +63,7 @@ describe('output meta (, U )', () => {
     const successJson = JSON.parse(success.stdout[0]!);
     expect(successJson.meta.warnings).toHaveLength(1);
     expect(successJson.meta.warnings[0]!.code).toBe('LOCAL_FILE_KEPT');
+    expect(Object.keys(successJson).sort()).toEqual(['data', 'meta', 'status']);
     expect(success.exitCode).toBeUndefined(); // exit 0
 
     const fail = renderError('json', new CliError('USAGE', 'bad flag'), buildMeta());
@@ -130,20 +92,6 @@ describe('output meta (, U )', () => {
     for (const code of codes) {
       expect(warnings).toContainEqual({ code, message: `msg for ${code}` });
     }
-  });
-
-  it('buildSchemaMeta returns only command/version/durationMs', () => {
-    setProgram(makeTree());
-    vi.spyOn(process, 'argv', 'get').mockReturnValue(['node', 'index.js', 'search', 'Z'] as never);
-    collectWarning('LOCAL_FILE_KEPT', 'should not appear in schema meta');
-    const schemaMeta = buildSchemaMeta();
-    expect(Object.keys(schemaMeta).sort()).toEqual(['command', 'durationMs', 'version']);
-    expect(schemaMeta.command).toBe('abap search');
-    expect(typeof schemaMeta.version).toBe('string');
-    expect(Number.isInteger(schemaMeta.durationMs)).toBe(true);
-    // No timestamp, no warnings — schema introspection stays minimal.
-    expect((schemaMeta as Record<string, unknown>).timestamp).toBeUndefined();
-    expect((schemaMeta as Record<string, unknown>).warnings).toBeUndefined();
   });
 
   it('getOriginalArgv returns process.argv slice lazily', () => {

@@ -117,7 +117,7 @@ abap pull --package ZDEV --limit 50 --page 1
 # 全量（CI 友好）
 abap pull --package ZDEV --limit 100 | jq -r '.data.results[].name' > objects.txt
 while read -r obj; do
-    abap pull "$obj" --json
+    abap pull "$obj"
 done < objects.txt
 ```
 
@@ -149,16 +149,16 @@ abap pull ZCL_FOO --remote PRD
 
 ```bash
 # 1. 诊断
-abap inspect ZCL_FOO --activation --json
-# → data.activation: { ok: false, parts: [{ includeType, sourceUri, active }] }
+abap inspect ZCL_FOO --activation
+# → "activation: STALE (active != latest)" + 每个 include 的 active/stale 行
 
 # 2. 修复
-abap activate ZCL_FOO --yes --json
-# → data.activated: <n>
+abap activate ZCL_FOO --yes
+# → "Activated <n> inactive item(s) of ZCL_FOO."
 
 # 3. 复检
-abap inspect ZCL_FOO --activation --json
-# → data.activation.ok: true
+abap inspect ZCL_FOO --activation
+# → "activation: OK (active == latest)"
 ```
 
 匹配规则：`uri.split('#')[0] === objectUrl`（method/OSI 项带 `#fragment`，inactive 项必须严格匹配对象部分，避免 `ZCL_FOO_BAR` 被前缀误判为 `ZCL_FOO`）。
@@ -168,7 +168,7 @@ abap inspect ZCL_FOO --activation --json
 ```bash
 abap sync
 # → USAGE: abap sync 已移除（021 决策）
-#       用: abap status --json / abap pull / abap push --yes
+#       用: abap status / abap pull / abap push --yes
 ```
 
 Agent 显式编排 `status → pull / push`，冲突保护机制一致：单边改 → 自动同步；双边改 → `data.conflicts[]` 列出，agent 决策。
@@ -185,12 +185,12 @@ abap create local CLAS ZCL_NEW --dir ./src
 
 ## 变体 8 — textpool
 
-> ⚠️ **textpool 读可用，写看系统**：写需要系统提供 ADT text-elements 服务（S/4HANA、SAP_BASIS 7.51 及以上）。先看 `abap pull <obj> --type X --textpool --json` 的 `data.writable`：`false` 的系统（ECC EHP7/EHP8）上 `push` 必然返回 `TEXTPOOL_WRITE_UNSUPPORTED`，下面的 push 示例不成立，选择屏幕标签改用 `SELECTION-SCREEN COMMENT <pos>(<len>) lbl_xxx` + `INITIALIZATION` 赋值。
+> ⚠️ **textpool 读可用，写看系统**：写需要系统提供 ADT text-elements 服务（S/4HANA、SAP_BASIS 7.51 及以上）。先看 `abap pull <obj> --type X --textpool` 输出里的 `writable:`：`false` 的系统（ECC EHP7/EHP8）上 `push` 必然返回 `TEXTPOOL_WRITE_UNSUPPORTED`，下面的 push 示例不成立，选择屏幕标签改用 `SELECTION-SCREEN COMMENT <pos>(<len>) lbl_xxx` + `INITIALIZATION` 赋值。
 
 ```bash
 # 拉（ADT / ICF 两种路由都可用）
-abap pull ZCL_FOO --type CLAS --textpool --json
-# → data.route: adt | icf，data.writable: true | false
+abap pull ZCL_FOO --type CLAS --textpool
+# → Pulled textpool for CLAS ZCL_FOO (route: adt, writable: true)
 # → src/zcl_foo.clas.texts.en.properties（语言后缀 = profile 会话语言）
 # → src/zcl_foo.clas.selections.en.properties
 # → src/zcl_foo.clas.headings.en.properties
@@ -216,7 +216,7 @@ abap push src/zcl_foo.clas.texts.en.properties
 
 ```bash
 # 评估 ZCL_FOO 改名 / 删方法前的直接影响面
-abap where-used ZCL_FOO --type CLAS --limit 500 --json
+abap where-used ZCL_FOO --type CLAS --limit 500
 # → data.references[]: [{ objectUrl, objectType, name, packageName }, ...]
 ```
 
@@ -233,7 +233,7 @@ refs=$(abap where-used ZCL_FOO --type CLAS --limit 500 --json | jq -r '.data.ref
 
 # 2. 拉每个引用方到本地审视
 echo "$refs" | head -20 | while read url; do
-    abap pull "$url" --json
+    abap pull "$url"
 done
 
 # 3. 修改完后 push
@@ -270,7 +270,7 @@ abap select --table ZT_FOO --where "AMOUNT > 100" --count-only
 
 ```bash
 # 拉 — 落 src/zmy_service.http.json
-abap pull ZMY_SERVICE --type HTTP --json
+abap pull ZMY_SERVICE --type HTTP
 
 # 建 — 必须 --file，无 create local 骨架（漏了报 USAGE）
 abap create HTTP ZMY_SERVICE --file src/zmy_service.http.json \

@@ -25,7 +25,7 @@ describe('abap run output streams', () => {
     });
     const out = renderError('human', err, meta);
     expect(out.stdout).toHaveLength(0);
-    expect(out.stderr.join('')).toContain('Error: bad signature');
+    expect(out.stderr.join('')).toContain('Error [METHOD_NOT_SUPPORTED]: bad signature');
     expect(out.stderr.join('')).toContain('Try:');
   });
 

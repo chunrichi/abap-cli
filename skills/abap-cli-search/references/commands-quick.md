@@ -52,10 +52,10 @@ abap where-used <object> [options]
   ```bash
   abap where-used ZCL_TARGET --type CLAS
   ```
-- JSON envelope via the references alias
+- Same lookup through the references alias
 
   ```bash
-  abap references ZTAB_TARGET --type TABL --ref-type TABL --json
+  abap references ZTAB_TARGET --type TABL --ref-type TABL
   ```
 
 ## `abap inspect`
@@ -108,10 +108,10 @@ abap tcode <tcode> [--json]
   ```bash
   abap tcode ZMY_TRANSACTION
   ```
-- Agent integration: structured result
+- Resolve a transaction code
 
   ```bash
-  abap tcode SE38 --json
+  abap tcode SE38
   ```
 
 ## `abap diff`
@@ -185,8 +185,8 @@ abap dumps [options]
   ```bash
   abap dumps
   ```
-- Agent integration: restrict the result to five compact entries
+- Only the five most recent dumps
 
   ```bash
-  abap dumps --limit 5 --json
+  abap dumps --limit 5
   ```

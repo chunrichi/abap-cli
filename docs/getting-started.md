@@ -117,10 +117,10 @@ abap push src/zcl_my_class.clas.abap --tr DEVK900001
 
 ```bash
 # See what's available
-abap transport list --json
+abap transport list
 
 # Create a request (default $TMP creates a local request)
-abap transport create "Feature X" --json
+abap transport create "Feature X"
 
 # Use the returned number via --tr
 abap push src/zcl_my_class.clas.abap --tr <REQUEST_NUMBER>
@@ -155,23 +155,25 @@ The bundled service (`abap/src/`, e.g. `abap/src/zcl_abap_vibe_icf.clas.abap`) i
 
 ```bash
 # Deploy the release form and trigger SICF node creation/activation (idempotent)
-abap deploy --yes --json
-# → data.mode: "release", data.mergedClasses: 16, data.icfNode: { status: "success", action: "created|already_active", url: "/sap/abap_cli", active: true, handler: "ZCL_ABAP_VIBE_ICF" }
+abap deploy --yes
+# → Deploy mode: release (16 dev classes merged into the handler)
+#   Objects (3): ...
+#   ICF node: success (created) — /sap/abap_cli active=true
 
 # Maintainers iterating on the bundled service: install the development form instead
-abap deploy --dev --yes --json
+abap deploy --dev --yes
 
 # Verify the endpoint
-abap profile test <name> --json       # icf layer should be ok
-abap deploy status --json          # installed / version match
-abap init --profile <name> --yes --json   # data.icf.status: current / not_deployed / outdated
+abap profile test <name>              # icf layer should be ok
+abap deploy status                   # installed / version match
+abap init --profile <name> --yes     # prints icf.status: current / not_deployed / outdated
 ```
 
 If a class reports `activated` but is actually stale, use the diagnostic + repair pair:
 
 ```bash
-abap inspect <object> --activation --json # check active vs latest per part
-abap activate <object> --yes --json       # activate all inactive items (method/OSI level)
+abap inspect <object> --activation   # check active vs latest per part
+abap activate <object> --yes         # activate all inactive items (method/OSI level)
 ```
 
 ## Next Steps

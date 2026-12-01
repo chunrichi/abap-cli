@@ -93,7 +93,7 @@ export function registerPullCommand(program: Command): void {
         failMissingInvocation(
           cmd,
           'Missing required argument: provide an object name, --package, or --tr.',
-          'abap pull ZCL_MY_CLASS --json',
+          'abap pull ZCL_MY_CLASS',
         );
       }
       const mode = jsonFromCommand(cmd);

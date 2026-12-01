@@ -8,7 +8,7 @@
   <a href="https://nodejs.org"><img alt="Node.js 24.22.1+" src="https://img.shields.io/badge/node-%3E%3D24.22.1-brightgreen.svg"></a>
 </p>
 
-`abap-cli` turns SAP's ADT REST API — plus a bundled ABAP service for the endpoints ADT does not cover — into one command chain: pull → edit → check → push → run → verify. Every command speaks `--json` and publishes a `--schema` contract, and the package ships skills plus an agent definition, so an AI agent can drive SAP end-to-end without the GUI.
+`abap-cli` turns SAP's ADT REST API — plus a bundled ABAP service for the endpoints ADT does not cover — into one command chain: pull → edit → check → push → run → verify. Every command publishes a `--schema` contract and prints text an agent can branch on (failures carry `Error [<CODE>]:` plus a categorized exit code), with `--json` when a script needs fields; the package ships skills plus an agent definition, so an AI agent can drive SAP end-to-end without the GUI.
 
 🌐 **Project page**: [chunrichi.github.io/abap-cli](https://chunrichi.github.io/abap-cli/)
 
@@ -28,7 +28,7 @@ abap pull ZCL_MY_CLASS                                  # class + source parts �
 abap push src/zcl_my_class.clas.abap --tr DEVK900001    # lock → write → activate → unlock
 ```
 
-Because every command speaks `--json`, an agent can run the same loop unattended — `pull` → edit → `check syntax` → `push` → `run` → verify — and recover from failures through stable error codes instead of parsing prose.
+Every failure carries a stable code — `Error [<CODE>]: ...` on stderr, plus a categorized exit code — so an agent can run the same loop unattended, from `pull` → edit → `check syntax` → `push` → `run` → verify, and recover without parsing prose.
 
 ### Replaces GUI round-trips
 
@@ -58,7 +58,7 @@ If you would otherwise script the ADT REST API yourself, `abap-cli` packages the
 - **Read SAP safely** — `search`, `inspect`, `where-used`, `tcode`, `list`, `dumps`, `fields`, `select` and `run-report` never change the system.
 - **Run and verify** — `abap run` executes a class (classrun) or a PUBLIC STATIC method; `abap run-report` returns list output; `abap select` is the SE16N equivalent.
 - **Manage transports** — `transport list / create / show / resolve / assign`, with per-object resolution during `push`.
-- **Hand it to an agent** — `--json` and `--schema` on every command, categorized exit codes, and bundled skills + agent context installed with `abap init --agent`.
+- **Hand it to an agent** — text output with `Error [<CODE>]:` lines, categorized exit codes, `--json` / `--schema` when a script needs fields, and bundled skills + agent context installed with `abap init --agent`.
 
 ---
 
@@ -99,7 +99,7 @@ abap pull ZCL_MY_CLASS
 abap push src/zcl_my_class.clas.abap --tr DEVK900001
 
 # 4. No open transport? Create one
-abap transport create "Feature work" --yes --json
+abap transport create "Feature work" --yes
 ```
 
 In a terminal, a bare `abap init` opens the interactive wizard instead.
@@ -131,7 +131,7 @@ Three layers: a TypeScript CLI, a bundled ABAP service, and agent markdown. [doc
 
 ```mermaid
 graph LR
-    A[Agent / Editor] -->|abap commands, --json| C[abap-cli<br/>TypeScript CLI]
+    A[Agent / Editor] -->|abap commands (text / --json)| C[abap-cli<br/>TypeScript CLI]
     C -->|ADT REST API| S1[SAP ADT]
     C -->|JSON /sap/abap_cli| S2[Bundled ICF service]
     C <-->|AFF files| F[src/]
@@ -200,7 +200,7 @@ No type or object subdirectories, and namespaced objects use the AFF bracket tok
 | `abap types` | Print the CLI type ↔ TADIR / DDIC mapping, locally (`<type>`, `--tadir-object`) |
 | `abap report-stuck` | Record a stuck-agent report locally for triage (`--goal`, `--tried`, `--where`) |
 
-All commands support `--json` (compact) and `--pretty-json` (indented). Every top-level command also supports `--schema --json`, which returns its arguments, options, allowed values, examples and error codes without touching SAP; nested subcommands (e.g. `create local`, `transport list`, `deploy status`) only expose `--help`.
+Default output is compact text: successes on stdout, failures on stderr as `Error [<CODE>]: message` followed by `Try:` / `See:` — an agent reads that directly. `--json` (compact) and `--pretty-json` (indented) switch to the machine envelope; every top-level command also supports `--schema`, which returns its arguments, options, allowed values, examples and error codes as JSON without touching SAP (nested subcommands such as `create local`, `transport list`, `deploy status` only expose `--help`).
 
 ---
 
@@ -214,22 +214,28 @@ See **[docs/supported.md](docs/supported.md)** for the full type × command matr
 
 ## Designed for agents
 
-### The `--json` contract
+### The output contract
 
-```jsonc
-// success — stdout, exit 0
-{ "status": "success", "meta": { "command": "abap pull", "version": "2.7.0", "timestamp": "...", "durationMs": 42, "warnings": [] }, "data": { /* ... */ } }
-
-// failure — stderr, non-zero exit, stdout stays empty
-{ "status": "error", "meta": { /* ... */ }, "error": { "code": "NO_TRANSPORT", "category": "VALIDATION_ERROR", "message": "..." } }
+```text
+# failure — stderr, non-zero exit, stdout stays empty
+Error [NO_TRANSPORT]: No open transport request found for package ZDEV
+  Try: abap transport create "Feature work" --yes / abap push ... --tr DEVK900001
 ```
 
-Exit codes are stable and 1:1 with `error.category`: `0` success, `1` unknown, `2` usage, `3` config, `4` TLS, `5` auth, `6` SAP, `7` validation, `8` not found, `9` locked. Warnings live in `meta.warnings` and never change the exit code. Reserved-range codes: `64` DDLS not supported on this release, `65` channel detection.
+```jsonc
+// --json success — stdout, exit 0
+{ "status": "success", "data": { /* ... */ } }
+
+// --json failure — stderr, non-zero exit, stdout stays empty
+{ "status": "error", "error": { "code": "NO_TRANSPORT", "message": "...", "nextSteps": ["..."] } }
+```
+
+Exit codes are stable and 1:1 with the error category: `0` success, `1` unknown, `2` usage, `3` config, `4` TLS, `5` auth, `6` SAP, `7` validation, `8` not found, `9` locked. Reserved-range codes: `64` DDLS not supported on this release, `65` channel detection. `meta` appears only when there are warnings (`{ "warnings": [...] }`), and `error.category` only when it differs from `error.code`.
 
 ### Self-describing commands
 
 ```bash
-abap select --schema --json    # arguments, options, allowed values, examples, error codes
+abap select --schema    # arguments, options, allowed values, examples, error codes
 ```
 
 An agent can discover the whole command surface from the binary itself — no documentation lookup, no prompt-time guessing. The schemas are also the single source for the generated [command reference](docs/commands.md).
@@ -275,7 +281,7 @@ See [SECURITY.md](SECURITY.md) for the reporting process.
 - [docs/configuration.md](docs/configuration.md) — profiles, `.abap.json`, credentials, environment variables
 - [docs/commands.md](docs/commands.md) — generated command and flag reference
 - [docs/supported.md](docs/supported.md) — supported object types, artifact sets, channel routing, per-type caveats
-- [docs/agent-integration.md](docs/agent-integration.md) — `--json` envelope, error codes, agent loop
+- [docs/agent-integration.md](docs/agent-integration.md) — output contract (text + `--json` envelope), error codes, agent loop
 - [docs/architecture.md](docs/architecture.md) — three-layer design and the bundled ICF service
 - [docs/development.md](docs/development.md) — build, test, release, adding commands
 - [wiki/index.md](wiki/index.md) — knowledge base: object types, coverage matrix, design decisions

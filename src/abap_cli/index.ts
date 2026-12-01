@@ -4,7 +4,6 @@
 import './core/polyfill.js';
 import { createRequire } from 'node:module';
 import { Command } from 'commander';
-import { setProgram, buildMeta } from './output/meta.js';
 import { CliExit } from './output/exit.js';
 import { primeLazyCommands, registerLazyCommands } from './registry/lazy.js';
 import { COMMAND_SPECS } from './registry/commands.js';
@@ -26,7 +25,7 @@ program
   .name('abap')
   .description('CLI tool for ABAP vibe coding — agent-driven ABAP development')
   .version(version)
-  .option('--json', 'Output in JSON format (compact, default for agents)')
+  .option('--json', 'Output in JSON format (for scripts and pipes; agents read the text output)')
   .option('--pretty-json', 'Output in pretty JSON format (overrides --json)')
   // Extra operands are a usage error, never silently ignored. Declared here so
   // the contract does not drift with the parser's defaults.
@@ -40,8 +39,6 @@ program.configureOutput({ writeErr: () => {} });
 
 // Register all commands lazily: stubs up front, modules on demand.
 registerLazyCommands(program, COMMAND_SPECS);
-
-setProgram(program);
 
 // Workspace config + extension lockfile are resolved lazily on the first
 // dispatch. This keeps commands that don't need `.abap.json` (init, profile,
@@ -110,5 +107,5 @@ try {
   // `printError` already wrote its envelope to stderr; only the exit code is
   // left. Everything else is rendered by the shared top-level handler.
   if (error instanceof CliExit) process.exit(error.exitCode);
-  handleTopLevelError(error, { program, argv: process.argv, version });
+  handleTopLevelError(error, { program, argv: process.argv });
 }

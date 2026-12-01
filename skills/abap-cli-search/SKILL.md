@@ -53,7 +53,7 @@ metadata:
 
 ## 通用规则
 
-1. **永远 `--json`**：`status` / `error.code` 分支
+1. **默认不加 `--json`**：读文本输出，失败时 stderr 首行是 `Error [<code>]: ...`；脚本 / 管道需要字段时才加 `--json`
 2. **可放心反复调用**：无副作用
 3. **`inspect --activation` 是诊断，不修复**：发现 INACTIVE 跳 `abap-cli-edit` 的 `activate --yes`
 4. **`inspect --locks` 是只读**：解锁 / 抢锁走 `abap-cli-edit`

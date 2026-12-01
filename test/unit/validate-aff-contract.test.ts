@@ -73,7 +73,7 @@ describe('validate:aff usage contract', () => {
     const parsed = JSON.parse(res.stderr);
     expect(parsed.status).toBe('error');
     expect(parsed.error.code).toBe('USAGE');
-    expect(parsed.error.category).toBe('USAGE');
+    expect(parsed.error).not.toHaveProperty('category');
     expect(parsed.error.nextSteps.length).toBeGreaterThan(0);
   });
 
@@ -156,7 +156,7 @@ describe('validate:aff failure contract', () => {
     const parsed = JSON.parse(res.stderr);
     expect(parsed.status).toBe('error');
     expect(parsed.error.code).toBe('VALIDATION_ERROR');
-    expect(parsed.error.category).toBe('VALIDATION_ERROR');
+    expect(parsed.error).not.toHaveProperty('category');
     expect(parsed.error.details.summary).toEqual({ pass: 0, warn: 0, fail: 1 });
     const file = parsed.error.details.files[0];
     expect(file.status).toBe('fail');
@@ -196,7 +196,7 @@ describe('validate:aff failure contract', () => {
     expect(res.exitCode).toBe(7);
     expect(res.stdout).toBe('');
     expect(res.stderr).toContain(`FAIL ${path.posix.join(TMP_REL, 'bad.doma.json')}`);
-    expect(res.stderr).toContain('Error:');
+    expect(res.stderr).toContain('Error [VALIDATION_ERROR]:');
   });
 });
 

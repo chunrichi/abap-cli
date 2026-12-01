@@ -4,7 +4,7 @@ title: abap mime
 description: 创建、删除、上传 MIME Repository 资源（SAP SE80 MIME 存储库；走自建 ICF handler `dispatch_mime`）
 tags: [abap-cli, command, mime, mime-repository, icf, se80]
 created at: 2026-09-03 17:00:00
-changed at: 2026-11-01 00:27:00
+changed at: 2026-12-01 22:40:00
 ---
 
 # abap mime
@@ -89,7 +89,6 @@ abap mime --schema
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap mime create", "version": "0.2.3" },
   "data": {
     "path": "/zntf_ui/assets",
     "kind": "folder",
@@ -105,7 +104,6 @@ abap mime --schema
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap mime push", "version": "0.2.3" },
   "data": {
     "root": "/zntf_ui/icons",
     "uploaded": 12,
@@ -123,7 +121,6 @@ abap mime --schema
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap mime create", "version": "0.2.3" },
   "data": {
     "dryRun": true,
     "action": "create",

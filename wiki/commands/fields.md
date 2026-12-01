@@ -4,7 +4,7 @@ title: abap fields
 description: "只读列出一个表/视图的 DDIC 字段清单，或反向查找包含指定字段的所有表（--find 反查）。"
 tags: [abap-cli, command, fields, ddic, dd03l, reverse-lookup, read-only]
 created at: 2026-10-29 14:30:14
-changed at: 2026-11-01 22:05:00
+changed at: 2026-12-01 22:40:00
 ---
 
 # abap fields
@@ -43,14 +43,12 @@ abap fields --schema --json
 ## Examples
 
 ```bash
-# 正向：VRSD 的字段清单（人类可读）
+# 正向：VRSD 的字段清单
 abap fields VRSD
-# 正向：机器可读
-abap fields VRSD --json
 # 反向：哪些 TRANSP 表同时有"修改人 + 修改日期"
 abap fields --find CHANGED_BY,CHANGED_ON --tabclass TRANSP
 # 反向 + 短文本：任何含 UNAM 字段的表
-abap fields --find UNAM --with-text --limit 50 --json
+abap fields --find UNAM --with-text --limit 50
 ```
 
 ## Expected Output
@@ -60,7 +58,6 @@ abap fields --find UNAM --with-text --limit 50 --json
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap fields", "version": "2.7.0", "timestamp": "2026-10-31T05:30:12.310Z", "durationMs": 286, "warnings": [] },
   "data": {
     "table": "VRSD", "count": 2, "truncated": false,
     "fields": [
@@ -75,7 +72,6 @@ abap fields --find UNAM --with-text --limit 50 --json
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap fields", "version": "2.7.0", "timestamp": "2026-10-31T05:31:40.872Z", "durationMs": 391, "warnings": [] },
   "data": {
     "total": 2, "truncated": false, "mode": "all", "requestedCount": 2,
     "matches": [ { "table": "VRSD", "tabclass": "TRANSP", "hitCount": 2, "fields": [

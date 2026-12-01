@@ -4,7 +4,7 @@ title: abap diff
 description: 本地↔SAP 对比 — per-part direction（unchanged / divergent / local-only / remote-only）+ bounded 行变化摘要（added / removed / changedLines），只读不锁
 tags: [abap-cli, command, diff, compare, read-only, agent-loop]
 created at: 2026-08-09 22:40:00
-changed at: 2026-11-01 22:05:00
+changed at: 2026-12-01 22:40:00
 ---
 
 # abap diff
@@ -55,7 +55,6 @@ abap diff --local-only --limit 50
 ```jsonc
 {
   "status": "success",
-  "meta": { "command": "abap diff", ... },
   "data": {
     "parts": [
       { "object": "ZCL_FOO", "part": "main", "direction": "divergent",
@@ -93,16 +92,16 @@ abap diff --local-only --limit 50
 
 ```bash
 # 对比一个类
-abap diff src/zcl_foo.clas.abap --json
+abap diff src/zcl_foo.clas.abap
 
 # 全部 .abap（含未变 part）
-abap diff --all --json
+abap diff --all
 
 # 仅本地独有
-abap diff --local-only --limit 10 --json
+abap diff --local-only --limit 10
 
 # 仅 SAP 端独有（remote-only）
-abap diff --remote --json
+abap diff --remote
 ```
 
 ## Expected Output
@@ -110,7 +109,6 @@ abap diff --remote --json
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap diff", "version": "2.7.0", "timestamp": "2026-09-02T00:00:00.000Z", "durationMs": 1500, "warnings": [] },
   "data": {
     "parts": [
       {
@@ -138,7 +136,6 @@ abap diff --remote --json
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap diff", "version": "2.7.0", "timestamp": "2026-09-02T00:00:00.000Z", "durationMs": 420, "warnings": [] },
   "data": { "truncated": false, "checked": 5 }
 }
 ```

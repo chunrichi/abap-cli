@@ -78,7 +78,7 @@ describe('output contract audit', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('--schema outputs share the unified envelope with reduced meta', async () => {
+  it('--schema outputs share the unified envelope without meta', async () => {
     const program = makeProgram();
     registerSearchCommand(program);
     registerCreateCommand(program);
@@ -86,19 +86,8 @@ describe('output contract audit', () => {
     const create = await runCommand(program, ['create', '--schema']);
     const searchKeys = Object.keys(JSON.parse(search.stdout)).sort();
     const createKeys = Object.keys(JSON.parse(create.stdout)).sort();
-    expect(searchKeys).toEqual(['data', 'meta', 'status']);
-    expect(createKeys).toEqual(['data', 'meta', 'status']);
-    for (const res of [search, create]) {
-      const parsed = JSON.parse(res.stdout);
-      expect(Object.keys(parsed.meta).sort()).toEqual(['command', 'durationMs', 'version']);
-      expect(parsed.meta).toMatchObject({
-        command: expect.any(String),
-        version: expect.any(String),
-        durationMs: expect.any(Number),
-      });
-      expect(parsed.meta).not.toHaveProperty('timestamp');
-      expect(parsed.meta).not.toHaveProperty('warnings');
-    }
+    expect(searchKeys).toEqual(['data', 'status']);
+    expect(createKeys).toEqual(['data', 'status']);
   });
 
   it('DDIC capability gaps map to VALIDATION_ERROR', () => {

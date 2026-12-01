@@ -11,7 +11,7 @@
  *    stays empty in every mode; failures render the standard error contract on
  *    stderr. In `--json` mode that is exactly one envelope line, with a
  *    one-line `details.help` pointer instead of a spliced help block; human
- *    mode renders the `Error:` / `Try:` / `See:` lines only.
+ *    mode renders the `Error [<code>]:` / `Try:` / `See:` lines only.
  *  - Any other thrown error: routes through `renderError` so the standard
  *    envelope / exit-code mapping applies.
  *
@@ -26,8 +26,6 @@ import { commandPath, missingInvocationError } from './output/usage.js';
 export interface TopErrorContext {
   program: Command;
   argv: readonly string[];
-  /** Output version, surfaced in error metadata. */
-  version: string;
 }
 
 /** First non-flag argv token; the subcommand the user addressed. */

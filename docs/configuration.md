@@ -29,7 +29,7 @@ Rules enforced on write (`add` / `set` / `import`):
 
 - **Profile name**: 1–64 chars, letters/digits/`_`/`.`/`-`, must start with a letter or digit. The name is the `systems.json` key and the keychain account.
 - **URL**: stored as `scheme://host[:port]` only. Path/query/fragment from a pasted browser URL are dropped (warning `URL_NORMALIZED`); embedded credentials are rejected. `profile add` never connects — run `abap profile test <name>` to verify.
-- **`--schema`**: `abap profile <command> --schema --json` returns that subcommand's argument/option contract.
+- **`--schema`**: `abap profile <command> --schema` returns that subcommand's argument/option contract as JSON.
 
 The file is written with mode `0600` (`0700` for the directory), includes a `formatVersion` marker, and is not committed.
 

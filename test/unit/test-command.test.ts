@@ -77,14 +77,14 @@ function program(): ReturnType<typeof makeProgram> {
 }
 
 describe('abap test --schema', () => {
-  it('prints the schema with reduced meta and no SAP call', async () => {
+  it('prints the schema without meta and makes no SAP call', async () => {
     createFn.mockClear();
     const res = await runCommand(program(), ['test', '--schema', '--json']);
     expect(res.exitCode).toBeUndefined();
     expect(createFn).not.toHaveBeenCalled();
     const envelope = JSON.parse(res.stdout);
     expect(envelope.status).toBe('success');
-    expect(Object.keys(envelope.meta).sort()).toEqual(['command', 'durationMs', 'version']);
+    expect(Object.keys(envelope).sort()).toEqual(['data', 'status']);
     expect(envelope.data.command).toBe('test');
     expect(envelope.data.scope).toBe('sap');
     expect(envelope.data.arguments).toEqual([

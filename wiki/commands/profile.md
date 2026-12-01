@@ -4,7 +4,7 @@ title: abap profile
 description: 管理全局连接 profile — add / list / show / set / test / delete / export / import；绑定工作区用 abap init --profile。登录方式只有 basic auth
 tags: [abap-cli, command, profile, connection, keychain]
 created at: 2026-08-17 00:00:00
-changed at: 2026-11-01 22:05:00
+changed at: 2026-12-01 22:40:00
 ---
 
 # abap profile
@@ -111,12 +111,12 @@ abap init --profile dev --yes
 
 # 自签 CA（导入 store，源文件之后可删）
 abap profile set dev --ca ./sap-dev-ca.pem
-abap profile test dev --json
+abap profile test dev
 
 # 历史 profile 迁移到 basic auth
-abap profile show legacy --json          # data.system.unsupportedAuth = cert
+abap profile show legacy                # 历史遗留 auth 会被标注（JSON 的 data.system.unsupportedAuth = cert）
 abap profile set legacy --password '***'
-abap profile test legacy --json
+abap profile test legacy
 
 # 迁移到另一台机器
 abap profile export dev qa --file profiles.json
@@ -128,7 +128,6 @@ abap profile import profiles.json
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap profile add", "version": "2.7.0", "timestamp": "2026-10-31T00:00:00.000Z", "durationMs": 210, "warnings": [] },
   "data": {
     "system": { "name": "dev", "url": "https://sap:44300", "client": "100", "username": "DEV", "language": "EN" },
     "passwordUpdated": true,
@@ -146,7 +145,6 @@ abap profile import profiles.json
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap profile test", "version": "0.2.0", "timestamp": "2026-08-17T00:00:00.000Z", "durationMs": 1500, "warnings": [] },
   "data": {
     "tls": { "ok": true },
     "auth": { "ok": true },

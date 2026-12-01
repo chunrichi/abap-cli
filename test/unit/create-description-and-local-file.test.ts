@@ -170,7 +170,7 @@ describe('F-04 create local-draft safety + layout', () => {
     const res = await run(['PROG', 'ZNEW', '--description', 'd', '--overwrite']);
     const parsed = JSON.parse(res.stdout);
     expect(fs.readFileSync(target, 'utf-8')).not.toContain('my precious draft');
-    expect(parsed.meta.warnings.map((w: { code: string }) => w.code)).not.toContain('LOCAL_FILE_KEPT');
+    expect((parsed.meta?.warnings ?? []).map((w: { code: string }) => w.code)).not.toContain('LOCAL_FILE_KEPT');
   });
 
   it('overwrites silently when the existing file already matches SAP', async () => {
@@ -179,6 +179,6 @@ describe('F-04 create local-draft safety + layout', () => {
     fs.writeFileSync(target, 'CLASS ZCL_NEW DEFINITION.\nENDCLASS.\n');
     const res = await run(['PROG', 'ZNEW', '--description', 'd']);
     const parsed = JSON.parse(res.stdout);
-    expect(parsed.meta.warnings.map((w: { code: string }) => w.code)).not.toContain('LOCAL_FILE_KEPT');
+    expect((parsed.meta?.warnings ?? []).map((w: { code: string }) => w.code)).not.toContain('LOCAL_FILE_KEPT');
   });
 });

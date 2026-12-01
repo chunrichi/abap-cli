@@ -68,8 +68,8 @@ export const SCHEMA: CommandSchema = {
   examples: [
     { description: 'Run the default (harmless / short) ABAP Unit tests', command: 'abap test ZCL_MY_THING' },
     { description: 'Run every risk and duration level', command: 'abap test ZCL_MY_THING --all' },
-    { description: 'Treat warnings as failures', command: 'abap test ZCL_MY_THING --strict --json' },
-    { description: 'Agent integration: read summary + failures from the envelope', command: 'abap test ZCL_MY_THING --json' },
+    { description: 'Treat warnings as failures', command: 'abap test ZCL_MY_THING --strict' },
+    { description: 'Summary and failures only', command: 'abap test ZCL_MY_THING' },
   ],
   errors: [
     { code: 'TEST_FAILED', category: 'VALIDATION_ERROR', exitCode: 7 },

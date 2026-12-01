@@ -4,7 +4,7 @@ title: abap search
 description: 在 SAP 中按名称搜索 ABAP 对象（类、程序、DDIC 等），支持类型/包过滤、通配符、精确匹配与全量抓取
 tags: [abap-cli, command, search, quickSearch, adt]
 created at: 2026-08-07 00:33:34
-changed at: 2026-09-02 23:09:01
+changed at: 2026-12-01 22:40:00
 ---
 
 # abap search
@@ -65,8 +65,8 @@ abap search 'ZCL_*' --type CLAS --limit 20 --page 2
 # 一次抓取全部匹配
 abap search 'ZCL_*' --type CLAS --page-all
 
-# Agent 无人值守：结构化输出
-abap search 'ZCL_*' --json
+# Agent 无人值守：同一条命令
+abap search 'ZCL_*'
 ```
 
 ## Expected Output
@@ -74,13 +74,6 @@ abap search 'ZCL_*' --json
 ```json
 {
   "status": "success",
-  "meta": {
-    "command": "abap search",
-    "version": "0.2.0",
-    "timestamp": "2026-08-07T00:33:34.000Z",
-    "durationMs": 311,
-    "warnings": []
-  },
   "data": {
     "items": [
       {
@@ -108,7 +101,6 @@ abap search 'ZCL_*' --json
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap search", "warnings": [] },
   "data": {
     "page": 1,
     "limit": 20,

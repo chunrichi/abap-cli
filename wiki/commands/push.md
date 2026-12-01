@@ -4,7 +4,7 @@ title: abap push
 description: 推送本地 ABAP 文件到 SAP — lock → set source → syntax check → activate → unlock，支持源码对象、FUGR、textpool、DDIC/HTTP/TRAN/XSLT/SM59/SRFC/OA2P/UCON_HTTP/JOBD JSON 与 DOMA/DTEL 长文本伴生，按对象解析 transport（textpool 写受系统限制）
 tags: [abap-cli, command, push, upload, abap-file-format, ddic, docu, xslt, sm59, textpool, transport]
 created at: 2026-08-07 00:11:03
-changed at: 2026-11-04 00:45:00
+changed at: 2026-12-01 22:40:00
 ---
 
 # abap push
@@ -267,8 +267,8 @@ abap push src/zmy_dom.doma.json --yes
 abap push src/a.clas.abap src/b.clas.abap --tr NDK123456 --atomic
 
 # 推送 DDIC 对象（$TMP 无需 --tr；VIEW 走 /ddic/view 全量覆盖）
-abap push src/zcli_tc_view.view.json --yes --json
-abap push src/zcli_tc_shlp.shlp.json --yes --json
+abap push src/zcli_tc_view.view.json --yes
+abap push src/zcli_tc_shlp.shlp.json --yes
 abap push src/ztest_e2e.tabl.json
 
 # 推送 TABL 三件套：main 即可；同目录 .tabl.ddic / .tabl.settings.json 自动一起推
@@ -293,13 +293,6 @@ abap push src/zmy_xslt.xslt.json --atomic --yes
 ```json
 {
   "status": "success",
-  "meta": {
-    "command": "abap push",
-    "version": "0.2.0",
-    "timestamp": "2026-08-07T00:11:03.000Z",
-    "durationMs": 111,
-    "warnings": []
-  },
   "data": {
     "results": [
       {
@@ -321,7 +314,6 @@ abap push src/zmy_xslt.xslt.json --atomic --yes
 ```json
 {
   "status": "error",
-  "meta": { "command": "abap push", "version": "0.2.0" },
   "error": {
     "code": "LOCK_FAILED",
     "category": "LOCKED",

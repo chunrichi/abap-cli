@@ -4,7 +4,7 @@ title: abap init
 description: 工作区唯一入口 — 绑定/修改/自省 .abap.json、脚手架 AI agent 上下文；裸 abap init 进入交互向导
 tags: [abap-cli, command, init, workspace, profile, agent]
 created at: 2026-08-17 00:00:00
-changed at: 2026-11-03 21:33:00
+changed at: 2026-12-01 22:40:00
 ---
 
 # abap init
@@ -51,7 +51,7 @@ abap init --agent agents|copilot|claude|cursor|generic [--force]
 - `--agent <target>`: 脚手架 agent 上下文（见下表；幂等，已存在文件跳过）。`agents` 是 vendor 中立的通用目标（写 `.agents/`），`generic` 是它的早期名称、输出相同
 - `--force`: `--agent` 时覆盖已存在文件
 - `--yes` / `--non-interactive`: 非交互确认（aliases）
-- `--schema`: 打印本命令参数 schema（unified envelope，meta 仅含 `command` / `version` / `durationMs`，无 SAP 调用）
+- `--schema`: 打印本命令参数 schema（unified envelope，无 SAP 调用）
 
 ## 行为规则
 
@@ -115,7 +115,6 @@ abap init --agent copilot --force
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap init", "version": "0.2.0", "timestamp": "2026-08-20T00:00:00.000Z", "durationMs": 512, "warnings": [] },
   "data": {
     "configPath": ".abap.json",
     "system": "dev",
@@ -132,7 +131,6 @@ abap init --agent copilot --force
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap init --show-config", "version": "0.2.0", "timestamp": "2026-08-20T00:00:00.000Z", "durationMs": 4, "warnings": [] },
   "data": { "configPath": ".abap.json", "system": "dev", "transport": "DEVK900001", "package": "ZDEV", "sourceDir": "./packages/core/src" }
 }
 ```
@@ -142,7 +140,6 @@ abap init --agent copilot --force
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap init --unset-package", "version": "0.2.0", "timestamp": "2026-08-20T00:00:00.000Z", "durationMs": 6, "warnings": [] },
   "data": { "configPath": ".abap.json", "removed": ["package"], "missing": [] }
 }
 ```
@@ -152,7 +149,6 @@ abap init --agent copilot --force
 ```json
 {
   "status": "success",
-  "meta": { "command": "abap init --agent", "version": "0.2.1", "timestamp": "2026-08-26T00:00:00.000Z", "durationMs": 86, "warnings": [] },
   "data": {
     "written": [
       ".claude/skills/abap-cli-setup/SKILL.md",

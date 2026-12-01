@@ -4,7 +4,7 @@ title: abap run
 description: 在 SAP 端执行 ABAP 类（classrun）或静态方法（runner wrapper），返回 stdout、业务退出码与耗时 — Agent 的 push → run → 验证闭环
 tags: [abap-cli, command, run, classrun, execute, verification, runner, agent-loop]
 created at: 2026-08-07 22:30:00
-changed at: 2026-11-01 00:27:00
+changed at: 2026-12-01 22:40:00
 ---
 
 # abap run
@@ -49,7 +49,7 @@ abap run --help                 # 唯一的 help 入口
 
 ## 输出契约
 
-成功信封 `{ status: 'success', meta, data }`：
+成功信封 `{ status: 'success', data }`（有 warning 时追加 `meta.warnings`）：
 
 | 字段 | 说明 |
 |------|------|
@@ -60,7 +60,7 @@ abap run --help                 # 唯一的 help 入口
 | `data.durationMs` | 请求耗时（ms） |
 | `data.wouldRun` | 仅 `--dry-run` 时为 `true` |
 
-失败信封 `{ status: 'error', meta, error }`；`--json` 模式下 stdout 严格为空（P1.7），错误信封在 stderr，人类模式 `Error:` + `nextSteps` 也在 stderr。
+失败信封 `{ status: 'error', error }`（有 warning 时追加 `meta.warnings`）；`--json` 模式下 stdout 严格为空（P1.7），错误信封在 stderr，人类模式 `Error [<code>]:` + `nextSteps` 也在 stderr。
 
 ## 错误码（015 新增）
 
@@ -93,8 +93,8 @@ abap run ZCL_MY_HELPER --method compute --args '{"x":3,"y":5}'
 # Dry-run：零 SAP 调用，仅打印请求信封
 abap run ZCL_LONG_RUN --timeout 60000 --dry-run
 
-# Agent 集成：机器可解析信封
-abap run ZCL_FOO --method bar --args '{}' --json
+# Agent 集成：直接跑同一条命令
+abap run ZCL_FOO --method bar --args '{}'
 
 # 命令 schema 自省（零 SAP）
 abap run --schema --json
@@ -105,13 +105,6 @@ abap run --schema --json
 ```json
 {
   "status": "success",
-  "meta": {
-    "command": "abap run",
-    "version": "0.2.0",
-    "timestamp": "2026-08-07T14:30:39.705Z",
-    "durationMs": 93,
-    "warnings": []
-  },
   "data": {
     "className": "ZCL_MY_HELPER",
     "method": "compute",
@@ -132,7 +125,6 @@ abap run --schema --json
 ```json
 {
   "status": "error",
-  "meta": { "command": "abap run", "version": "0.2.0", "durationMs": 93, "warnings": [] },
   "error": {
     "code": "METHOD_NOT_SUPPORTED",
     "category": "VALIDATION_ERROR",

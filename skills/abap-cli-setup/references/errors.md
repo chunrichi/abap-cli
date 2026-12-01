@@ -17,7 +17,7 @@
 | 8 | NOT_FOUND | 对象未找到 |
 | 9 | LOCKED | 对象被锁 |
 
-`error.category` 在 `--json` 信封中 1:1 对应退出码。≥10 保留。
+退出码与错误分类 1:1；文本模式错误行带 `Error [<code>]:`，`--json` 信封只在分类与 code 不同时输出 `category`。≥10 保留。
 
 ## 本 skill 错误码清单（8 命令范围）
 
@@ -83,7 +83,7 @@
 
 | code | cat/exit | 触发 | 修复 |
 |---|---|---|---|
-| `ICF_IDENTITY_UNAVAILABLE` | NOT_FOUND/8 | 内置 ICF 服务未部署或版本过旧，没有 `/whoami` 身份端点（身份只能由 SAP 系统返回） | `abap deploy --yes` 后重试；`abap deploy status --json` 确认 `current`。刚部署完仍报错时等约 1 分钟（SICF handler class load 刷新延迟），不要重复部署 |
+| `ICF_IDENTITY_UNAVAILABLE` | NOT_FOUND/8 | 内置 ICF 服务未部署或版本过旧，没有 `/whoami` 身份端点（身份只能由 SAP 系统返回） | `abap deploy --yes` 后重试；`abap deploy status` 确认 `current`。刚部署完仍报错时等约 1 分钟（SICF handler class load 刷新延迟），不要重复部署 |
 
 ### session
 
@@ -92,8 +92,8 @@
 | `SESSION_JAR_DECRYPT_FAILED` | VALIDATION_ERROR/7 | `session info` 解密失败：key 变了 / jar 损坏 / 换了 profile。`abap session reset --yes` 后下次登录重建 |
 | `SESSION_REUSE_UNSUPPORTED` | VALIDATION_ERROR/7 | cloud/BTP profile 不支持 cookie 复用（`doctor` warning；不阻断） |
 
-`--json` 的 `meta.warnings` 里可能出现：`SESSION_REUSE_DISABLED`（没有 durable 存储或 key 不可持久化，复用关闭、每条命令登录+登出）、`SESSION_STORE_FALLBACK`（HOME 不可写，已切到工作区存储）、`SESSION_REUSE_UNSTABLE`（SAP 连续拒绝存档会话，复用暂停 10 分钟）、`SESSION_JAR_CORRUPT`（jar 解不开已隔离）。排查看 `abap session info --json` 的 `store` / `candidates` / `jar`。
+warning 在文本模式是 stderr 的 `Warning:` 行，`--json` 下在 `meta.warnings`（仅有 warning 时才有 `meta`）里可能出现：`SESSION_REUSE_DISABLED`（没有 durable 存储或 key 不可持久化，复用关闭、每条命令登录+登出）、`SESSION_STORE_FALLBACK`（HOME 不可写，已切到工作区存储）、`SESSION_REUSE_UNSTABLE`（SAP 连续拒绝存档会话，复用暂停 10 分钟）、`SESSION_JAR_CORRUPT`（jar 解不开已隔离）。排查看 `abap session info`（文本输出列出 `store` / `candidates` / `jar`）。
 
 ## JSON 输出契约参考
 
-- `--json` 中的路径字段统一使用 `/` 分隔（POSIX 风格），不随运行平台变化；以 `abap <cmd> --schema --json` 为准。
+- `--json` 中的路径字段统一使用 `/` 分隔（POSIX 风格），不随运行平台变化；以 `abap <cmd> --schema` 为准。

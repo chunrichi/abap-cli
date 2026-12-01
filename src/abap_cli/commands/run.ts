@@ -87,7 +87,7 @@ export const SCHEMA = {
     { description: 'Dry-run with timeout', command: 'abap run ZCL_LONG_RUN --timeout 60000 --dry-run' },
     {
       description: 'Agent integration: JSON envelope',
-      command: 'abap run ZCL_FOO --method bar --args \'{}\' --json',
+      command: 'abap run ZCL_FOO --method bar --args \'{}\'',
     },
   ],
   errors: [
@@ -143,7 +143,7 @@ export function registerRunCommand(program: Command): void {
           failMissingInvocation(
             cmd,
             'Missing required argument: <class-name> is required.',
-            'abap run ZCL_MY_CLASS --json',
+            'abap run ZCL_MY_CLASS',
           );
         }
 

@@ -12,17 +12,21 @@
  *    top-level runner can release SAP sessions before exiting. The `meta`
  *    argument is optional — it defaults to buildMeta().
  *
- * Output envelope contract:
- *   success: { status: 'success', meta, data }
- *   failure: { status: 'error', meta, error: { code, category, message,
- *     details?, nextSteps?, example? } }.
+ * Output envelope contract (the only metadata is warnings, and `meta` is
+ * omitted when there are none):
+ *   success: { status: 'success', data, meta? }
+ *   failure: { status: 'error', error: { code, category?, message,
+ *     details?, nextSteps?, example?, references? }, meta? }
+ * `category` is present only when it differs from `code` (the exit code always
+ * carries the category); `example` is dropped when a next step already
+ * contains it verbatim.
  */
 
 import type { Command } from 'commander';
 import { categoryOf, type ErrorCode, type ErrorCategory } from './error-codes.js';
 import { exitCodeFor, EXIT_GENERIC_FALLBACK } from './exit-codes.js';
 import { CliExit } from './exit.js';
-import { buildMeta, buildSchemaMeta, deriveCommand, type OutputMeta } from './meta.js';
+import { buildMeta, type OutputMeta } from './meta.js';
 /** Three-state output mode. */
 export type OutputMode = 'human' | 'json' | 'pretty-json';
 
@@ -81,23 +85,30 @@ export class CliError extends Error {
   }
 }
 
+/** Error shape carried in the envelope. `category` is only present when it
+ *  differs from `code`. */
+export type ErrorShape = { code: ErrorCode; category?: ErrorCategory; message: string; [key: string]: unknown };
+
 /**
  * Normalize any thrown value into the contract error shape.
- * Includes details/nextSteps/example from CliError instances and the explicit
- * `category` derived from the error code.
+ * Includes details/nextSteps/example from CliError instances. `category` is
+ * derived from the error code and only emitted when it differs from `code`
+ * (the exit code already carries it). An `example` that one of the next steps
+ * contains verbatim is dropped — it would only repeat information.
  */
-export function toErrorShape(error: unknown): { code: ErrorCode; category: ErrorCategory; message: string; [key: string]: unknown } {
+export function toErrorShape(error: unknown): ErrorShape {
   if (error instanceof CliError) {
-    const out: Record<string, unknown> = {
-      code: error.code,
-      category: categoryOf(error.code),
-      message: error.message,
-    };
+    const category = categoryOf(error.code);
+    const out: Record<string, unknown> = { code: error.code };
+    if (category !== error.code) out.category = category;
+    out.message = error.message;
     if (error.details) out.details = error.details;
     if (error.nextSteps) out.nextSteps = error.nextSteps;
-    if (error.example) out.example = error.example;
+    if (error.example && !error.nextSteps?.some((step) => step.includes(error.example!))) {
+      out.example = error.example;
+    }
     if (error.references) out.references = error.references;
-    return out as { code: ErrorCode; category: ErrorCategory; message: string; [key: string]: unknown };
+    return out as ErrorShape;
   }
   const err = error as { statusCode?: number; statusMessage?: string; message?: string };
   const status = typeof err?.statusCode === 'number' ? err.statusCode : undefined;
@@ -105,14 +116,13 @@ export function toErrorShape(error: unknown): { code: ErrorCode; category: Error
   if (status !== undefined) {
     return {
       code: 'SAP_ERROR',
-      category: 'SAP_ERROR',
       message,
       httpStatus: status,
       ...(err.statusMessage ? { httpStatusText: err.statusMessage } : {}),
     };
   }
   // Unmapped exception — generic fallback (exit 1), not a fake SAP error.
-  return { code: 'UNKNOWN', category: 'UNKNOWN', message };
+  return { code: 'UNKNOWN', message };
 }
 
 /** Pure output payload — never writes to streams, never exits. */
@@ -132,8 +142,21 @@ export interface RenderOptions {
   preserveEmpty?: string[];
 }
 
-/** Render a success payload. JSON (with meta) goes to stdout; human text goes
- *  to stdout with any warnings as `Warning:` lines on stderr.
+/** Serialize one envelope line. `meta` comes last and only when there are
+ *  warnings; `--pretty-json` indents, `--json` stays compact. */
+function envelope(
+  status: 'success' | 'error',
+  body: Record<string, unknown>,
+  meta: OutputMeta,
+  mode: OutputMode,
+): string {
+  const out: Record<string, unknown> = { status, ...body };
+  if (meta.warnings.length > 0) out.meta = { warnings: meta.warnings };
+  return JSON.stringify(out, null, mode === 'pretty-json' ? 2 : undefined);
+}
+
+/** Render a success payload. JSON (with warnings, if any) goes to stdout;
+ *  human text goes to stdout with any warnings as `Warning:` lines on stderr.
  *
  *  Token-efficient design:
  *   - Compact JSON (`null`) by default for `json` mode; indent 2 only for `pretty-json`.
@@ -156,7 +179,7 @@ export function renderResult(
       }
     }
     return {
-      stdout: [JSON.stringify({ status: 'success', meta, data: cleaned }, null, mode === 'pretty-json' ? 2 : undefined)],
+      stdout: [envelope('success', { data: cleaned }, meta, mode)],
       stderr: [],
       exitCode: undefined,
     };
@@ -165,8 +188,9 @@ export function renderResult(
   return { stdout: [human], stderr: warningLines, exitCode: undefined };
 }
 
-/** Render a failure payload. JSON (with meta) goes to stderr; human text goes
- *  to stderr with `Warning:` lines first, then `Error:` + `Try:`. */
+/** Render a failure payload. JSON (with warnings, if any) goes to stderr; human
+ *  text goes to stderr with `Warning:` lines first, then `Error [<code>]:` so
+ *  an agent can branch on the error code without `--json`, then `Try:` / `See:`. */
 export function renderError(mode: OutputMode, error: unknown, meta: OutputMeta): RenderedOutput {
   const err = toErrorShape(error);
   const exitCode =
@@ -176,11 +200,11 @@ export function renderError(mode: OutputMode, error: unknown, meta: OutputMeta):
   if (isJsonMode(mode)) {
     return {
       stdout: [],
-      stderr: [JSON.stringify({ status: 'error', meta, error: err }, null, mode === 'pretty-json' ? 2 : undefined)],
+      stderr: [envelope('error', { error: err }, meta, mode)],
       exitCode,
     };
   }
-  const lines = [...meta.warnings.map((w) => `Warning: ${w.message}`), `Error: ${err.message}`];
+  const lines = [...meta.warnings.map((w) => `Warning: ${w.message}`), `Error [${err.code}]: ${err.message}`];
   if (Array.isArray(err.nextSteps) && err.nextSteps.length > 0) {
     lines.push(`  Try: ${err.nextSteps.join(' / ')}`);
     if (typeof err.references === 'string' && err.references.length > 0) {
@@ -287,14 +311,14 @@ export interface CommandSchema {
 }
 
 /** Print a command schema. Always a JSON envelope — it is a machine-readable
- *  contract. Uses the reduced `buildSchemaMeta()` (no timestamp/warnings) so
- *  schema introspection stays deterministic across runs. `--pretty-json`
- *  indents; human mode still emits compact JSON (a schema is JSON by nature).
- *  The payload may be the base `CommandSchema` or a richer command-specific
- *  shape (scope/errors/examples) — it is never read, only wrapped. */
+ *  contract. Emitted without `meta` so schema introspection stays
+ *  deterministic across runs; `--pretty-json` indents, human mode still emits
+ *  compact JSON (a schema is JSON by nature). The payload may be the base
+ *  `CommandSchema` or a richer command-specific shape (scope/errors/examples)
+ *  — it is never read, only wrapped. */
 export function printSchema(schema: object, mode: OutputMode = 'json'): void {
   const jsonMode = mode === 'pretty-json' ? 'pretty-json' : 'json';
-  printResult(jsonMode, schema, '', buildSchemaMeta() as OutputMeta);
+  printResult(jsonMode, schema, '', { warnings: [] });
 }
 
 // --- Token-efficient output helpers ---

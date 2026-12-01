@@ -57,12 +57,12 @@ const NAME_ARGUMENT = {
 const SUBCOMMAND_SCHEMAS: Record<string, CommandSchema> = {
   list: {
     ...baseSchema('profile list', 'List all saved connection profiles.', 'abap profile list', 'local'),
-    examples: [{ description: 'List profiles', command: 'abap profile list --json' }],
+    examples: [{ description: 'List profiles', command: 'abap profile list' }],
   },
   show: {
     ...baseSchema('profile show', 'Show one connection profile (no secrets).', 'abap profile show <name>', 'local'),
     arguments: [NAME_ARGUMENT],
-    examples: [{ description: 'Show a profile', command: 'abap profile show DEV --json' }],
+    examples: [{ description: 'Show a profile', command: 'abap profile show DEV' }],
   },
   add: {
     ...baseSchema('profile add', 'Create a new connection profile. Does not connect; verify with `profile test`.', 'abap profile add <name> --url <url> --username <user>', 'local'),
@@ -99,7 +99,7 @@ const SUBCOMMAND_SCHEMAS: Record<string, CommandSchema> = {
   test: {
     ...baseSchema('profile test', 'Probe a connection profile end-to-end (tls -> auth -> adt -> icf).', 'abap profile test <name>', 'local'),
     arguments: [NAME_ARGUMENT],
-    examples: [{ description: 'Probe a profile', command: 'abap profile test dev --json' }],
+    examples: [{ description: 'Probe a profile', command: 'abap profile test dev' }],
   },
   delete: {
     ...baseSchema('profile delete', 'Delete a connection profile and its stored password.', 'abap profile delete <name> --yes', 'local'),
@@ -143,7 +143,7 @@ function requireArg(value: string | undefined, name: string): string {
   if (value) return value;
   throw new CliError('USAGE', `missing required argument '${name}'`, {
     nextSteps: ["Run 'abap profile --help' for usage."],
-    example: 'abap profile list --json',
+    example: 'abap profile list',
   });
 }
 
@@ -162,7 +162,7 @@ export function registerProfileCommand(program: Command): void {
       failMissingInvocation(
         cmd,
         "Missing subcommand: use 'profile list', 'show', 'add', 'set', 'test', 'delete', 'export', or 'import'.",
-        'abap profile list --json',
+        'abap profile list',
       );
     });
 

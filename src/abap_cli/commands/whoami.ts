@@ -19,7 +19,7 @@ export const SCHEMA: CommandSchema = {
   options: [schemaOption()],
   examples: [
     { description: 'Show the system-reported identity of the current connection', command: 'abap whoami' },
-    { description: 'Agent integration: compact JSON identity', command: 'abap whoami --json' },
+    { description: 'Identity of the current connection', command: 'abap whoami' },
     { description: 'Enable whoami after upgrading (deploy the bundled ICF service once)', command: 'abap deploy --yes' },
   ],
   errors: [
