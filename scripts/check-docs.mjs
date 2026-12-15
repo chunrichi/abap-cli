@@ -7,6 +7,7 @@
  *   1. wiki command pages follow the okf page contract
  *      (frontmatter fields, `# abap <command>` H1, required sections)
  *   2. every relative markdown link resolves (dead-link guard)
+ *   2b. duplicate long lines / duplicate table keys are rejected
  *   3. command metadata agrees: every `--help` option is declared in the
  *      command's `--schema --json` contract (schema drift guard)
  *
@@ -144,6 +145,71 @@ function checkLinks() {
 }
 
 // ---------------------------------------------------------------------------
+// 2b. duplicate content guard
+// ---------------------------------------------------------------------------
+
+/**
+ * Guards against copy-paste / merge regressions in tracked markdown:
+ *   - the same long line (>= 60 chars) repeated within 8 lines outside fences
+ *   - the same table row repeated inside one contiguous markdown table
+ * Tables whose first column is a category (priority, error code, …) repeat
+ * keys legitimately, so rows are compared in full. docs/commands.md repeats
+ * short option rows across command sections, so the long-line guard only looks
+ * at a narrow window and ignores table rows; code fences are skipped entirely.
+ */
+function checkDuplicateContent() {
+  const LONG_LINE = 60;
+  const WINDOW = 8;
+  for (const file of trackedMarkdownFiles()) {
+    const lines = fs.readFileSync(path.join(repoRoot, file), 'utf8').split(/\r?\n/);
+    const recentLong = new Map();
+    let inFence = false;
+    let inTable = false;
+    let tableRows = new Map();
+
+    const closeTable = () => {
+      inTable = false;
+      tableRows = new Map();
+    };
+
+    for (let i = 0; i < lines.length; i++) {
+      const trimmed = lines[i].trim();
+      if (trimmed.startsWith('```')) {
+        inFence = !inFence;
+        closeTable();
+        continue;
+      }
+      if (inFence) continue;
+
+      const isTableRow = trimmed.startsWith('|') && trimmed.endsWith('|');
+      if (!isTableRow) {
+        closeTable();
+      } else if (!/^\|[\s:|-]+\|$/.test(trimmed)) {
+        if (!inTable) {
+          inTable = true;
+          tableRows = new Map();
+          tableRows.set(trimmed, i + 1);
+        } else if (tableRows.has(trimmed)) {
+          errors.push(
+            `${file}:${i + 1}: duplicate table row (first at line ${tableRows.get(trimmed)})`,
+          );
+        } else {
+          tableRows.set(trimmed, i + 1);
+        }
+      }
+
+      if (!isTableRow && trimmed.length >= LONG_LINE) {
+        const prev = recentLong.get(trimmed);
+        if (prev !== undefined && i + 1 - prev <= WINDOW) {
+          errors.push(`${file}:${i + 1}: duplicate line (first at line ${prev})`);
+        }
+        recentLong.set(trimmed, i + 1);
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
 // 3. command metadata drift (`--help` options ⊆ `--schema` contract)
 // ---------------------------------------------------------------------------
 
@@ -195,6 +261,7 @@ async function runCommandMetadataCheck() {
 
 checkWikiCommandPages();
 checkLinks();
+checkDuplicateContent();
 await runCommandMetadataCheck();
 
 if (warnings.length > 0 && verbose) {

@@ -61,21 +61,6 @@ abap CLI 的类型注册表（`src/abap_cli/types/registry.ts`）覆盖 **52 个
 | `SUCU` | 授权组（TBRG_AUTH） | ICF | `--file`（`sucu-v1.json`，本地扩展；名称 `<GROUP>~<OBJECT>`） | ✅ | ✅ | ✅（仅 `$` 本地包） | ❌ | `<group>~<object>.sucu.json` |
 | `SUSH` | SU22 授权缺省值分配 | ICF | `--file`（上游 AFF `sush-v1`；`create` 仅 `RF`） | ✅ | ✅ | ✅ | ❌ | `<name>_<type>.sush.json` |
 | `SUSO` | 授权对象（SU21） | ICF | `--file`（`suso-v1.json`，本地扩展） | ✅ | ✅ | ✅ | ❌ | `<token>.suso.json` |
-| `AUTH` | 授权字段（SU20） | ICF | `--file`（`auth-v1.json`，本地扩展） | ✅ | ✅ | ✅ | ❌ | `<token>.auth.json` |
-| `SUSC` | 授权对象类（SU21） | ICF | `--file`（`susc-v1.json`，本地扩展） | ✅ | ✅ | ✅ | ❌ | `<token>.susc.json` |
-| `SUCU` | 授权组（TBRG_AUTH） | ICF | `--file`（`sucu-v1.json`，本地扩展；名称 `<GROUP>~<OBJECT>`） | ✅ | ✅ | ✅（仅 `$` 本地包） | ❌ | `<group>~<object>.sucu.json` |
-| `SUSH` | SU22 授权缺省值分配 | ICF | `--file`（上游 AFF `sush-v1`；`create` 仅 `RF`） | ✅ | ✅ | ✅ | ❌ | `<name>_<type>.sush.json` |
-| `SUSO` | 授权对象（SU21） | ICF | `--file`（`suso-v1.json`，本地扩展） | ✅ | ✅ | ✅ | ❌ | `<token>.suso.json` |
-| `AUTH` | 授权字段（SU20） | ICF | `--file`（`auth-v1.json`，本地扩展） | ✅ | ✅ | ✅ | ❌ | `<token>.auth.json` |
-| `SUSC` | 授权对象类（SU21） | ICF | `--file`（`susc-v1.json`，本地扩展） | ✅ | ✅ | ✅ | ❌ | `<token>.susc.json` |
-| `SUCU` | 授权组（TBRG_AUTH） | ICF | `--file`（`sucu-v1.json`，本地扩展；名称 `<GROUP>~<OBJECT>`） | ✅ | ✅ | ✅（仅 `$` 本地包） | ❌ | `<group>~<object>.sucu.json` |
-| `SUSH` | SU22 授权缺省值分配 | ICF | `--file`（上游 AFF `sush-v1`；`create` 仅 `RF`） | ✅ | ✅ | ✅ | ❌ | `<name>_<type>.sush.json` |
-| `SUSO` | 授权对象（SU21） | ICF | `--file`（`suso-v1.json`，本地扩展） | ✅ | ✅ | ✅ | ❌ | `<token>.suso.json` |
-| `AUTH` | 授权字段（SU20） | ICF | `--file`（`auth-v1.json`，本地扩展） | ✅ | ✅ | ✅ | ❌ | `<token>.auth.json` |
-| `SUSC` | 授权对象类（SU21） | ICF | `--file`（`susc-v1.json`，本地扩展） | ✅ | ✅ | ✅ | ❌ | `<token>.susc.json` |
-| `SUCU` | 授权组（TBRG_AUTH） | ICF | `--file`（`sucu-v1.json`，本地扩展；名称 `<GROUP>~<OBJECT>`） | ✅ | ✅ | ✅（仅 `$` 本地包） | ❌ | `<group>~<object>.sucu.json` |
-| `SUSH` | SU22 授权缺省值分配 | ICF | `--file`（上游 AFF `sush-v1`；`create` 仅 `RF`） | ✅ | ✅ | ✅ | ❌ | `<name>_<type>.sush.json` |
-| `SUSO` | 授权对象（SU21） | ICF | `--file`（`suso-v1.json`，本地扩展） | ✅ | ✅ | ✅ | ❌ | `<token>.suso.json` |
 | `APLO` | 应用日志对象 | ADT（blueSource） | `--file` | ✅ | ✅ | ✅ | ❌ | `<name>.aplo.json` |
 | `CHDO` | 更改凭证对象 | ADT（blueSource） | `--file` | ✅ | ✅ | ✅ | ❌ | `<name>.chdo.json` |
 | `EVTB` | 事件绑定 | ADT（blueSource） | `--file` | ✅ | ✅ | ✅ | ❌ | `<name>.evtb.json` |
