@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-15
+
+本版新增 UCON HTTP service 类型（`UCON_HTTP`），把默认输出切换为面向 agent 的文本契约并给 `--json` 信封瘦身（含 breaking 变更，见 `Removed` 里的 Migration），同时修复 S/4HANA 文本元素写入、Windows 已存密码读取、JOBD 阻塞部署与会话释放等问题。内置 ICF 服务版本随本版统一到 2.7.0，升级后在每个系统执行一次 `abap deploy --yes`。
+
 ### Added
 
 - **`UCON_HTTP`（UCON HTTP service）**：新增 UCON HTTP service 类型，支持 `create` / `pull` / `push` / `delete`，本地文件为 `<name>.ucon_http.json`。文档建模按顺序排列的 handler 类列表（至少一个，类必须存在，服务序号唯一且可省略）、可选的短文本和可选的 SICF 节点关联；`pull` 会把已有服务的 handler 列表、描述和 ICF 节点关联一并带回，`push` 原样写回。服务是 TADIR 对象：`--package` / `--tr` 适用，`$` 开头的本地包免传输；写入即激活并保存（没有单独的 `--no-activate` 步骤）。短文本按会话语言读写（其它语言行不被修改）；UCON profile、运行时缓存维护和 handler 逻辑仍在 UCONCOCKPIT 完成。本类型依赖内置 ICF 服务 2.7.0，升级后执行一次 `abap deploy --yes`。
