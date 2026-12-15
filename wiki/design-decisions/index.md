@@ -4,7 +4,7 @@ title: 设计决策录
 description: abap-cli 关键架构与契约决策的「为什么」— 决策 / 被否决方案 / 当前代价，便于新人和 agent 快速理解项目取舍
 tags: [abap-cli, design-decisions, architecture, adr]
 created at: 2026-09-01 00:00:00
-changed at: 2026-12-01 23:20:00
+changed at: 2026-12-15 21:30:00
 ---
 
 # 设计决策录（Design Decisions）
@@ -32,6 +32,7 @@ changed at: 2026-12-01 23:20:00
 | [016](016-aff-over-icf-vs-adt-bluesource.md) | AFF 对象按能力拆分通道 | `APLO` / `CHDO` / `EVTB` / `SMBC` 走 ADT blueSource（`source/main` 即官方 AFF JSON，读写全生命周期）；`ENHO` / `ENHS` 保留 ICF `/aff` 只读 pull（AFF handler 写/删不完整），写入留后续 SEEF 适配 |
 | [017](017-textpool-capability-discovery.md) | textpool 能力按 ADT discovery 判定 | 用 discovery 是否广告 text-elements collection 取代「对临时程序试写」；旧缓存带 `method` 标记，缺省即重判；ECC 保持只读 |
 | [018](018-agent-text-output.md) | agent 默认读文本输出，`--json` 退回脚本 | 文本错误行带 `Error [<code>]:`，配合退出码即可分支；信封只留 warning；`--json` 只给脚本 / 管道 / `select` / `--schema` |
+| [019](019-mcp-stdio-server.md) | MCP stdio 门面：协议适配 CLI，默认只读 | `abap mcp` 以换行 JSON-RPC 2.0 stdio 暴露 19 个精选工具（12 只读 + 7 写/执行需 `--allow-write`）；每次调用子进程跑 CLI，结果复用文本输出契约 |
 
 ## 阅读顺序建议
 
@@ -46,7 +47,8 @@ changed at: 2026-12-01 23:20:00
 - 改内置 ICF 服务的源码布局 / deploy 形态：先读 [012](012-icf-dev-global-release-merged.md)
 - 改 AFF 对象（APLO/CHDO/EVTB/SMBC/ENHO/ENHS）的通道与能力：先读 [016](016-aff-over-icf-vs-adt-bluesource.md)
 - 改 textpool 能力探测 / 读写路由：先读 [017](017-textpool-capability-discovery.md)
-- 改输出契约（信封 / 错误行 / 日志文案）：先读 [018](018-agent-text-output.md)
+- 改 output 契约（信封 / 错误行 / 日志文案）：先读 [018](018-agent-text-output.md)
+- 改 MCP 工具目录 / 协议面 / 读写门控：先读 [019](019-mcp-stdio-server.md)
 - 改反馈链路 / 反馈文档：先读 [013](013-github-issues-feedback.md)
 - 改 profile / init 的输入与配置写入：先读 [014](014-profile-input-hardening.md)（认证边界见 [009](009-basic-auth-only.md)）
 

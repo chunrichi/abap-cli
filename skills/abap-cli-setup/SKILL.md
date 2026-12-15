@@ -1,15 +1,15 @@
 ---
 name: abap-cli-setup
-description: abap-cli 接入、诊断与基础设施就绪 — 配置工作区（`abap init` / `profile`）、诊断环境（`abap doctor`）、由 SAP 系统返回实际连接身份（`abap whoami`，需已部署新版 ICF 服务）、管理传输请求（`abap transport`）、部署/探测自带 ICF 服务（`abap deploy` / `abap deploy status`）、查看 / 重置 SAP 会话存储（`abap session info` / `abap session reset`）、查阅 CLI ↔ TADIR 类型映射（`abap types`）。use when asking how to connect to SAP / configure a workspace / add a system profile / diagnose the CLI environment / check which system, client and user the workspace is actually logged on as — reported by the SAP system itself, so it keeps working when SSO or other auth methods are added — / list / create / show / resolve / assign a transport request / install or upgrade the bundled ICF service / check whether the bundled ICF service is current / inspect or reset the SAP session store / debug a 400 "session timed out" auth error / what TADIR OBJECT a CLI type code maps to.
+description: abap-cli 接入、诊断与基础设施就绪 — 配置工作区（`abap init` / `profile`）、诊断环境（`abap doctor`）、由 SAP 系统返回实际连接身份（`abap whoami`，需已部署新版 ICF 服务）、管理传输请求（`abap transport`）、部署/探测自带 ICF 服务（`abap deploy` / `abap deploy status`）、查看 / 重置 SAP 会话存储（`abap session info` / `abap session reset`）、查阅 CLI ↔ TADIR 类型映射（`abap types`）、运行 MCP stdio 服务器让 Claude Desktop / Claude Code / Cursor 等宿主调用 abap-cli 工具（`abap mcp`，默认只读）。use when asking how to connect to SAP / configure a workspace / add a system profile / diagnose the CLI environment / check which system, client and user the workspace is actually logged on as — reported by the SAP system itself, so it keeps working when SSO or other auth methods are added — / list / create / show / resolve / assign a transport request / install or upgrade the bundled ICF service / check whether the bundled ICF service is current / inspect or reset the SAP session store / debug a 400 "session timed out" auth error / what TADIR OBJECT a CLI type code maps to / connect an MCP client (Claude Desktop / Claude Code / Cursor) to abap-cli.
 metadata:
   version: "2.7.0"
   scope: workspace-and-sap
-  commands: [init, profile, doctor, whoami, transport, deploy, session, types]
+  commands: [init, profile, doctor, whoami, transport, deploy, session, types, mcp]
 ---
 
 # abap-cli-setup — 接入、诊断与基础设施就绪
 
-`workspace-and-sap` scope — 8 个命令管工作区配置、profile 凭证、本地诊断、系统侧连接身份确认、SAP 传输请求、ICF 服务部署、session 会话存储查看/重置。本 skill **不**管对象操作（拉 / 推 / 查 / 跑）—— 那走 `abap-cli-search` / `abap-cli-edit` / `abap-cli-data`。
+`workspace-and-sap` scope — 9 个命令管工作区配置、profile 凭证、本地诊断、系统侧连接身份确认、SAP 传输请求、ICF 服务部署、session 会话存储查看/重置、MCP stdio 服务器（`abap mcp`）。本 skill **不**管对象操作（拉 / 推 / 查 / 跑）—— 那走 `abap-cli-search` / `abap-cli-edit` / `abap-cli-data`。
 
 ## 接入前提
 
@@ -27,6 +27,7 @@ metadata:
 - 第一次跑 `abap-cli-data` 的 `run` / `select` 之前，要部署 bundled ICF 服务
 - 升级 CLI 后 ICF 服务版本过期（`deploy status` 报 `outdated`）
 - 看到 `400 Session Timed Out` 想确认本地 cookie jar 是否有效 → `session info`
+- 让 Claude Desktop / Claude Code / Cursor 等 MCP 宿主直接调用 abap-cli 工具 → `abap mcp --workspace <dir>`（默认只读；写 / 执行加 `--allow-write`）
 - debug `AUTH_ERROR` 报"400 而非 401"（其实是 SAP 端 cookie 过期被踢，已修复自动分类）
 
 ## 决策树
@@ -54,6 +55,8 @@ metadata:
 ├── 不确定当前实际连的是哪个系统 / 客户端 / 用户？
 │   ├── ICF 服务 current？→ abap whoami    # 身份由 SAP 系统返回；打印 user / SID+client / 服务器信息
 │   └── not_deployed / outdated → abap deploy --yes → abap whoami
+└── 要接入 MCP 宿主（Claude Desktop / Claude Code / Cursor）？
+│   └── → abap mcp --workspace <dir> [--allow-write]    # stdio JSON-RPC；默认 12 个只读工具，19 个含 7 个写/执行
 └── debug 400 "Session Timed Out" auth 错误？
     └── → abap session info [--profile <name>]    # 确认 cookie jar 状态；session jar 内容用 AES-256-GCM 加密（keychain）
 ```
@@ -82,10 +85,11 @@ metadata:
 3. **多系统用 profile**：每个系统一个 profile，切换用 `--profile <name>`
 4. **`profile test` 退出码反映最差失败层**：TLS→4 / AUTH→5 / ADT-ICF→6
 5. **跨 skill handoff**：`deploy` 修 `abap-cli-data` 的 `WRAPPER_NOT_DEPLOYED`；`transport create` 修 `abap-cli-edit` 的 `NO_TRANSPORT`
+6. **MCP server 默认只读**：`abap mcp --workspace <dir>`（stdout 只走 JSON-RPC，工作区用绝对路径）；只有用户明确要写 / 执行时才加 `--allow-write`，工具结果中的 `isError` 文本保持 `Error [<CODE>]:` 契约
 
 ## references（按需加载）
 
-- [references/commands-quick.md](./references/commands-quick.md) — 8 命令完整速查
+- [references/commands-quick.md](./references/commands-quick.md) — 9 命令完整速查
 - [references/errors.md](./references/errors.md) — 本 skill 错误码全表
 
 ## scripts / assets

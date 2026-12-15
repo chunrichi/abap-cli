@@ -170,6 +170,7 @@ src/(ui2)cl_json.clas.abap                # 命名空间对象 /UI2/CL_JSON
 | `abap profile` | 管理全局连接 profile：`list` / `show` / `add` / `set` / `test` / `delete` / `export` / `import` |
 | `abap doctor` | 诊断环境与配置（只读且不连 SAP——连通性用 `abap profile test`）；`--fix` 应用安全修复 |
 | `abap session` | 查看当前 profile 的会话 cookie jar（`session info`） |
+| `abap mcp` | MCP stdio 服务器（JSON-RPC 2.0）：向 Claude Desktop / Claude Code / Cursor 等宿主暴露 19 个精选工具（默认 12 个只读；`--allow-write` 启用写与执行；`--workspace` 指定工作区） |
 | `abap whoami` | 打印由 SAP 系统返回的连接身份——用户、系统 / 客户端，以及应用服务器 / 数据库 / OS / ABAP release；附带工作区 profile 与 endpoint，需要内置 ICF 服务 |
 | `abap deploy` | 部署捆绑 ICF 服务（`status` 探测 SAP 侧已装版本；`--dev` 安装开发形态） |
 | `abap transport` | `list`（`--open`）/ `create` / `show` / `resolve` / `assign` 传输请求 |
@@ -250,6 +251,23 @@ npm 包内含 6 个 skill 和 1 个 agent 定义：
 - **`abap-developer`**——编排上述 skill 的端到端 agent
 
 上下文按需渐进加载（先 name + description，命中后再读正文），agent 只为用到的上下文付费。用 `abap init --agent` 安装；详见 [skills/README.md](skills/README.md) 与 [docs/agent-integration.md](docs/agent-integration.md)。
+
+### MCP 服务器（`abap mcp`）
+
+任何支持 MCP 的宿主都能把 abap-cli 当工具集接入——不用让 agent 自己 shell 调 `abap`：
+
+```json
+{
+  "mcpServers": {
+    "abap-cli": {
+      "command": "abap",
+      "args": ["mcp", "--workspace", "/path/to/your/abap-workspace"]
+    }
+  }
+}
+```
+
+默认只暴露 12 个只读工具（`abap_whoami`、`abap_search`、`abap_inspect`、`abap_pull`、`abap_status`、`abap_diff`、`abap_select`、`abap_fields`、`abap_check`、`abap_test`、`abap_where_used`、`abap_transport`）；写 / 执行工具（`abap_push`、`abap_create`、`abap_delete`、`abap_activate`、`abap_run`、`abap_run_report`、`abap_transport_write`）需加 `--allow-write`。每次工具调用在 workspace 里运行同一个 CLI，结果直接复用默认文本输出与 `Error [<CODE>]:` 错误行；协议面与工具清单见 [wiki/commands/mcp.md](wiki/commands/mcp.md)。
 
 ---
 

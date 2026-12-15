@@ -49,6 +49,7 @@ Every command supports `--json` (compact envelope, default for agents) and `--pr
 | `abap mime` | sap | Create, delete, or upload MIME Repository resources (create \| delete \| push) |
 | `abap validate:aff` | local | Validate JSON files against official abap-file-format (AFF) canonical schemas (Draft 2020-12) |
 | `abap session` | local | Inspect / manage session cookie reuse state |
+| `abap mcp` | local | Run an MCP (Model Context Protocol) stdio server exposing abap-cli tools to AI agents |
 | `abap whoami` | sap | Show the identity the SAP system reports for the current connection (user / system / client) |
 
 ## `abap init`
@@ -1298,6 +1299,34 @@ abap session info [--profile <name>] | abap session reset [--profile <name>] --y
 
   ```bash
   abap session reset --yes
+  ```
+
+## `abap mcp`
+
+Run an MCP (Model Context Protocol) stdio server exposing abap-cli tools to AI agents; read-only by default, --allow-write enables mutating and executing tools.
+
+```bash
+abap mcp [options]
+```
+
+### Options
+
+| Option | Required | Default | Values | Description |
+| --- | --- | --- | --- | --- |
+| `--workspace` `<dir>` | no |  |  | Workspace directory containing .abap.json; every tool call runs the CLI with this working directory (default: current directory). |
+| `--allow-write` | no | `false` |  | Expose write and execute tools (push, create, delete, activate, run, run-report, transport writes). Without it the tool catalog is read-only. |
+
+### Examples
+
+- Start the read-only MCP server over stdio (use this as the MCP client command)
+
+  ```bash
+  abap mcp
+  ```
+- Enable write/execute tools for a specific workspace
+
+  ```bash
+  abap mcp --workspace /path/to/workspace --allow-write
   ```
 
 ## `abap whoami`
