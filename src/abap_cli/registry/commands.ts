@@ -185,6 +185,14 @@ export const COMMAND_SPECS: LazyCommandSpec[] = [
     load: () => import('../commands/session.js').then((m) => ({ register: m.registerSessionCommand })),
   },
   {
+    // Long-running stdio server: speaks MCP to AI agent hosts and shells out
+    // to this same CLI for every tool call (read-only unless --allow-write).
+    name: 'mcp',
+    scope: 'local',
+    description: 'Run an MCP (Model Context Protocol) stdio server exposing abap-cli tools to AI agents',
+    load: () => import('../commands/mcp.js').then((m) => ({ register: m.registerMcpCommand })),
+  },
+  {
     // Identity of the live connection: profile + server-reported SID/client/
     // user, proven by an authenticated ADT request.
     name: 'whoami',

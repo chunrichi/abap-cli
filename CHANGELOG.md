@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- **`abap mcp`（MCP stdio server）**：新增 `abap mcp` 命令，以 MCP（Model Context Protocol）stdio 服务器（换行分隔的 JSON-RPC 2.0，stdout 只输出协议消息）向 Claude Desktop / Claude Code / Cursor 等 MCP 宿主暴露 19 个精选工具。默认只读：12 个工具（`abap_whoami` / `abap_search` / `abap_inspect` / `abap_pull` / `abap_status` / `abap_diff` / `abap_select` / `abap_fields` / `abap_check` / `abap_test` / `abap_where_used` / `abap_transport`）；加 `--allow-write` 才启用 7 个写 / 执行工具（`abap_push` / `abap_create` / `abap_delete` / `abap_activate` / `abap_run` / `abap_run_report` / `abap_transport_write`）。`--workspace <dir>` 指定工作区（默认当前目录），每次工具调用在该目录运行同一 CLI，结果复用默认文本输出与 `Error [<CODE>]:` 错误行，失败以 `isError: true` 返回；工具调用串行执行并支持 MCP 取消通知，`abap mcp --schema` 可自省参数。
+
 ## [2.7.0] - 2026-12-15
 
 本版新增 UCON HTTP service 类型（`UCON_HTTP`），把默认输出切换为面向 agent 的文本契约并给 `--json` 信封瘦身（含 breaking 变更，见 `Removed` 里的 Migration），同时修复 S/4HANA 文本元素写入、Windows 已存密码读取、JOBD 阻塞部署与会话释放等问题。内置 ICF 服务版本随本版统一到 2.7.0，升级后在每个系统执行一次 `abap deploy --yes`。

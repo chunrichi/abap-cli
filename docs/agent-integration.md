@@ -145,6 +145,26 @@ abap push src/zcl_demo.clas.abap --tr "$transport" --yes
 abap select --table SFLIGHT --fields carrid,connid,price --where "CARRID EQ 'AA'" --limit 20 --json
 ```
 
+## MCP Server (`abap mcp`)
+
+MCP hosts can use abap-cli through a stdio MCP server instead of shelling out to `abap`:
+
+```json
+{
+  "mcpServers": {
+    "abap-cli": {
+      "command": "abap",
+      "args": ["mcp", "--workspace", "/path/to/workspace"]
+    }
+  }
+}
+```
+
+- 19 curated tools: 12 read-only tools by default (`abap_whoami`, `abap_search`, `abap_inspect`, `abap_pull`, `abap_status`, `abap_diff`, `abap_select`, `abap_fields`, `abap_check`, `abap_test`, `abap_where_used`, `abap_transport`) and 7 write/execute tools behind `--allow-write` (`abap_push`, `abap_create`, `abap_delete`, `abap_activate`, `abap_run`, `abap_run_report`, `abap_transport_write`).
+- Each `tools/call` spawns this same CLI in `--workspace` and returns the compact text output as MCP `content[].text`; CLI failures become `result.isError: true` with the original `Error [<CODE>]:` line. Invalid / disabled tool requests and argument validation failures use JSON-RPC `-32602`.
+- stdout carries only newline-delimited JSON-RPC 2.0 messages (`initialize`, `ping`, `tools/list`, `tools/call`); notifications `notifications/initialized` and `notifications/cancelled` are supported. Tool calls are serialized; cancelling kills the active child process.
+- `--workspace` fixes the working directory (and therefore `.abap.json` / relative `src/` paths) for every tool call — always set it explicitly because MCP hosts often launch servers from the home directory.
+
 ## Guidance for Agents
 
 - **Read the text output by default.** Branch on the `Error [<CODE>]:` line and the exit code; add `--json` only when you need a specific field that the text does not show, or when piping into a script.

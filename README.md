@@ -170,6 +170,7 @@ No type or object subdirectories, and namespaced objects use the AFF bracket tok
 | `abap profile` | Manage global connection profiles: `list` / `show` / `add` / `set` / `test` / `delete` / `export` / `import` |
 | `abap doctor` | Diagnose environment and configuration (read-only and offline — use `abap profile test` for connectivity); `--fix` applies safe fixes |
 | `abap session` | Inspect the session cookie jar for the active profile (`session info`) |
+| `abap mcp` | MCP stdio server (JSON-RPC 2.0): exposes 19 curated tools to Claude Desktop / Claude Code / Cursor and other MCP hosts (12 read-only by default; `--allow-write` enables write/execute tools; `--workspace` selects the workspace) |
 | `abap whoami` | Print the identity reported by the SAP system itself — user, system/client, and application server / database / OS / ABAP release, plus the workspace profile and endpoint; requires the bundled ICF service |
 | `abap deploy` | Deploy the bundled ICF service (`status` probes the installed version; `--dev` installs the development form) |
 | `abap transport` | `list` (`--open`) / `create` / `show` / `resolve` / `assign` transport requests |
@@ -250,6 +251,23 @@ The npm package ships 6 skills and one agent definition:
 - **`abap-developer`** — the end-to-end agent that orchestrates them
 
 They load progressively (name + description first, full body on demand), so an agent pays only for the context it uses. Install with `abap init --agent`; see [skills/README.md](skills/README.md) and [docs/agent-integration.md](docs/agent-integration.md).
+
+### MCP server (`abap mcp`)
+
+Any MCP host can use abap-cli as a tool server without letting the agent shell out to `abap`:
+
+```json
+{
+  "mcpServers": {
+    "abap-cli": {
+      "command": "abap",
+      "args": ["mcp", "--workspace", "/path/to/your/abap-workspace"]
+    }
+  }
+}
+```
+
+The default catalog exposes 12 read-only tools (`abap_whoami`, `abap_search`, `abap_inspect`, `abap_pull`, `abap_status`, `abap_diff`, `abap_select`, `abap_fields`, `abap_check`, `abap_test`, `abap_where_used`, `abap_transport`); write / execute tools (`abap_push`, `abap_create`, `abap_delete`, `abap_activate`, `abap_run`, `abap_run_report`, `abap_transport_write`) require `--allow-write`. Every tool call runs the same CLI in the workspace and returns its default text output and `Error [<CODE>]:` failure lines unchanged; protocol details and the tool catalog live in [wiki/commands/mcp.md](wiki/commands/mcp.md).
 
 ---
 

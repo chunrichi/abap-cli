@@ -21,6 +21,7 @@ changed at: 2026-11-04 00:33:00
 - [profile](commands/profile.md) — 管理全局连接 profiles
 - [doctor](commands/doctor.md) — 诊断 CLI 环境
 - [deploy](commands/deploy.md) — 部署内置 ICF ABAP 服务（`deploy` / `deploy status`）
+- [mcp](commands/mcp.md) — MCP stdio 服务器：把 19 个精选 abap-cli 工具暴露给 AI agent 宿主（默认只读，`--allow-write` 启用写/执行）
 
 ### 创建 / 拉取 / 推送
 
