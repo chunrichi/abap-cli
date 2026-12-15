@@ -68,7 +68,7 @@ abap-cli 的终极目标：**用 CLI + agent 覆盖绝大部分 SAP 内支持的
 | Pool/Cluster Table | — | ❌ | 仅 TABL/STRU |
 | 创建/修改数据库视图（VIEW） | `create / pull / push / delete VIEW` | ✅ | ICF `/ddic/view`；自建 `view-v1.json`（本地扩展）；DD25V/DD26V/DD27P/DD28J/DD28V 映射；删除仅 `$TMP`；真机 17/17 TC（join 视图 + 单表视图 create/pull/push/delete + DD26S/DD27S/DD28S 校验） |
 | 创建/修改搜索帮助（SHLP） | `create / pull / push / delete SHLP` | ✅ | ICF `/ddic/shlp`；自建 `shlp-v1.json`（本地扩展）；elementary + collective、参数映射；删除仅 `$TMP`；真机 18/18 TC（create/pull/push/delete + DD30L/DD31S/DD32S/DD33S 校验） |
-| Authorization Object / Field（AUTH / SUSO） | — | ❌ | 候选补充类型，见 roadmap |
+| 授权对象族（AUTH / SUSC / SUCU / SUSH / SUSO） | `create / pull / push / delete` | ✅ | ICF `/auth/<sub>/<name>`；SUSO 权限重生成需显式 `--regenerate-profiles`，SUCU 仅本地包可删，SUSH create 仅 `RF` 应用 |
 | Enhancement（ENHO / ENHS）写路径 | — | ❌（已知限制） | AFF handler 只读：create/push/delete 需 SEEF API 适配（后续独立排期）；pull 已支持（见上） |
 | BAdI 定义/实现 | — | ❌ | 可用 `where-used` 查引用 |
 | AMDP 类 / CDS Table Function | — | ❌ | |
@@ -82,7 +82,7 @@ abap-cli 的终极目标：**用 CLI + agent 覆盖绝大部分 SAP 内支持的
 
 **覆盖率**：基础开发对象（CLAS / INTF / PROG / FUGR / DOMA / DTEL / TABL / STRU / ENQU / VIEW / SHLP / NROB / HTTP / XSLT / TTYP / MSAG / DDLS / CDS-RAP 5 类）已形成 create/pull/push 闭环；`DEVC` 的 create / pull / delete 闭环也已打通（push 因 ADT 无更新端点而不支持）。
 
-高级/遗留对象（AUTH / BAdI / AMDP / forms / Web Dynpro / IDoc / Workflow / STRANS）= **0/8** ❌；VIEW、SHLP、XSLT 均已完成（真机 ✅）。AFF 对象已接入：APLO / CHDO / EVTB / SMBC 走 ADT blueSource 读写（前三类真机闭环，SMBC 未验证），ENHO / ENHS 走 ICF 只读 pull（写路径为已知限制，后续 SEEF 适配）。
+高级/遗留对象（BAdI / AMDP / forms / Web Dynpro / IDoc / Workflow / STRANS）= **0/7** ❌（授权对象族已接入）；VIEW、SHLP、XSLT 均已完成（真机 ✅）。AFF 对象已接入：APLO / CHDO / EVTB / SMBC 走 ADT blueSource 读写（前三类真机闭环，SMBC 未验证），ENHO / ENHS 走 ICF 只读 pull（写路径为已知限制，后续 SEEF 适配）。
 
 ---
 
@@ -217,7 +217,7 @@ abap-cli 的终极目标：**用 CLI + agent 覆盖绝大部分 SAP 内支持的
 | --schema（命令 schema 自描述） | `--schema` | ✅ | 全部 32 命令 |
 | --json / --pretty-json | `--json / --pretty-json` | ✅ | 全部命令 |
 | Skill bundle | `init --agent` | ✅ | agents/copilot/claude/cursor/generic |
-| Wiki | `wiki/` | ✅ | 95 篇（命令页 32 个） |
+| Wiki | `wiki/` | ✅ | 117 篇（命令页 32 个） |
 | 命令文档生成 | `scripts/gen-docs.mjs`（docs:check 入 verify） | ✅ | 单一事实源 |
 | 错误码自描述 | `CliError.references` | ✅ | 指向 skills/.../references/errors.md |
 | Release notes | `CHANGELOG.md` | ✅ | Keep a Changelog |
@@ -232,7 +232,6 @@ abap-cli 的终极目标：**用 CLI + agent 覆盖绝大部分 SAP 内支持的
 |---|---|---|---|
 | ENHO / ENHS 写路径（create / push / delete，SEEF API 适配） | 中 | 大 | AFF handler 对这两类只读（保存空实现 / 删除断言）；需 `CL_ENH_FACTORY` + ADT persist + `ENH_WB_ACTIVATE`，后续独立排期；当前 pull 可用、写请在 SE80/SE11 维护 |
 | ENHO / ENHS 的非 BAdI 部分（source-code plug-in / 其他增强工具） | 中 | 大 | 官方 AFF 只覆盖 BAdI，非 BAdI 增强无 AFF 格式 |
-| AUTH / SUSO 授权对象 | 中 | 中-大 | 本轮按约定暂不做；见 roadmap |
 | TRAN OO 事务写入 | 中 | 中 | 规范 FM `RPY_TRANSACTION_INSERT` 无 class/method 参数；需 SE93 BDC，ICF 上下文不可用，继续走 SE93 |
 | Cross-reference / where-used 全集 | 中 | 中-大 | 需 REPS 全文扫描 |
 | Transport release / delete | 低 | 小 | 本轮按约定不做 |
@@ -261,7 +260,7 @@ abap-cli 的终极目标：**用 CLI + agent 覆盖绝大部分 SAP 内支持的
 | DTEL | 3 | 3 | 0 | 0 |
 | DEVC / HTTP / TRAN / TTYP / MSAG / DDLS | 各 1 | 各 1 | 0 | 0 |
 
-> 尚无 fixture 的类型：AUTH / SUSC / SUCU / SUSH / SUSO / AUTH / SUSC / SUCU / SUSH / SUSO / AUTH / SUSC / SUCU / SUSH / SUSO / AUTH / SUSC / SUCU / SUSH / SUSO / ENQU / NROB / VIEW / SHLP / SM59 / SRFC / OA2P / UCON_HTTP / XSLT / SRVB / BDEF / CHKC / CHKO / CHKV / DTDC / DTEB / DSFD / DSFI / DRTY / TYPE；SRVD / DCLS / DDLA / DDLX 的 fixture 已存在，但 `aff/router.ts` 没有对应后缀规则，`validate:aff` 不覆盖它们。补类型时应同步补 fixture。 APLO / CHDO / EVTB / SMBC / ENHO / ENHS 的 schema 合规用例内嵌上游 example（`test/unit/schema-compliance/`），不占 `test/fixtures`；SM59 / SRFC / OA2P / UCON_HTTP / JOBD / 授权族使用本地扩展 schema 或上游变体，见 `src/abap_cli/schema/README.md`。
+> 尚无 fixture 的类型：AUTH / SUSC / SUCU / SUSH / SUSO / ENQU / NROB / VIEW / SHLP / SM59 / SRFC / OA2P / UCON_HTTP / XSLT / SRVB / BDEF / CHKC / CHKO / CHKV / DTDC / DTEB / DSFD / DSFI / DRTY / TYPE；SRVD / DCLS / DDLA / DDLX 的 fixture 已存在，但 `aff/router.ts` 没有对应后缀规则，`validate:aff` 不覆盖它们。补类型时应同步补 fixture。 APLO / CHDO / EVTB / SMBC / ENHO / ENHS 的 schema 合规用例内嵌上游 example（`test/unit/schema-compliance/`），不占 `test/fixtures`；SM59 / SRFC / OA2P / UCON_HTTP / JOBD / 授权族使用本地扩展 schema 或上游变体，见 `src/abap_cli/schema/README.md`。
 
 ### Schema paths
 

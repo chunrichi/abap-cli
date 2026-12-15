@@ -79,12 +79,6 @@ The set is intentionally minimal — only the schemas abap-cli resolves through
 | `enho-v1.json` | ENHO | `file-formats/enho/enho-v1.json` @ `aa640dd` | **reference-release variant** — the reference release emits the pre-2026-06 ENHO document (`enhancementSpot`/`referencedObjects` at the root); upstream main changed the BAdI implementation layout, so the sync script deliberately keeps this file pinned |
 | `enhs-v1.json` | ENHS | `file-formats/enhs/enhs-v1.json` | enhancement spot (BAdI definitions only) |
 | `xslt-v1.json` | XSLT | `file-formats/xslt/xslt-v1.json` | |
-| `aplo-v1.json` | APLO | `file-formats/aplo/aplo-v1.json` | application log object |
-| `chdo-v1.json` | CHDO | `file-formats/chdo/chdo-v1.json` | change document object |
-| `evtb-v1.json` | EVTB | `file-formats/evtb/evtb-v1.json` | event binding |
-| `smbc-v1.json` | SMBC | `file-formats/smbc/smbc-v1.json` | business configuration maintenance object type |
-| `enho-v1.json` | ENHO | `file-formats/enho/enho-v1.json` | enhancement implementation (BAdI implementations only) |
-| `enhs-v1.json` | ENHS | `file-formats/enhs/enhs-v1.json` | enhancement spot (BAdI definitions only) |
 
 `docu-v1.json` is a **companion** schema, not an object type: it validates the
 0..1 long-text files `<name>.doma.docu.json` / `<name>.dtel.docu.json` that sit

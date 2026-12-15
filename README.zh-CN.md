@@ -269,7 +269,7 @@ npm 包内含 6 个 skill 和 1 个 agent 定义：
 - 仅 basic 认证：不支持 X.509 客户端证书、浏览器 SSO、OAuth password grant 与 Kerberos。
 - DDIC、表数据 / 报表类命令以及 `run --method` 需要先 `abap deploy` 一次；较旧的 ECC 版本 ADT 端点更少（CDS 会以 `DDLS_NOT_SUPPORTED_ON_ECC` 拒绝）。
 - 当 ADT 没有非交互式 text-elements 写端点时，textpool 写入不可用（`TEXTPOOL_WRITE_UNSUPPORTED`）。
-- SM59 只覆盖 HTTP 目标（`RFCTYPE='G'`）；其他 SM59 目标类型与 UCON HTTP service 不在范围内。本地文档只建模 target host / port / protocol / path prefix / description——高级 SM59 选项（登录数据、代理、SSL 证书、HTTP version / timeout 等）不由 CLI 编辑；对 SAP 自带目标执行 push 会丢掉维护 API 不认识的 legacy option 代码。目标是 client-independent 系统表 `RFCDES` 的条目，没有 package、也无法记录到传输请求——`create` / `push` / `delete` 显式拒绝 `--package` / `--tr`，不会静默忽略。
+- SM59 只覆盖 HTTP 目标（`RFCTYPE='G'`）；其他 SM59 目标类型不在范围内（UCON HTTP service 由独立类型 `UCON_HTTP` 覆盖）。本地文档只建模 target host / port / protocol / path prefix / description——高级 SM59 选项（登录数据、代理、SSL 证书、HTTP version / timeout 等）不由 CLI 编辑；对 SAP 自带目标执行 push 会丢掉维护 API 不认识的 legacy option 代码。目标是 client-independent 系统表 `RFCDES` 的条目，没有 package、也无法记录到传输请求——`create` / `push` / `delete` 显式拒绝 `--package` / `--tr`，不会静默忽略。
 - `SRFC` 覆盖 UCON RFC service（function module / scope / 默认 UCON profile / 短文本），`OA2P` 覆盖 OAuth 2.0 client profile（service provider type / scopes / no-authority-check 标志）。两者都是 TADIR 对象：`--package` / `--tr` 适用；`SRFC` 的运行时缓存刷新、`OA2P` 的 OAuth 2.0 client 分配等生命周期操作仍在 UCONCOCKPIT / OA2C_CONFIG 中完成。`SRFC` 短文本是单语言的（按会话语言读写），UCON communication assembly / RFC profile 不在建模范围内。
 - 目前不支持：增强（ENHO）、SAPscript / Smart Forms、Web Dynpro、BAdI、IDoc / workflow。诚实的覆盖快照见 [wiki/coverage-matrix.md](wiki/coverage-matrix.md)。
 
