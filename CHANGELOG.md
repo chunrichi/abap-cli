@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+## [2.8.0-alpha.0] - 2026-12-15
+
+`abap mcp` 的 alpha 预览：新增 MCP stdio 服务器，让 Claude Desktop / Claude Code / Cursor 等 MCP 宿主能直接调用 abap-cli 的精选工具。用 `npm install -g abap-cli@alpha` 安装；正式版发布前命令选项、工具目录与返回内容仍可能调整。本预发布版没有 ABAP 侧功能变化，内置 ICF 服务版本随 CLI 统一为 2.8.0-alpha.0，如果提示服务版本过旧，执行一次 `abap deploy --yes`。
+
 ### Added
 
 - **`abap mcp`（MCP stdio server）**：新增 `abap mcp` 命令，以 MCP（Model Context Protocol）stdio 服务器（换行分隔的 JSON-RPC 2.0，stdout 只输出协议消息）向 Claude Desktop / Claude Code / Cursor 等 MCP 宿主暴露 19 个精选工具。默认只读：12 个工具（`abap_whoami` / `abap_search` / `abap_inspect` / `abap_pull` / `abap_status` / `abap_diff` / `abap_select` / `abap_fields` / `abap_check` / `abap_test` / `abap_where_used` / `abap_transport`）；加 `--allow-write` 才启用 7 个写 / 执行工具（`abap_push` / `abap_create` / `abap_delete` / `abap_activate` / `abap_run` / `abap_run_report` / `abap_transport_write`）。`--workspace <dir>` 指定工作区（默认当前目录），每次工具调用在该目录运行同一 CLI，结果复用默认文本输出与 `Error [<CODE>]:` 错误行，失败以 `isError: true` 返回；工具调用串行执行并支持 MCP 取消通知，`abap mcp --schema` 可自省参数。
