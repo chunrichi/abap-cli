@@ -101,7 +101,7 @@ async function applyProfileOptions(
 
 /**
  * Import the profile's local CA path into the content-addressed store and
- * point the profile at the stored copy. Runs before keychain side effects so a
+ * point the profile at the stored copy. Runs before credential-store side effects so a
  * bad PEM aborts the whole write. Also persists `caImportedAt` so `profile
  * show` can surface when the CA entered the store.
  */
@@ -296,7 +296,7 @@ export async function runDelete(name: string, yes: boolean, mode: OutputMode): P
     passwordCleaned = false;
     collectWarning(
       'KEYCHAIN_WARNING',
-      `Could not remove the stored password for '${name}'. Remove it manually in your OS keychain.`,
+      `Could not remove the stored password for '${name}'. Remove it manually from your credential store (OS keychain or ~/.abap-cli/vault).`,
     );
   }
 

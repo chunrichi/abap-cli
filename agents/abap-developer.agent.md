@@ -43,7 +43,7 @@ metadata:
 
 1. **默认不加 `--json`**：文本输出就是给 agent 读的。失败时 stderr 首行是 `Error [<code>]: ...`，随后 `Try:` / `See:`，按 code 查上方错误表；退出码给出分类。`--json` 只在脚本 / 管道（`jq`、`JSON.parse`）和 `select`（要精确字段值）时加。
 2. **失败时 stdout 为空**：错误行走 stderr；`--json` 下是 stderr 上的单个 JSON 信封。
-3. **凭证走 keychain**：密码用 `profile add/set` 写入；不在命令行传明文。
+3. **凭证走凭据存储**：密码用 `profile add/set` 写入（OS keychain 或 `~/.abap-cli/vault/` 加密 vault）；不在命令行传明文。
 4. **推送先小步**：`--check-only` / `--dry-run` 先看。
 5. **多文件推送用 `--atomic`**：避免半写状态。
 6. **不省略 transport**：非本地包（`$` 前缀以外）或未绑定对象必须 `--tr` 或让解析兜底。

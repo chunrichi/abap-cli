@@ -19,6 +19,7 @@
 import { spawn } from 'node:child_process';
 import { platform } from 'node:os';
 import { CliError } from '../../output/json.js';
+import { CONFIG_ERROR_REFERENCE } from '../recovery.js';
 import type { SecretKind, SecretsBackend } from '../secrets-types.js';
 import { execFileAsync } from './exec.js';
 
@@ -229,21 +230,63 @@ function macWriteError(error: unknown): CliError {
 
 /* ───────────────────── Linux ───────────────────── */
 
+interface SecretToolFailure extends Error {
+  code?: string;
+  stderr?: string;
+  stdout?: string;
+}
+
+/**
+ * `secret-tool lookup` exits 1 both for "no matching item" (silent) and for a
+ * missing Secret Service / D-Bus error (non-empty stderr). Only the silent
+ * case means the item is absent; the other one must surface as CONFIG_ERROR.
+ */
+function isSecretToolNotFound(error: unknown): boolean {
+  const failure = error as SecretToolFailure;
+  return (
+    String(failure?.code) === '1' &&
+    (failure?.stderr ?? '').trim() === '' &&
+    (failure?.stdout ?? '').trim() === ''
+  );
+}
+
+function secretToolConfigError(action: string, error: unknown): CliError {
+  const message = error instanceof Error ? error.message : String(error);
+  const hint = /org\.freedesktop\.secrets|Cannot autolaunch|D-Bus/i.test(message)
+    ? ' No Secret Service is reachable; unset ABAP_CLI_KEYCHAIN_BACKEND to use the encrypted file vault, or set ABAP_CLI_KEYCHAIN_BACKEND=file.'
+    : ' On headless Linux without a Secret Service, use the encrypted file vault (ABAP_CLI_KEYCHAIN_BACKEND=file).';
+  return new CliError('CONFIG_ERROR', `secret-tool ${action} failed: ${message.trim()}${hint}`, {
+    nextSteps: [
+      'Use the encrypted file vault: unset ABAP_CLI_KEYCHAIN_BACKEND or set it to file.',
+      'Or run a Secret Service provider (gnome-keyring / KWallet) on the session D-Bus and retry.',
+    ],
+    references: CONFIG_ERROR_REFERENCE,
+  });
+}
+
 class LinuxKeychainAdapter implements SecretsBackend {
   readonly name = 'native-linux';
 
   async isAvailable(): Promise<boolean> {
+    // `secret-tool --help` exits 2 on Ubuntu's libsecret-tools, so a binary
+    // existence check via --help wrongly reported the backend unavailable even
+    // when a working keyring existed. Probe a harmless lookup instead: exit 1
+    // with silent stderr means the Secret Service answered "not found".
     try {
-      await execFileAsync('secret-tool', ['--help'], { timeout: 5000 });
+      await this.run(['lookup', 'service', SERVICE, 'account', '__abap_cli_probe__'], undefined, 5000);
       return true;
-    } catch {
-      return false;
+    } catch (error: unknown) {
+      return isSecretToolNotFound(error);
     }
   }
 
   async set(account: string, kind: SecretKind, value: string): Promise<void> {
-    await this.run(['store', '--label', `${SERVICE}/${accountKey(account, kind)}`,
-      'service', SERVICE, 'account', accountKey(account, kind)], value);
+    try {
+      await this.run(['store', '--label', `${SERVICE}/${accountKey(account, kind)}`,
+        'service', SERVICE, 'account', accountKey(account, kind)], value);
+    } catch (error: unknown) {
+      throw secretToolConfigError('store', error);
+    }
   }
 
   async get(account: string, kind: SecretKind): Promise<string | null> {
@@ -251,9 +294,8 @@ class LinuxKeychainAdapter implements SecretsBackend {
       const { stdout } = await this.run(['lookup', 'service', SERVICE, 'account', accountKey(account, kind)]);
       return (stdout ?? '').replace(/\n$/, '');
     } catch (error: unknown) {
-      const code = (error as { code?: unknown })?.code;
-      if (code === 1 || code === '1') return null;
-      throw error;
+      if (isSecretToolNotFound(error)) return null;
+      throw secretToolConfigError('lookup', error);
     }
   }
 
@@ -262,32 +304,71 @@ class LinuxKeychainAdapter implements SecretsBackend {
       await this.run(['clear', 'service', SERVICE, 'account', accountKey(account, kind)]);
       return true;
     } catch (error: unknown) {
-      const code = (error as { code?: unknown })?.code;
-      if (code === 1 || code === '1') return false;
-      throw error;
+      if (isSecretToolNotFound(error)) return false;
+      throw secretToolConfigError('clear', error);
     }
   }
 
   /** secret-tool reads the secret from stdin; use spawn to pipe value in. */
-  private run(args: string[], stdin?: string): Promise<{ stdout: string; stderr: string }> {
+  private run(args: string[], stdin?: string, timeoutMs = 10000): Promise<{ stdout: string; stderr: string }> {
     return new Promise((resolve, reject) => {
       const child = spawn('secret-tool', args, { stdio: ['pipe', 'pipe', 'pipe'] });
       const out: Buffer[] = [];
       const err: Buffer[] = [];
+      let settled = false;
+      let timedOut = false;
+      const timer = setTimeout(() => {
+        timedOut = true;
+        try {
+          child.kill('SIGKILL');
+        } catch {
+          // process already gone
+        }
+      }, timeoutMs);
+      const finish = (fn: () => void): void => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        fn();
+      };
+      child.stdin.on('error', () => undefined);
       child.stdout.on('data', (b: Buffer) => out.push(b));
       child.stderr.on('data', (b: Buffer) => err.push(b));
-      child.on('error', (e) => reject(new CliError('CONFIG_ERROR', `secret-tool failed: ${e.message}`)));
+      child.on('error', (e: NodeJS.ErrnoException) => {
+        finish(() => {
+          const failure = Object.assign(new Error(`secret-tool failed: ${e.message}`), {
+            code: e.code ?? 'ERR_SECRET_TOOL',
+            stderr: '',
+            stdout: '',
+          }) as SecretToolFailure;
+          reject(failure);
+        });
+      });
       child.on('close', (code) => {
-        if (code === 0) {
-          resolve({
-            stdout: Buffer.concat(out).toString('utf-8'),
-            stderr: Buffer.concat(err).toString('utf-8'),
-          });
-        } else {
-          const message = Buffer.concat(err).toString('utf-8') || `exit ${code}`;
-          const e: NodeJS.ErrnoException = Object.assign(new Error(message), { code: String(code) });
-          reject(e);
-        }
+        const stdout = Buffer.concat(out).toString('utf-8');
+        const stderr = Buffer.concat(err).toString('utf-8');
+        finish(() => {
+          if (timedOut) {
+            const failure = Object.assign(new Error(`secret-tool timed out after ${timeoutMs}ms`), {
+              code: 'ETIMEDOUT',
+              stderr,
+              stdout,
+            }) as SecretToolFailure;
+            reject(failure);
+            return;
+          }
+          if (code === 0) {
+            resolve({ stdout, stderr });
+            return;
+          }
+          const message = stderr.trim() || (code === null ? 'terminated by signal' : `exit ${code}`);
+          const failure = Object.assign(new Error(message), {
+            code: code === null ? 'ESIGNAL' : String(code),
+            stderr,
+            stdout,
+          }) as SecretToolFailure;
+          reject(failure);
+        });
       });
       child.stdin.end(stdin ?? '');
     });
@@ -306,5 +387,5 @@ export function createNativeBackend(): SecretsBackend {
   if (p === 'darwin') return new MacosKeychainAdapter();
   if (p === 'linux') return new LinuxKeychainAdapter();
   throw new CliError('CONFIG_ERROR',
-    `Native OS keychain not supported on platform '${p}'. Use ABAP_CLI_KEYCHAIN_BACKEND=keytar to fall back.`);
+    `Native OS keychain not supported on platform '${p}'. Use the encrypted file vault (ABAP_CLI_KEYCHAIN_BACKEND=file) or keytar to fall back.`);
 }

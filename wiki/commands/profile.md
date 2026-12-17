@@ -9,9 +9,9 @@ changed at: 2026-12-01 22:40:00
 
 # abap profile
 
-管理全局连接 profiles（021 — 原 `abap connection` 更名；`use` 移除，绑定工作区由 `abap init --profile <name>` 承担）。存储：`~/.abap-cli/systems.json`（mode 0600，含 `formatVersion`）+ OS keychain（密码）。零数据迁移。
+管理全局连接 profiles（021 — 原 `abap connection` 更名；`use` 移除，绑定工作区由 `abap init --profile <name>` 承担）。存储：`~/.abap-cli/systems.json`（mode 0600，含 `formatVersion`）+ 凭据存储（密码：OS keychain；不可用时自动用 `~/.abap-cli/vault/` 加密文件 vault）。零数据迁移。
 
-登录方式只有 **basic auth**：SAP username + 密码（HTTP Basic），密码只存 OS keychain；`--ca` / `--insecure` 只影响 TLS 信任，不是独立认证方式。
+登录方式只有 **basic auth**：SAP username + 密码（HTTP Basic），密码只存凭据存储（OS keychain 或 Linux 无 keychain 时的加密 vault）；`--ca` / `--insecure` 只影响 TLS 信任，不是独立认证方式。
 
 ## Usage
 
@@ -26,16 +26,16 @@ abap profile <command> --schema --json   # 子命令级机器契约
 |---|---|
 | `list` | 列出所有 profile（name / username@url / client / language / 工作区绑定标记 `current` / 缓存的 runtime tier；历史遗留 auth 会标注） |
 | `show <name>` | 详情（无 secrets；历史遗留 auth 会带 `unsupportedAuth`） |
-| `add <name>` | 新建（`--url`+`--username` 必填；`--password` 写 keychain）；**不连接、不验证**，输出 `verified:false` 与 `nextSteps` |
+| `add <name>` | 新建（`--url`+`--username` 必填；`--password` 写凭据存储）；**不连接、不验证**，输出 `verified:false` 与 `nextSteps` |
 | `set <name>` | 修改字段 / 密码（`--remove-password`、`--clear-ca`）；也是历史 profile 的迁移入口 |
 | `test <name>` | 分层探测 tls → auth → adt → icf |
-| `delete <name>` | 删除 profile + keychain 密码 + 不再被引用的 CA 文件（非 TTY 需 `--yes`） |
+| `delete <name>` | 删除 profile + 凭据存储中的密码 + 不再被引用的 CA 文件（非 TTY 需 `--yes`） |
 | `export [names...]` | 导出便携 bundle（`--file`、`--with-passwords`） |
 | `import <file>` | 导入 bundle（`--overwrite` 覆盖已有） |
 
 ## 输入校验（URL / profile 名）
 
-- **profile 名**：`1–64` 字符，`[A-Za-z0-9_.-]`，首字符必须是字母或数字。名字同时是 `systems.json` 的键与 keychain account，非法字符在 `add` / `set` / `import` 阶段即被拒绝（`INVALID_ARGUMENT`）。
+- **profile 名**：`1–64` 字符，`[A-Za-z0-9_.-]`，首字符必须是字母或数字。名字同时是 `systems.json` 的键与凭据存储 account，非法字符在 `add` / `set` / `import` 阶段即被拒绝（`INVALID_ARGUMENT`）。
 - **URL 归一化**：`--url` 只保留 `scheme://host[:port]`。用户从浏览器粘贴的 Fiori / WebGUI / 深链接会丢掉 path / query / fragment，并在 `meta.warnings` 给出 `URL_NORMALIZED`；URL 内嵌 `user:pass@` 一律拒绝。原因：ADT 客户端在 base URL 后拼接自己的 `/sap/bc/adt/...` 路径，带 path 的 base 必然 404。旧 profile 里已存的带 path URL 可通过 `abap profile set <name> --url <origin>` 修正。
 - **交互向导与非交互 path 同一套校验**：向导落盘前调用同一 `assertValidProfile`，不会写出半成品 profile。
 
@@ -43,8 +43,8 @@ abap profile <command> --schema --json   # 子命令级机器契约
 
 | 项 | 说明 |
 |---|---|
-| 认证 | HTTP Basic：`--username` + OS keychain 中的密码 |
-| 密码来源 | `profile add/set --password` 或首次 TTY 提示；`profile delete` 清理 keychain 条目 |
+| 认证 | HTTP Basic：`--username` + 凭据存储中的密码 |
+| 密码来源 | `profile add/set --password` 或首次 TTY 提示；`profile delete` 清理对应条目 |
 | TLS 信任 | `--ca <pem>`（导入 `~/.abap-cli/certificates/`）或 `--insecure`（仅开发环境） |
 | 不支持的旧方式 | `cert`（mTLS/X.509）、`browser_sso`（cookie）、`oauth_password`（BTP UAA）、`sso`（Kerberos/SPNEGO）已全部移除 |
 
@@ -67,12 +67,12 @@ abap profile add <name> --url <url> --username <user> --password '<pwd>'
 - `-c, --client <client>`: SAP 客户端号
 - `-u, --username <user>`: SAP 用户名
 - `-l, --language <lang>`: SAP 语言
-- `-p, --password <password>`: 密码（写 keychain；add 时建议必给）
+- `-p, --password <password>`: 密码（写凭据存储：OS keychain 或加密 file vault；add 时建议必给）
 - `--insecure`: 跳过 SSL 证书校验（开发环境）
 - `--ca <path>`: PEM CA 证书路径（被导入到 `~/.abap-cli/certificates/<sha256>.pem`，profile 只保留规范路径，详见下文）
 - `--schema`: 子命令参数 schema（`abap profile <command> --schema --json`；parent 的 `abap profile --schema` 仍是扁平总览）
 
-`set` 额外支持：`--remove-password`（删 keychain 凭证）、`--clear-ca`（移除 CA 设置）。
+`set` 额外支持：`--remove-password`（删凭据）、`--clear-ca`（移除 CA 设置）。
 
 ## 行为规则
 
@@ -156,6 +156,10 @@ abap profile import profiles.json
 
 # More
 
+## gotcha
+
+- **IP 地址 URL 不发 SNI**：`profile test` 的 TLS 层只对 DNS 主机名设置 `servername`；IPv4/IPv6 地址省略 SNI（RFC 6066），Node 22 的 `DEP0123` 警告与 Node 24/26 的 `options.servername ... IP address is not permitted` 错误均不再出现。
+
 ## 关联命令
 
 - [abap init](init.md) — 绑定 profile / 脚手架 agent 上下文
@@ -166,6 +170,6 @@ abap profile import profiles.json
 
 - 实现: [src/abap_cli/commands/profile.ts](../../src/abap_cli/commands/profile.ts) · [src/abap_cli/flows/setup/profile.ts](../../src/abap_cli/flows/setup/profile.ts)
 - 认证实现: [src/abap_cli/clients/basic-auth.ts](../../src/abap_cli/clients/basic-auth.ts)
-- 配置与证书: `src/abap_cli/config/user-config.ts`、`src/abap_cli/config/secrets.ts`（keychain）、`src/abap_cli/config/ca-store.ts` + `src/abap_cli/config/profile-pems.ts`（CA store）
+- 配置与证书: `src/abap_cli/config/user-config.ts`、`src/abap_cli/config/secrets.ts` + `secrets/file.ts`（凭据存储）、`src/abap_cli/config/ca-store.ts` + `src/abap_cli/config/profile-pems.ts`（CA store）
 - 文档: [docs/commands.md](../../docs/commands.md)、[docs/configuration.md](../../docs/configuration.md)
 - 相关命令页: [abap init](init.md)、[abap doctor](doctor.md)、[abap deploy](deploy.md)

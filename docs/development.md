@@ -121,7 +121,7 @@ src/abap_cli/
 ├── formats/              # AFF file resolver + pull strategies + artifact contract; ddic/{types,io,wire,validate,examples}
 ├── types/                # TYPE_REGISTRY (object-type metadata single source of truth)
 ├── clients/              # AdtClientWrapper (abap-adt-api), ICF client + version check, probe, basic auth
-├── config/               # project + user config, keychain (secrets.ts), profile export/import, validation
+├── config/               # project + user config, credential store (secrets.ts + file vault), profile export/import, validation
 ├── session/              # session reuse / cookie policy
 ├── core/                 # cross-layer utilities: resolve/transport, limits, path output, confirmation
 ├── aff/ adc/             # AFF schema validation; ADT Deployment Channel (probe + ICF register)
@@ -255,7 +255,7 @@ export function registerMyCommand(program: Command): void {
 
 - **Reuse, don't duplicate** — config (`loadConfig`), transport resolution (`resolveTransport`), and output helpers are shared; do not re-implement them
 - **默认文本输出对 agent 可读**：失败行固定为 `Error [<CODE>]: message`，退出码给出类别；`--json` 留给脚本 / 管道 / `select`（见 `AGENTS.md` 的验证与架构约定）
-- **Credentials never in output** — passwords only via keychain / `--password` / TTY prompt
+- **Credentials never in output** — passwords only via credential store (OS keychain or encrypted file vault) / `--password` / TTY prompt
 - **SAP-side code via Dogfooding** — develop `abap/` ICF code using the CLI's own pull → edit → push loop (no Eclipse/SAP GUI); `abap deploy --dev` installs the single-class development form so each helper can be checked and activated on its own (see [ICF Service Development](#icf-service-development))
 
 ## Contributing

@@ -174,7 +174,7 @@ abap-cli 的终极目标：**用 CLI + agent 覆盖绝大部分 SAP 内支持的
 | 添加 connection profile | `profile add` | ✅ | |
 | 删除 profile | `profile delete` | ✅ | 非 TTY 需 --yes |
 | 导入/导出 profile | `profile export/import` | ✅ | |
-| Basic auth（user/password） | `profile add --password` | ✅ | 唯一登录方式；密码在 OS keychain |
+| Basic auth（user/password） | `profile add --password` | ✅ | 唯一登录方式；密码在凭据存储（OS keychain 或 Linux 加密 vault） |
 | 历史 auth profile 迁移 | `profile show/set` | ✅ | 旧 cert/SSO/OAuth profile → basic |
 | 路径解析 | — | ✅ | BTP trial 包路径校验 |
 | 会话 cookie 查看 | `session info` | ✅ | 只读 |

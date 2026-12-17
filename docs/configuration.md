@@ -1,16 +1,16 @@
 # Configuration
 
-abap-cli keeps configuration in two places: a **user-level** system profile store and a **workspace-level** `.abap.json`. Passwords live in the OS keychain — never in version-controlled files.
+abap-cli keeps configuration in two places: a **user-level** system profile store and a **workspace-level** `.abap.json`. Passwords live in the credential store — the OS keychain when usable, otherwise the encrypted file vault under `~/.abap-cli/vault/` — never in project files.
 
 ## Configuration Layers
 
 | Layer | File | Content | Secrets |
 |-------|------|---------|---------|
 | User-level | `~/.abap-cli/systems.json` | Named system profiles (URL, client, user, language) | No |
-| OS keychain | native backend (`/usr/bin/security` / `cmdkey.exe` / `secret-tool`); `keytar` only as fallback | Password per system profile name | Yes |
+| Credential store | native OS keychain (`/usr/bin/security` / `cmdkey.exe` / reachable `secret-tool`) or encrypted file vault (`~/.abap-cli/vault/`, `file` backend) | Password per system profile name + session key | Yes |
 | Workspace | `<project>/.abap.json` | References a system profile + default transport/package | No |
 
-Precedence for credentials: **OS keychain** for the referenced system name; passwords are also accepted via `--password` on the command line and (interactively) from a TTY prompt.
+Precedence for credentials: **credential store** for the referenced system name; passwords are also accepted via `--password` on the command line and (interactively) from a TTY prompt.
 
 ## System Profiles (`~/.abap-cli/systems.json`)
 
@@ -27,7 +27,7 @@ abap profile delete dev            # Delete profile + stored password
 
 Rules enforced on write (`add` / `set` / `import`):
 
-- **Profile name**: 1–64 chars, letters/digits/`_`/`.`/`-`, must start with a letter or digit. The name is the `systems.json` key and the keychain account.
+- **Profile name**: 1–64 chars, letters/digits/`_`/`.`/`-`, must start with a letter or digit. The name is the `systems.json` key and the credential-store account.
 - **URL**: stored as `scheme://host[:port]` only. Path/query/fragment from a pasted browser URL are dropped (warning `URL_NORMALIZED`); embedded credentials are rejected. `profile add` never connects — run `abap profile test <name>` to verify.
 - **`--schema`**: `abap profile <command> --schema` returns that subcommand's argument/option contract as JSON.
 
@@ -70,15 +70,15 @@ A template lives at [`.abap.json.example`](../.abap.json.example). This file is 
 |----------|---------|
 | `SAP_URL` / `SAP_USER` / `SAP_CLIENT` / `SAP_LANGUAGE` | Used by `abap init` in non-interactive mode |
 | `NODE_TLS_REJECT_UNAUTHORIZED` | Set to `0` for self-signed certs (development only) |
-| `ABAP_CLI_KEYCHAIN_BACKEND` | Force the credential store: `native` (default), `keytar` (legacy fallback), `none` (CI/tests), `fixture` (tests only) |
+| `ABAP_CLI_KEYCHAIN_BACKEND` | Force the credential store backend: `file` (encrypted vault), `native` (OS keychain helper), `keytar` (legacy optional dependency), `none` (CI/tests), `fixture` (tests only). Default: usable native helper first, then `file` |
 | `ABAP_CLI_SESSION_POLICY` | `reuse` (default) or `always-logout`; overrides `.abap.json#sap.sessionPolicy` |
 | `ABAP_CLI_SESSION_DIR` | Explicit session-store directory (durable path; agent sandboxes / CI that need a fixed location) |
-| `ABAP_CLI_SESSION_KEY_MODE` | Set to `derived` to force the PBKDF2-derived jar key without an OS keychain (tests / CI) |
+| `ABAP_CLI_SESSION_KEY_MODE` | Set to `derived` to force the PBKDF2-derived jar key without a credential store (tests / CI) |
 
 ### Session store
 
 The CLI reuses one SAP HTTP session across commands through an encrypted jar
-(`<system-hash>.json`, AES-256-GCM, key in the OS keychain). The store is
+(`<system-hash>.json`, AES-256-GCM, key in the credential store). The store is
 resolved in this order:
 
 1. `ABAP_CLI_SESSION_DIR` (explicit override);
@@ -87,9 +87,9 @@ resolved in this order:
 
 `$TMPDIR` is deliberately **not** used: a temp directory cannot be proven readable by the next process, and treating it as durable is how one orphan SAP session per command used to accumulate. When no store is writable the session layer degrades to "login + session close per command" (SM04 does not grow) and reports `SESSION_REUSE_DISABLED` in `meta.warnings`. Inspect the effective store with `abap session info --json`; reset it with `abap session reset --yes`.
 
-Passwords are **not** read from environment variables — they come from the OS keychain, `--password`, or a TTY prompt. `SAP_PASSWORD` / `BTP_PASSWORD` overrides were removed.
+Passwords are **not** read from environment variables — they come from the credential store, `--password`, or a TTY prompt. `SAP_PASSWORD` / `BTP_PASSWORD` overrides were removed.
 
-Credentials are resolved **lazily** for metadata-only commands (`--help`, `types`, `init --show-config`), which never touch the OS keychain and cannot trigger a macOS keychain prompt. Password paths (`profile add / set / show / delete / export`, `init --test-*`) do access it. Set `ABAP_CLI_KEYCHAIN_BACKEND=none` to disable keychain access entirely (CI/tests); credential-writing commands then fail with `CONFIG_ERROR` instead of prompting.
+Credentials are resolved **lazily** for metadata-only commands (`--help`, `types`, `init --show-config`), which never touch the credential store and cannot trigger a macOS keychain prompt. Password paths (`profile add / set / show / delete / export`, `init --test-*`) do access it. Set `ABAP_CLI_KEYCHAIN_BACKEND=none` to disable credential storage entirely (CI/tests); credential-writing commands then fail with `CONFIG_ERROR` instead of prompting.
 
 On macOS the default backend is the native `security` CLI. Entries it creates are owned by `/usr/bin/security` (Apple-signed), so reading them never triggers the keychain authorization dialog. That dialog appears for entries created by another application whose code identity no longer matches — the legacy `keytar` backend binds entries to the node binary, so every node upgrade invalidates them. Re-store the password once in a normal terminal to migrate:
 
@@ -99,6 +99,17 @@ security delete-generic-password -a abap-cli/session-key -s abap-cli    # next a
 ```
 
 Sandboxed/agent shells cannot write the login keychain (`Operation not permitted`); run credential-writing commands from a normal terminal. Reads work from sandboxed shells.
+
+### Headless Linux servers (encrypted file vault)
+
+The default backend order is: usable native OS keychain first (macOS `security`, Windows `cmdkey.exe`, or a Linux `secret-tool` that can actually reach a Secret Service), then the encrypted file vault, then explicit `keytar`. On a headless Linux server or container without a D-Bus Secret Service, `abap-cli` automatically uses the file vault — install no packages and start no keyring daemon:
+
+```
+~/.abap-cli/vault/key                    random 32-byte AES key (0600)
+~/.abap-cli/vault/secrets/<sha256>.json  AES-256-GCM envelope per secret (0600)
+```
+
+The directory is `0700`, every file `0600`, and plaintext passwords never touch disk (each entry is bound to its profile account and kind via AEAD associated data). The vault is local to one OS user and works the same way on Linux, macOS and Windows; it protects against accidental disclosure / backups and file swapping, not against a process running as the same OS user (that user can read the key file). Use `ABAP_CLI_KEYCHAIN_BACKEND=file` to force it on any platform, or `ABAP_CLI_KEYCHAIN_BACKEND=none` to disable it. Delete `~/.abap-cli/vault` and re-store passwords to rotate the vault.
 
 A template lives at [`.env.example`](../.env.example). `.env` files are gitignored.
 
@@ -117,7 +128,8 @@ When a command accepts `--tr`:
 
 ## Credentials & Security
 
-- Passwords are stored via the OS keychain — native `security` / `cmdkey.exe` / `secret-tool` backend by default; `keytar` is only used when no native helper is available. Entries are keyed by system profile name.
+- Passwords are stored in the credential store — native OS keychain when usable (native `security` / `cmdkey.exe` / reachable `secret-tool`), otherwise the encrypted file vault under `~/.abap-cli/vault/`; `keytar` is opt-in via `ABAP_CLI_KEYCHAIN_BACKEND=keytar`. Entries are keyed by system profile name.
+- Linux servers without a Secret Service (D-Bus keyring) use the file vault automatically; `doctor` reports the active backend (`file` or `native-linux`). The `secret-tool` probe uses a real lookup instead of `--help` (which exits 2 on Ubuntu) and treats D-Bus errors as `CONFIG_ERROR` rather than "password not stored".
 - On macOS, keychain items created by an older `keytar`-backed version keep their old access list; re-run `abap profile set <name> --password` once to recreate them under `/usr/bin/security` and stop the authorization dialog.
 - Credentials never appear in command output or error messages
 - `.env`, `.abap.json`, and `~/.abap-cli/` are excluded from version control

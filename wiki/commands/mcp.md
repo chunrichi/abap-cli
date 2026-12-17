@@ -29,7 +29,7 @@ abap mcp --schema --json
 
 ## 前置条件
 
-- 工作区已用 `abap init` 绑定 profile（`.abap.json`），profile 凭证在 OS keychain 中。服务器本身不要求 `.abap.json` 存在才能启动，但工具调用会在子进程里报 `CONFIG_ERROR`。
+- 工作区已用 `abap init` 绑定 profile（`.abap.json`），profile 凭证在凭据存储中（OS keychain 或 `~/.abap-cli/vault/` 加密 vault）。服务器本身不要求 `.abap.json` 存在才能启动，但工具调用会在子进程里报 `CONFIG_ERROR`。
 - 依赖内置 ICF 服务的工具（`abap_whoami`、`abap_select`、`abap_fields`、`abap_create` 的 DDIC 类型、`abap_run` 的 `--method` 等）要求目标系统执行过 `abap deploy --yes`。
 - 宿主需要能启动 `abap`（`npm install -g abap-cli` 后）或使用 `node /path/to/abap-cli/dist/index.js` 等价命令。
 
@@ -147,7 +147,7 @@ Error [INVALID_ARGUMENT]: Workspace directory not found: /path/missing
 |---|---|---|---|
 | `INVALID_ARGUMENT` | USAGE / 2 | `--workspace` 不是已存在目录 | 传入含 `.abap.json` 的目录 |
 | `CONFIG_ERROR` | CONFIG / 3 | 工具调用时子进程找不到 `.abap.json` / profile | 在 workspace 先 `abap init` / `profile add` |
-| `AUTH_ERROR` | AUTH / 5 | 工具调用时 SAP 认证失败 | `abap profile test <name>` / 更新 keychain 密码 |
+| `AUTH_ERROR` | AUTH / 5 | 工具调用时 SAP 认证失败 | `abap profile test <name>` / 更新凭据存储中的密码 |
 | MCP `-32602` | 协议错误 | 未知工具、只读模式调用写工具、参数缺失/类型错误/语义冲突 | 按 `tools/list` schema 修正；写工具需以 `--allow-write` 重启服务器 |
 
 工具子进程的其余错误码（`SYNTAX_ERROR`、`NO_TRANSPORT`、`LOCK_FAILED` 等）原样出现在 `isError` 文本的 `Error [<CODE>]:` 行里，与 CLI 一致。

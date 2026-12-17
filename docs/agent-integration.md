@@ -169,6 +169,6 @@ MCP hosts can use abap-cli through a stdio MCP server instead of shelling out to
 
 - **Read the text output by default.** Branch on the `Error [<CODE>]:` line and the exit code; add `--json` only when you need a specific field that the text does not show, or when piping into a script.
 - **Check the code, not the prose** — messages are for humans and may be reworded.
-- **Never echo credentials** — passwords come from the OS keychain (or `--password` / a TTY prompt); never pass them on command lines that are logged.
+- **Never echo credentials** — passwords come from the credential store (OS keychain or encrypted file vault, or `--password` / a TTY prompt); never pass them on command lines that are logged.
 - **Prefer explicit `--tr`** when a specific transport is required; automatic resolution only finds requests in the user's modifiable list.
 - **Loop safely** — each step is idempotent at the boundary (create reports `OBJECT_EXISTS` rather than overwriting; push reports per-file results).

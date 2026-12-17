@@ -86,7 +86,7 @@ node dist/index.js --help
 ## Quick start
 
 ```bash
-# 1. Store a connection profile (the password goes to the OS keychain, not into project files)
+# 1. Store a connection profile (password goes to the credential store — OS keychain or encrypted vault — not project files)
 abap profile add DEV --url https://sap.example.com:44300 --client 100 --username DEVELOPER --password '***'
 
 # 2. Bind this workspace to the profile
@@ -273,8 +273,8 @@ The default catalog exposes 12 read-only tools (`abap_whoami`, `abap_search`, `a
 
 ## Security and credentials
 
-- **Basic auth only.** The SAP password lives in the OS keychain — native `security` / `cmdkey.exe` / `secret-tool` backends, with `keytar` as fallback — keyed by profile name. It never lands in `.abap.json`, `.env` or logs, and only an explicit `abap profile export --with-passwords` echoes it.
-- **Credential resolution is lazy for metadata-only commands** (`--help`, `types`, `init --show-config`); password paths (`profile add / set / show / delete / export`, `init --test-*`) do touch the keychain.
+- **Basic auth only.** The SAP password lives in the credential store — native OS keychain (`security` / `cmdkey.exe` / a reachable `secret-tool`) when usable, otherwise an AES-256-GCM encrypted file vault under `~/.abap-cli/vault/` (0600, no native dependencies; automatic on headless Linux servers) — keyed by profile name. `keytar` is opt-in via `ABAP_CLI_KEYCHAIN_BACKEND=keytar`. It never lands in `.abap.json`, `.env` or logs, and only an explicit `abap profile export --with-passwords` echoes it.
+- **Credential resolution is lazy for metadata-only commands** (`--help`, `types`, `init --show-config`); password paths (`profile add / set / show / delete / export`, `init --test-*`) do access the credential store. Force a backend with `ABAP_CLI_KEYCHAIN_BACKEND=file` (encrypted vault), `native`, `keytar`, `none`, or `fixture`.
 - **TLS trust** is managed per profile: `--ca` imports a PEM CA; `--insecure` skips verification for development only.
 - `.abap.json` and `.env` are gitignored. `abap profile export` includes passwords only with `--with-passwords`; treat that output as a secret.
 

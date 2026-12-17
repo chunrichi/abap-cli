@@ -6,8 +6,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Linux 服务器 / 无 keychain 环境自动使用加密凭据 vault**：当系统 keychain 不可用（例如没有桌面会话、没有 D-Bus Secret Service 的 Linux 服务器或容器）时，`abap profile add/set --password` 会把密码存到 `~/.abap-cli/vault/` 下的 AES-256-GCM 加密文件（密钥与条目文件均 0600、目录 0700），不再直接报 "No keychain backend available"；会话密钥也可以持久化，session 复用恢复可用。macOS / Windows 上可用的原生 keychain 仍优先；可用 `ABAP_CLI_KEYCHAIN_BACKEND=file` 强制使用 vault，或用 `none` 禁用凭据存储。
+
 ### Fixed
 
+- **通过 IP 地址连接 SAP 时在 Node 24/26 上 TLS 探测失败**：`abap profile test` 的 TLS 层会把主机名直接作为 `servername` 传给 `tls.connect`；对 IP 地址（如 `8.134.214.7`）Node 22 只是 DEP0123 警告，Node 24/26 直接报 `The property 'options.servername' ... IP address is not permitted`。现在只对 DNS 主机名发送 SNI，IPv4/IPv6 省略 `servername`，证书校验仍按目标 IP 进行。
+- **Linux 上 `secret-tool` 探测与错误处理**：此前用 `secret-tool --help` 探测后端，Ubuntu 的 libsecret-tools 对 `--help` 返回退出码 2，导致已安装工具也被判为不可用；同时 `secret-tool lookup` 把 Secret Service/D-Bus 故障（exit 1 + stderr）误判为"密码未存"，写失败还会冒出 `UNKNOWN` 错误。现在改用真实 lookup 探测 Secret Service，区分"条目不存在"与后端故障，失败统一报 `CONFIG_ERROR` 并给出可操作提示。
 - **内置 ICF 服务真机部署激活失败**：`abap deploy --yes` 合并后的 handler 在真实 S/4HANA 系统上激活失败——UCON HTTP 服务相关代码存在非法的参数类型写法、SQL 子句顺序与动态调用参数类型不匹配，JOBD 动态表访问的宿主变量缺少 `@` 转义。修复后内置服务可正常部署激活，UCON_HTTP 真机闭环与 textpool ADT 写入验证通过；升级到包含本修复的版本后执行一次 `abap deploy --yes`。
 
 ## [2.8.0-alpha.0] - 2026-12-15

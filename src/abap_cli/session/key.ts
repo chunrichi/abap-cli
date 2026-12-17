@@ -1,11 +1,11 @@
 /**
  * Session-key management — the symmetric 32-byte key that encrypts the
  * on-disk cookie jar. Prefers the OS keychain (`abap-cli/session-key`
- * account under the `abap-cli` service); falls back to a PBKDF2-derived
- * key when the keychain is unavailable so CI / Linux-without-dbus still
- * works (with a stderr WARN).
+ * account under the `abap-cli` service) or the portable encrypted file vault
+ * (`~/.abap-cli/vault/` on headless Linux); falls back to a PBKDF2-derived
+ * key only when no credential store is available (with a stderr WARN).
  *
- * The keychain entry is global (one key per OS user, not per profile) —
+ * The credential-store entry is global (one key per OS user, not per profile) —
  * jars are bucketed by system hash on disk, not by key.
  *
  * `ABAP_CLI_SESSION_KEY_MODE=derived` forces the deterministic PBKDF2 key
@@ -149,8 +149,8 @@ export async function loadOrCreateSessionKey(profile: SapConfig): Promise<Sessio
   if (!available) {
     if (!_warnedAboutKeychain) {
       process.stderr.write(
-        `WARN session jar: keychain unavailable, using derived key (PBKDF2). Add an OS keychain entry ` +
-          `("${SESSION_KEYCHAIN_ACCOUNT}") to harden session storage.\n`,
+        `WARN session jar: credential store unavailable, using derived key (PBKDF2). Store ` +
+          `"${SESSION_KEYCHAIN_ACCOUNT}" in the OS keychain or encrypted file vault to harden session storage.\n`,
       );
       _warnedAboutKeychain = true;
     }

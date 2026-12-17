@@ -133,11 +133,11 @@ cloud / btp profile **不支持** cookie 复用：不读、不写、不删 jar�
 
 ## Security
 
-- jar 文件整体 AES-256-GCM 加密；32 字节对称密钥存 OS keychain（`service: abap-cli`, `account: abap-cli/session-key`）。
-- keychain 不可用时退化为 PBKDF2-SHA256 派生密钥（从 `url|username|client`），stderr 一次性 WARN，`session info` 报 `keyMode:derived`。
+- jar 文件整体 AES-256-GCM 加密；32 字节对称密钥存凭据存储（OS keychain，或无 keychain 的 Linux 上 `~/.abap-cli/vault/` 加密 vault；account `abap-cli/session-key`）。
+- 凭据存储不可用时退化为 PBKDF2-SHA256 派生密钥（从 `url|username|client`），stderr 一次性 WARN，`session info` 报 `keyMode:derived`。
 - session key 必须可持久化：`fixture` / `disabled` 这类只在内存里保存的测试后端不会写盘，此时复用被禁用、命令结束 logout。
 - 工作区存储只在 HOME 不可写时启用；目录自带 `.gitignore`（`*`）避免把加密 jar 提交进仓库。不要手动拷贝 session jar 到其他机器或提交到仓库。
-- 沙箱/agent shell 不能写 login keychain（`Operation not permitted`）：凭据写入用普通终端；读取与派生密钥路径不受影响。
+- 沙箱/agent shell 不能写 login keychain（`Operation not permitted`）：凭据写入用普通终端；读取、Linux file vault 与派生密钥路径不受影响。
 
 ## Exit codes
 
