@@ -47,7 +47,7 @@ src/abap_cli/
 │   └── xslt/             # XSLT pair (.xslt.json metadata + .xslt.xml source) mapping + line-ending normalisation
 ├── types/                # TYPE_REGISTRY — object-type metadata single source of truth
 ├── clients/              # AdtClientWrapper (abap-adt-api + cookie-aware HTTP transport), ADT blueSource AFF resources (adt-blue-source), ICF client + version check, connection probe, basic auth
-├── config/               # .abap.json + user system profiles, keychain (secrets.ts), CA, profile export/import
+├── config/               # .abap.json + user system profiles, credential store (secrets.ts + file vault), CA, export/import
 ├── session/              # session store (env/home/workspace) + cookie policy + lifecycle state machine
 ├── core/                 # cross-layer utilities: object/transport resolution, limits, path output, confirmation
 ├── aff/                  # vendored AFF schema resolution + validation
@@ -106,7 +106,7 @@ The bundled ICF service under `/sap/abap_cli` is maintained in two forms generat
 
 The ICF endpoint is **stateless** (`IF_HTTP_SERVER->SET_SESSION_STATEFUL( abap_false )` in the handler): every route does its work inside one request, and no SAP user session is kept between requests. Before this, each CLI command that used ICF left one session in SM04.
 
-Endpoints exposed under `/sap/abap_cli/` (current service version `2.7.0`, see `src/abap_cli/clients/icf-version.ts`):
+Endpoints exposed under `/sap/abap_cli/` (current service version `2.8.0`, see `src/abap_cli/clients/icf-version.ts`):
 
 | Endpoint | Used by |
 |---|---|

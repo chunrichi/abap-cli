@@ -169,6 +169,7 @@ MCP hosts can use abap-cli through a stdio MCP server instead of shelling out to
 
 - **Read the text output by default.** Branch on the `Error [<CODE>]:` line and the exit code; add `--json` only when you need a specific field that the text does not show, or when piping into a script.
 - **Check the code, not the prose** — messages are for humans and may be reworded.
-- **Never echo credentials** — passwords come from the OS keychain (or `--password` / a TTY prompt); never pass them on command lines that are logged.
+- **Never echo credentials** — passwords come from the credential store (OS keychain or encrypted file vault), a runtime-only `SAP_PASSWORD` environment variable, or `--password` / a TTY prompt; never pass them on command lines that are logged.
+- **File-less environments** — with `SAP_URL` + `SAP_USER` (+ `SAP_PASSWORD`, optionally `SAP_CLIENT` / `SAP_LANGUAGE` / `SAP_INSECURE` / `SAP_CA`) an agent or MCP host can connect without `.abap.json` / `systems.json`; the env connection reports profile `env` and `SAP_PASSWORD` skips the credential store. Environment values are inherited by `abap mcp` child processes.
 - **Prefer explicit `--tr`** when a specific transport is required; automatic resolution only finds requests in the user's modifiable list.
 - **Loop safely** — each step is idempotent at the boundary (create reports `OBJECT_EXISTS` rather than overwriting; push reports per-file results).

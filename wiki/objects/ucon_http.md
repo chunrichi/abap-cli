@@ -85,7 +85,7 @@ abap delete ZCLI_HTTP_DEMO --type UCON_HTTP --yes --json
 
 1. **短文本单语言**：按会话语言读写。push 覆盖当前会话语言行，其它语言行不动；pull 读会话语言行、为空时回退任意语言行。跨语言维护请仍在 UCONCOCKPIT 完成。
 2. **没有 inactive 版本编辑**：写入直接激活并覆盖活动版本；working-area / inactive 版本机制不在建模范围。
-3. **handler 的接口形态不本地校验**：只检查类存在（`SEOCLASS`）；handler 是否实现 UCON 期望的 HTTP handler 接口由 `ACTIVATE` / `SAVE` 判定，SAP 的错误原样返回。
+3. **handler 的接口形态不本地校验**：只检查类存在（`SEOCLASS`）；SAP 的 `SET_HANDLER` 要求 handler 类实现 `IF_HTTP_SERVICE_EXTENSION`，不满足时 `create` / `push` 返回 `UCON_HTTP_WRITE_FAILED`（exit 6），SAP 的接口校验错误原样带出。
 4. **ICF 节点关联是不透明键**：`icfService` 直接对应 `ICFNAME` / `ICFPARGUID`，通常由 `pull` 带回；手工填写时需从 SICF 侧取得父节点 GUID。757 及更早的 release 可能需要该关联服务才能生效，独立服务可以省略。
 5. **API 可用性**：依赖 `CL_UCON_API_FACTORY` / `IF_UCON_API_HTTP_SERVICE` 与 `UCONHTTPSERV*` 表；老 release 缺表时路由返回 `UCON_HTTP_API_UNAVAILABLE`（exit 7）。服务版本 2.7.0 起包含该路由，升级后需要一次 `abap deploy --yes`。
 6. **`push` 只更新、不创建**：push 先 GET 探测，不存在时返回 `OBJECT_NOT_FOUND`（exit 8）并提示改用 `create`。
@@ -93,7 +93,7 @@ abap delete ZCLI_HTTP_DEMO --type UCON_HTTP --yes --json
 
 ## 验证状态
 
-mock ICF 集成闭环与单元测试已覆盖：`create → pull → push → re-pull → delete`、ICF 节点关联往返、handler 类不存在、空 handler 列表、transportable 包缺 `--tr`、缺失目标 push、`--check-only` 零 SAP 写入。**真机验证未完成**：本次会话默认系统 profile `test` 返回 401（凭据失效），无法执行 `abap deploy --yes` 与真机六阶段回归；因此本页不声称真机通过，ICF 2.7.0 的真机部署与 `/ucon_http` 闭环需要在凭据恢复后补跑。
+mock ICF 集成闭环与单元测试已覆盖：`create → pull → push → re-pull → delete`、ICF 节点关联往返、handler 类不存在、空 handler 列表、transportable 包缺 `--tr`、缺失目标 push、`--check-only` 零 SAP 写入。**真机验证已完成**（2026-12-17，S/4HANA ABAP 757，profile `test`，ICF 2.8.0）：修复 handler 归并后的 ABAP 编译问题并 `abap deploy --yes` 后，`create → pull → 修改 description → push → re-pull → delete` 全链路通过；`UCONHTTPSERVHEAD` / `UCONHTTPSERVTEXT` / `UCONHTTPSERVHAND` 与 `TADIR`（`OBJECT='HTTP'`、`DEVCLASS='$TMP'`）记录核对一致，删除后四表零残留；不存在的 handler 类返回 `UCON_HTTP_HANDLER_NOT_FOUND`，缺失服务 push 返回 `OBJECT_NOT_FOUND`。ICF 节点关联（非空 `icfService`）仍只有 mock 覆盖；短文本实际落在 ICF 会话语言行（`E`），pull 的回退读取与往返正常。真机证据在 `tests/261217001-realsap-pending/`（本地，不入库）。
 
 # references
 

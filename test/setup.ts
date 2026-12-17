@@ -6,3 +6,19 @@
  */
 process.env.ABAP_CLI_KEYCHAIN_BACKEND ||= 'fixture';
 process.env.ABAP_CLI_KEYCHAIN_FIXTURE_PASSWORD ||= 'dummy';
+
+// Connection environment variables are runtime overrides; keep them out of
+// the suite so a developer's shell exports cannot change unrelated tests.
+for (const name of [
+  'SAP_URL',
+  'SAP_USER',
+  'SAP_PASSWORD',
+  'SAP_CLIENT',
+  'SAP_LANGUAGE',
+  'SAP_INSECURE',
+  'SAP_CA',
+  'SAP_TRANSPORT',
+  'SAP_PACKAGE',
+]) {
+  delete process.env[name];
+}

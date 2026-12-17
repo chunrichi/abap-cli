@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { confirm, isCancel, select, text, password, CANCEL_SYMBOL } from '@clack/prompts';
 import { getPassword, storePassword } from '../../config/secrets.js';
+import { envPassword } from '../../config/env-config.js';
 import { getSystem, listSystemNames, type SystemProfile } from '../../config/user-config.js';
 import { upsertProfileWithPems } from '../../config/profile-pems.js';
 import { assertSupportedAuth, assertValidProfile, assertValidProfileName, normalizeProfileUrl } from '../../config/validation.js';
@@ -43,7 +44,7 @@ export function transportFromOpts(opts: CommandOpts): string {
   return str(opts.tr);
 }
 
-/** Save profile to user config + password to keychain. */
+/** Save profile to user config + password to the credential store. */
 export async function saveProfile(name: string, profile: SystemProfile, password: string, mode: OutputMode): Promise<void> {
   assertValidProfileName(name);
   assertValidProfile(profile);
@@ -66,7 +67,7 @@ export async function saveProfile(name: string, profile: SystemProfile, password
     await storePassword(name, password);
   }
   await recordCapabilityIfPossible(name);
-  if (!mode) console.log(`System profile '${name}' saved. Password stored securely in OS keychain.`);
+  if (!mode) console.log(`System profile '${name}' saved. Password stored in the credential store.`);
 }
 
 /** informational capability probe — never blocks init; only reached systems persist. */
@@ -440,7 +441,7 @@ async function collectNewSystem(opts: CommandOpts): Promise<CollectedConfig> {
   if (fromFlag) {
     resolvedPassword = fromFlag;
   } else {
-    resolvedPassword = orCancel(await password({ message: 'Password (stored in OS keychain)' }));
+    resolvedPassword = orCancel(await password({ message: 'Password (stored in credential store)' }));
   }
 
   return {
@@ -457,17 +458,20 @@ async function collectNewSystem(opts: CommandOpts): Promise<CollectedConfig> {
 }
 
 /**
- * Resolve the user password. Lookup order: keychain > --password > TTY prompt
- * (stored back to the keychain).
+ * Resolve the user password. Lookup order: stored > --password > SAP_PASSWORD
+ * > TTY prompt (stored back to the credential store). An environment password
+ * is runtime-only and never persisted by init.
  */
 async function resolvePassword(profileName: string, explicit: string | undefined): Promise<string> {
   const stored = (await getPassword(profileName)) || '';
   if (stored) return stored;
   if (explicit) return explicit;
+  const fromEnv = envPassword();
+  if (fromEnv) return fromEnv;
   if (process.stdin.isTTY) {
     const { password: promptPassword } = await import('@clack/prompts');
     const entered = await promptPassword({
-      message: `Password for '${profileName}' — will be stored in OS keychain`,
+      message: `Password for '${profileName}' — will be stored in the credential store`,
     });
     if (typeof entered === 'string' && entered.length > 0) {
       await storePassword(profileName, entered);

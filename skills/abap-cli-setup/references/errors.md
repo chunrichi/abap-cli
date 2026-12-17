@@ -25,9 +25,9 @@
 
 | code | cat/exit | 触发 | 修复 |
 |---|---|---|---|
-| `CONFIG_ERROR` | CONFIG_ERROR/3 | `.abap.json` / `systems.json` 损坏、字段缺失 | 检查 JSON 语法；重新 `abap init` |
+| `CONFIG_ERROR` | CONFIG_ERROR/3 | `.abap.json` / `systems.json` 损坏、字段缺失；`SAP_*` 环境变量非法或不完整（`details.env` / `details.missing`） | 检查 JSON 语法；重新 `abap init`；按变量名修正或取消环境变量 |
 | `TLS_ERROR` | TLS_ERROR/4 | TLS 握手失败 | `--insecure` 或 `--ca <pem>` |
-| `AUTH_ERROR` | AUTH_ERROR/5 | 用户名/密码错 / 会话过期 | `profile test <name>`；确认 keychain 密码 |
+| `AUTH_ERROR` | AUTH_ERROR/5 | 用户名/密码错 / 会话过期 | `profile test <name>`；确认凭据存储中的密码 |
 | `USAGE` | USAGE/2 | 缺必填参数 | `error.nextSteps` / `error.references`（help 已不再含错误恢复表） |
 | `INVALID_ARGUMENT` | USAGE/2 | 参数不合法（如 `profile add` 缺 url） | 看 `error.nextSteps` |
 | `NOT_FOUND` | NOT_FOUND/8 | profile 不存在 | `profile list` 查名字 |

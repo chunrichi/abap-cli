@@ -1,7 +1,8 @@
 import * as tls from 'node:tls';
+import { isIP } from 'node:net';
 import type { ADTClient } from 'abap-adt-api';
 import { getSystem, upsertSystem } from '../config/user-config.js';
-import { getPassword } from '../config/secrets.js';
+import { getEffectiveProfile, getRuntimePassword } from '../config/env-config.js';
 import { readCaCertificate, type SapConfig } from '../config/project-config.js';
 import { assertSupportedAuth } from '../config/validation.js';
 import { CliError } from '../output/json.js';
@@ -66,20 +67,21 @@ const SKIP = (): ProbeLayerResult => ({
  * failures — each layer reports its own ok/error/nextSteps.
  */
 export async function probeSystem(name: string): Promise<SystemProbe> {
-  const profile = getSystem(name);
-  if (!profile) {
+  const effective = getEffectiveProfile(name);
+  if (!effective) {
     throw new CliError('CONFIG_ERROR', `Connection profile '${name}' not found.`, {
       nextSteps: [`Run 'abap profile add ${name} --url <url> --username <user>' to create the profile.`],
       example: `abap profile set ${name} --url <url> --username <user> --password <pass>`,
     });
   }
+  const profile = effective.profile;
   assertSupportedAuth(name, profile);
   const config: ProbeConfig = {
     url: profile.url,
     client: profile.client || '100',
     username: profile.username,
     language: profile.language || 'EN',
-    password: (await getPassword(name)) || '',
+    password: (await getRuntimePassword(name)) || '',
     insecure: profile.insecure ?? process.env.NODE_TLS_REJECT_UNAUTHORIZED === '0',
     caPem: readCaCertificate(profile.ca || ''),
   };
@@ -138,7 +140,13 @@ export async function probeSystem(name: string): Promise<SystemProbe> {
         // unparseable release leaves the profile untouched.
         if (probeOut?.kernelRelease) {
           try {
-            upsertSystem(name, { ...profile, systemVersion: probeOut.kernelRelease });
+            // Persist onto the stored profile only: env-only connections have
+            // no profile to update, and env-overridden fields must never be
+            // written to systems.json.
+            const stored = getSystem(name);
+            if (stored) {
+              upsertSystem(name, { ...stored, systemVersion: probeOut.kernelRelease });
+            }
           } catch {
             // Persist is best-effort — probe output still surfaces below.
           }
@@ -282,6 +290,18 @@ function isEccOldRelease(kernelRelease: string | undefined): boolean {
   return parsed < 753;
 }
 
+/**
+ * SNI servername for a TLS connection: hostnames only. RFC 6066 forbids IP
+ * literals in SNI; Node 22 emitted DEP0123 and ignored them while Node 24/26
+ * reject `options.servername` set to an IP (ERR_INVALID_ARG_VALUE), which
+ * broke `profile test` against SAP systems addressed by IP.
+ */
+export function tlsServernameForHost(host: string): string | undefined {
+  const bare = host.startsWith('[') && host.endsWith(']') ? host.slice(1, -1) : host;
+  if (!bare || isIP(bare) !== 0) return undefined;
+  return bare;
+}
+
 /** TLS layer — raw handshake for https URLs; http is trivially ok. */
 function probeTls(config: ProbeConfig): Promise<ProbeLayerResult> {
   if (!config.url.startsWith('https://')) {
@@ -298,27 +318,35 @@ function probeTls(config: ProbeConfig): Promise<ProbeLayerResult> {
       resolve({ ok: false, error: { code: 'CONFIG_ERROR', message: `Invalid URL: ${config.url}` } });
       return;
     }
-    const socket = tls.connect(
-      {
-        host,
-        port,
-        servername: host,
-        rejectUnauthorized: !config.insecure,
-        ca: config.caPem ? [config.caPem] : undefined,
-      },
-      () => {
-        socket.destroy();
-        resolve({ ok: true });
-      },
-    );
-    socket.on('error', (err) => {
+    const servername = tlsServernameForHost(host);
+    let socket: tls.TLSSocket;
+    const onError = (err: unknown): void => {
       const classified = classifyHttpError(err);
       resolve({
         ok: false,
         error: { code: classified.code, message: classified.message },
         nextSteps: classified.nextSteps,
       });
-    });
+    };
+    try {
+      socket = tls.connect(
+        {
+          host,
+          port,
+          ...(servername ? { servername } : {}),
+          rejectUnauthorized: !config.insecure,
+          ca: config.caPem ? [config.caPem] : undefined,
+        },
+        () => {
+          socket.destroy();
+          resolve({ ok: true });
+        },
+      );
+    } catch (err) {
+      onError(err);
+      return;
+    }
+    socket.on('error', onError);
   });
 }
 

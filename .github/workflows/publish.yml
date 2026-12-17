@@ -15,6 +15,10 @@
 # A pre-publish `npm view` guard makes the job idempotent: if the version is
 # already on npm, publish is skipped and the run stays green. A tag/version
 # guard fails fast when the tag does not match package.json.
+#
+# Prerelease versions publish under the dist-tag named by their prerelease
+# identifier (2.8.0-alpha.0 → `alpha`, 2.9.0-beta.1 → `beta`) so `latest` is
+# only ever moved by a stable release.
 name: publish-to-npm
 
 on:
@@ -94,11 +98,27 @@ jobs:
             echo "already=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Resolve npm dist-tag
+        id: disttag
+        run: |
+          version="${{ steps.version.outputs.version }}"
+          tag="latest"
+          if [[ "$version" == *-* ]]; then
+            tag="${version#*-}"
+            tag="${tag%%.*}"
+            if [[ ! "$tag" =~ ^[a-z][a-z0-9-]*$ ]]; then
+              echo "::error::cannot derive an npm dist-tag from prerelease version $version"
+              exit 1
+            fi
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "npm dist-tag: $tag (version $version)"
+
       - name: Publish to npm
         if: steps.published.outputs.already == 'false' && github.event_name != 'workflow_dispatch'
-        run: npm publish --registry=https://registry.npmjs.org
+        run: npm publish --registry=https://registry.npmjs.org --tag "${{ steps.disttag.outputs.tag }}"
 
       - name: Dry-run summary
         if: github.event_name == 'workflow_dispatch'
         run: |
-          echo "::notice::Dry run complete — verify and the npm view guard ran, publish was skipped."
+          echo "::notice::Dry run complete — verify, the npm view guard and dist-tag resolution ran; publish was skipped (dist-tag would be ${{ steps.disttag.outputs.tag }})."

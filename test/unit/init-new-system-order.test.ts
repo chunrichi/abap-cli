@@ -82,7 +82,7 @@ describe('abap init wizard — new-system prompt order', () => {
     const idxUsername = orderedMessages.indexOf('Username');
     const idxLanguage = orderedMessages.indexOf('Language');
     const idxInsecure = orderedMessages.indexOf('Skip SSL certificate verification? (development only)');
-    const idxPassword = orderedMessages.indexOf('Password (stored in OS keychain)');
+    const idxPassword = orderedMessages.indexOf('Password (stored in credential store)');
 
     expect(idxUrl).toBeGreaterThanOrEqual(0);
     expect(idxClient).toBeGreaterThan(idxUrl);

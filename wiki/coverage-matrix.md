@@ -11,7 +11,7 @@ changed at: 2026-11-04 02:42:00
 
 abap-cli 的终极目标：**用 CLI + agent 覆盖绝大部分 SAP 内支持的开发工作**。本页是一份**诚实快照**——按 SAP 开发任务分类，给出当前覆盖度与缺口。对象类型补充的排序与取舍见 [roadmap](roadmap.md)。
 
-> 当前规模：**33 个顶层命令**、**52 个对象类型**（50 类可 create、52 类可 pull、48 类有 push 入口）、**6 个 skill + 1 个 agent**。基线：`v2.7.0` + MCP stdio server（`abap mcp`，19 个精选工具：12 只读 + 7 写/执行）+ AFF 对象（ADT blueSource 读写 + ENHO/ENHS 只读 pull）/ 授权对象族（AUTH / SUSC / SUCU / SUSH / SUSO）/ 应用作业定义（JOBD）/ UCON RFC service（SRFC）/ UCON HTTP service（UCON_HTTP）/ OAuth 2.0 client profile（OA2P）/ SM59 HTTP 目标（RFCTYPE=G）/ 连接身份（whoami）/ SRVB 发布命令 / 本地 ATC / CDS 技术 / 类型池 / 应用作业扩展。
+> 当前规模：**33 个顶层命令**、**52 个对象类型**（50 类可 create、52 类可 pull、48 类有 push 入口）、**6 个 skill + 1 个 agent**。基线：`v2.8.0`（MCP stdio server：`abap mcp`，19 个精选工具：12 只读 + 7 写/执行；`SAP_*` 环境变量连接；Linux 加密凭据 vault）+ AFF 对象（ADT blueSource 读写 + ENHO/ENHS 只读 pull）/ 授权对象族（AUTH / SUSC / SUCU / SUSH / SUSO）/ 应用作业定义（JOBD）/ UCON RFC service（SRFC）/ UCON HTTP service（UCON_HTTP）/ OAuth 2.0 client profile（OA2P）/ SM59 HTTP 目标（RFCTYPE=G）/ 连接身份（whoami）/ SRVB 发布命令 / 本地 ATC / CDS 技术 / 类型池 / 应用作业扩展。
 
 ## 评分图例
 
@@ -174,7 +174,8 @@ abap-cli 的终极目标：**用 CLI + agent 覆盖绝大部分 SAP 内支持的
 | 添加 connection profile | `profile add` | ✅ | |
 | 删除 profile | `profile delete` | ✅ | 非 TTY 需 --yes |
 | 导入/导出 profile | `profile export/import` | ✅ | |
-| Basic auth（user/password） | `profile add --password` | ✅ | 唯一登录方式；密码在 OS keychain |
+| Basic auth（user/password） | `profile add --password` | ✅ | 唯一登录方式；密码在凭据存储（OS keychain 或 Linux 加密 vault） |
+| 环境变量连接（`SAP_*`） | 环境变量 + `whoami` / `profile test env` | ✅ | `SAP_URL`/`SAP_USER` 定义无文件 `env` 连接；`SAP_PASSWORD` 覆盖并跳过凭据存储；其余字段运行时覆盖 profile；不落盘 |
 | 历史 auth profile 迁移 | `profile show/set` | ✅ | 旧 cert/SSO/OAuth profile → basic |
 | 路径解析 | — | ✅ | BTP trial 包路径校验 |
 | 会话 cookie 查看 | `session info` | ✅ | 只读 |
@@ -218,7 +219,7 @@ abap-cli 的终极目标：**用 CLI + agent 覆盖绝大部分 SAP 内支持的
 | --json / --pretty-json | `--json / --pretty-json` | ✅ | 全部命令 |
 | MCP stdio server | `abap mcp` | 🟡 | JSON-RPC 2.0 stdio 协议适配 CLI；19 个精选工具（12 只读 + 7 写/执行需 `--allow-write`）；mock ADT 集成闭环通过，真实 MCP 宿主与真机写路径未验证 |
 | Skill bundle | `init --agent` | ✅ | agents/copilot/claude/cursor/generic |
-| Wiki | `wiki/` | ✅ | 119 篇（命令页 33 个） |
+| Wiki | `wiki/` | ✅ | 121 篇（命令页 33 个） |
 | 命令文档生成 | `scripts/gen-docs.mjs`（docs:check 入 verify） | ✅ | 单一事实源 |
 | 错误码自描述 | `CliError.references` | ✅ | 指向 skills/.../references/errors.md |
 | Release notes | `CHANGELOG.md` | ✅ | Keep a Changelog |

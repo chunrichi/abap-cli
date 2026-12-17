@@ -29,7 +29,7 @@ abap mcp --schema --json
 
 ## 前置条件
 
-- 工作区已用 `abap init` 绑定 profile（`.abap.json`），profile 凭证在 OS keychain 中。服务器本身不要求 `.abap.json` 存在才能启动，但工具调用会在子进程里报 `CONFIG_ERROR`。
+- 工作区已用 `abap init` 绑定 profile（`.abap.json`），profile 凭证在凭据存储中（OS keychain 或 `~/.abap-cli/vault/` 加密 vault）；或在宿主配置里给 MCP 服务器进程设置 `SAP_URL` / `SAP_USER` / `SAP_PASSWORD`（可选 `SAP_CLIENT` / `SAP_LANGUAGE` / `SAP_INSECURE` / `SAP_CA`），子进程继承环境即可在无 `.abap.json` / `systems.json` / 凭据存储的情况下连接（profile 报 `env`）。服务器本身不要求 `.abap.json` 存在才能启动，但工具调用会在既无配置也无环境连接时于子进程里报 `CONFIG_ERROR`。
 - 依赖内置 ICF 服务的工具（`abap_whoami`、`abap_select`、`abap_fields`、`abap_create` 的 DDIC 类型、`abap_run` 的 `--method` 等）要求目标系统执行过 `abap deploy --yes`。
 - 宿主需要能启动 `abap`（`npm install -g abap-cli` 后）或使用 `node /path/to/abap-cli/dist/index.js` 等价命令。
 
@@ -124,7 +124,7 @@ printf '%s\n' \
 `initialize` 的响应（单行 JSON-RPC）：
 
 ```json
-{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{"listChanged":false}},"serverInfo":{"name":"abap-cli","version":"2.7.0"},"instructions":"ABAP development tools backed by the abap-cli CLI, running in the workspace directory. ..."}}
+{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{"listChanged":false}},"serverInfo":{"name":"abap-cli","version":"2.8.0"},"instructions":"ABAP development tools backed by the abap-cli CLI, running in the workspace directory. ..."}}
 ```
 
 `tools/call` 的成功与失败结果：
@@ -147,15 +147,17 @@ Error [INVALID_ARGUMENT]: Workspace directory not found: /path/missing
 |---|---|---|---|
 | `INVALID_ARGUMENT` | USAGE / 2 | `--workspace` 不是已存在目录 | 传入含 `.abap.json` 的目录 |
 | `CONFIG_ERROR` | CONFIG / 3 | 工具调用时子进程找不到 `.abap.json` / profile | 在 workspace 先 `abap init` / `profile add` |
-| `AUTH_ERROR` | AUTH / 5 | 工具调用时 SAP 认证失败 | `abap profile test <name>` / 更新 keychain 密码 |
+| `AUTH_ERROR` | AUTH / 5 | 工具调用时 SAP 认证失败 | `abap profile test <name>` / 更新凭据存储中的密码 |
 | MCP `-32602` | 协议错误 | 未知工具、只读模式调用写工具、参数缺失/类型错误/语义冲突 | 按 `tools/list` schema 修正；写工具需以 `--allow-write` 重启服务器 |
 
 工具子进程的其余错误码（`SYNTAX_ERROR`、`NO_TRANSPORT`、`LOCK_FAILED` 等）原样出现在 `isError` 文本的 `Error [<CODE>]:` 行里，与 CLI 一致。
 
 ## 真机证据
 
-- 本地验证：`test/integration/mcp-stdio.test.ts` 以真实 `dist/index.js mcp` 进程 + mock ADT 验证了握手、`tools/list` 只读过滤、`tools/call abap_select` 返回人类表格输出、CLI 失败透传为 `isError`、非法 JSON 的 `-32700`、`--allow-write` 暴露写工具；`--allow-write` 的真实写路径尚未连真机执行（默认系统 profile `test` 当时返回 401）。
+- 本地验证：`test/integration/mcp-stdio.test.ts` 以真实 `dist/index.js mcp` 进程 + mock ADT 验证了握手、`tools/list` 只读过滤、`tools/call abap_select` 返回人类表格输出、CLI 失败透传为 `isError`、非法 JSON 的 `-32700`、`--allow-write` 暴露写工具。
+- 真机验证（S/4HANA ABAP 757，profile `test`）：stdio 下只读工具 `abap_whoami` / `abap_search` / `abap_fields` / `abap_select` 返回真实系统结果；`--allow-write` 下 `abap_push`（textpool 文件 → activated）与 `abap_run_report` 成功执行。真机证据在 `tests/261217001-realsap-pending/`（本地，不入库）。
 - 尚未在 Claude Desktop / Claude Code / Cursor 实机宿主中做端到端连接验证。
+- 已知噪声：子进程 stderr 有告警时（如本机 Node 22 针对 IP 地址的 TLS `DEP0123` DeprecationWarning）会附加在 tool result 文本末尾。
 
 # More
 

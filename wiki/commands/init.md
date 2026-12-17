@@ -58,6 +58,7 @@ abap init --agent agents|copilot|claude|cursor|generic [--force]
 - **非 TTY 裸 `abap init`**（无任何 flag）→ `USAGE`（exit 2）——Agent-First：不挂起等输入
 - **非交互字段更新**：只给 `--tr` / `--package` / `--source-dir` 时更新最近的 `.abap.json`，**不需要 `--profile`**；未传的键保留（merge）。无 `.abap.json` 或其中无 `system` → `CONFIG_ERROR`（exit 4）
 - **非交互 + 直连参数** → `VALIDATION_ERROR`（exit 7）：init 不创建 profile，提示 `abap profile add`
+- **`--profile <name>` 的密码来源**：凭据存储 > `--password` > 运行时 `SAP_PASSWORD` > TTY 提示；环境密码只用于检查/连接，不会被 `init` 写入凭据存储
 - **profile 不存在** → `NOT_FOUND`（exit 8）+ 提示 `abap profile add`
 - **`--agent` 独立运行**：不碰 `.abap.json`，可对已初始化目录补装；非法值 → `USAGE`
 - **`--show-config` 无 `.abap.json`** → `CONFIG_ERROR`（exit 4）+ 提示 `abap init --profile <name> --yes`

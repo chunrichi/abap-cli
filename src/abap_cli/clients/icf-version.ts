@@ -38,8 +38,10 @@ export const ICF_BASE_PATH = '/sap/abap_cli';
  *  2.6.1: TABL/STRU create honors the DDL enhancement category and maps
  *         abap.string / abap.rawstring to the DDIC codes STRG / RSTR.
  *  2.7.0: GET/POST/DELETE /ucon_http manage UCON HTTP services
- *         (UCONHTTPSERVHEAD handlers / description / ICF node link). */
-export const ICF_SERVICE_VERSION = '2.7.0';
+ *         (UCONHTTPSERVHEAD handlers / description / ICF node link).
+ *  2.8.0: ICF handler fixes so the merged class activates on S/4HANA
+ *         (UCON HTTP API/SQL types, JOBD dynamic SQL escaping). */
+export const ICF_SERVICE_VERSION = '2.8.0';
 
 export type IcfDeploymentStatus = 'not_deployed' | 'current' | 'outdated' | 'unreachable';
 

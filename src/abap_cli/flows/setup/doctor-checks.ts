@@ -3,6 +3,13 @@ import * as path from 'path';
 import * as os from 'os';
 import { createRequire } from 'module';
 import { assertValidProfile } from '../../config/validation.js';
+import {
+  ENV_SYSTEM_NAME,
+  isEnvConnectionComplete,
+  readEnvConnection,
+  resolveEffectiveProfile,
+  type EnvConnection,
+} from '../../config/env-config.js';
 import { findWorkspaceConfig } from '../../config/project-config.js';
 import { toOutputPath } from '../../core/path-output.js';
 import { nodeSatisfies } from './node-runtime.js';
@@ -260,6 +267,30 @@ export async function runDoctorChecks(opts: DoctorOptions = {}): Promise<DoctorR
           'Install Node.js 24.22.1+ (Node 24 LTS).',
         ),
   );
+
+  // Connection-related SAP_* environment variables, if any. Values are never
+  // echoed (SAP_PASSWORD is a secret); only the variable names are listed.
+  let envConnection: EnvConnection | null = null;
+  let envConnectionIssue: string | undefined;
+  try {
+    envConnection = readEnvConnection();
+    if (isEnvConnectionComplete(envConnection)) {
+      // Validates URL/client/language/insecure values the same way loadConfig does.
+      resolveEffectiveProfile(null, process.env);
+    }
+  } catch (error: unknown) {
+    envConnectionIssue = error instanceof Error ? error.message : String(error);
+  }
+  const envUsable = envConnection !== null && isEnvConnectionComplete(envConnection) && !envConnectionIssue;
+  if (envConnectionIssue) {
+    push(
+      environment,
+      errItem('env.connection', envConnectionIssue, 'Fix or unset the offending SAP_* environment variable.'),
+    );
+  } else if (envConnection && envConnection.present.length > 0) {
+    const names = envConnection.present.join(', ');
+    push(environment, okInfo('env.connection', `Connection environment: ${names}`, names));
+  }
   push(
     environment,
     process.versions.openssl
@@ -295,9 +326,11 @@ export async function runDoctorChecks(opts: DoctorOptions = {}): Promise<DoctorR
   push(
     environment,
     sys.error
-      ? errItem('env.config', sys.error.message, sys.error.suggestion)
+      ? sys.error.missing && envUsable
+        ? okInfo('env.config', 'not required when the connection comes from the environment', verbose ? configPath : undefined)
+        : errItem('env.config', sys.error.message, sys.error.suggestion)
       : okItem('env.config', verbose ? configPath : undefined),
-    sys.error?.missing ? INIT_SUGGESTION_KEY : undefined,
+    sys.error?.missing && !envUsable ? INIT_SUGGESTION_KEY : undefined,
   );
 
   // Dependency sanity, part 1: packages that the shipped `dist` imports
@@ -320,12 +353,11 @@ export async function runDoctorChecks(opts: DoctorOptions = {}): Promise<DoctorR
     }
   }
 
-  // Dependency sanity, part 2: a working OS keychain backend should be
-  // available. Native backend (cmdkey / security / secret-tool) is preferred;
-  // keytar is an optional fallback. The dispatcher resolves the active backend
-  // and we surface its `isAvailable()` probe result so users see a clear hint
-  // when their environment lacks the necessary tools (e.g. Linux without
-  // libsecret-tools AND without the optional keytar dependency).
+  // Dependency sanity, part 2: a working credential store should be
+  // available. Native OS keychain (cmdkey / security / secret-tool) is preferred
+  // when usable; the encrypted file vault under ~/.abap-cli/vault is the
+  // portable fallback (headless Linux servers, containers). The dispatcher
+  // resolves the active backend and we surface its isAvailable() probe result.
   let keychainOk = false;
   let keychainDetail = '';
   try {
@@ -333,12 +365,12 @@ export async function runDoctorChecks(opts: DoctorOptions = {}): Promise<DoctorR
     const backend = await resolveBackend();
     if (await backend.isAvailable()) {
       keychainOk = true;
-      keychainDetail = `keychain backend '${backend.name}' available`;
+      keychainDetail = `credential store '${backend.name}' available`;
     } else {
-      keychainDetail = `keychain backend '${backend.name}' reported unavailable`;
+      keychainDetail = `credential store '${backend.name}' reported unavailable`;
     }
   } catch (error: unknown) {
-    keychainDetail = `no keychain backend available: ${error instanceof Error ? error.message : String(error)}`;
+    keychainDetail = `no credential store available: ${error instanceof Error ? error.message : String(error)}`;
   }
 
   const depsOk = depProblems.length === 0 && keychainOk;
@@ -352,7 +384,7 @@ export async function runDoctorChecks(opts: DoctorOptions = {}): Promise<DoctorR
           [...depProblems, keychainOk ? '' : keychainDetail].filter(Boolean).join('; '),
           depProblems.length > 0
             ? 'Reinstall the CLI so its runtime dependencies are present: `npm i -g abap-cli` (or `npm install` in a checkout).'
-            : 'Install libsecret-tools (Linux) or set ABAP_CLI_KEYCHAIN_BACKEND=keytar with the keytar dependency installed.',
+            : 'Ensure your home directory is writable: the encrypted file vault lives under ~/.abap-cli/vault. No Secret Service (D-Bus keyring) is required on Linux. For a specific backend set ABAP_CLI_KEYCHAIN_BACKEND=file / native.',
           verbose ? depsDetail : undefined,
         ),
   );
@@ -385,13 +417,21 @@ export async function runDoctorChecks(opts: DoctorOptions = {}): Promise<DoctorR
     try {
       const ws = JSON.parse(fs.readFileSync(workspacePath, 'utf-8')) as { system?: string };
       activeSystem = ws.system;
-      if (activeSystem && !(activeSystem in sys.systems)) {
+      const workspaceLabel = toOutputPath(path.relative(cwd, workspacePath)) || '.abap.json';
+      if (activeSystem === ENV_SYSTEM_NAME && envUsable && !(activeSystem in sys.systems)) {
+        push(
+          config,
+          okItem('config.active', verbose ? `active system: env (environment connection, ${workspaceLabel})` : undefined),
+        );
+      } else if (activeSystem && !(activeSystem in sys.systems)) {
         push(
           config,
           errItem(
             'config.active',
             `Workspace references unknown system '${activeSystem}'.`,
-            `Create the profile: abap profile add ${activeSystem} --url <url> --username <user>`,
+            envUsable
+              ? `Use the environment connection (set "system": "${ENV_SYSTEM_NAME}" in ${workspaceLabel}) or create the profile: abap profile add ${activeSystem} --url <url> --username <user>`
+              : `Create the profile: abap profile add ${activeSystem} --url <url> --username <user>`,
           ),
         );
       } else if (activeSystem) {
@@ -399,8 +439,13 @@ export async function runDoctorChecks(opts: DoctorOptions = {}): Promise<DoctorR
           config,
           okItem(
             'config.active',
-            verbose ? `active system: ${activeSystem} (${toOutputPath(path.relative(cwd, workspacePath)) || '.abap.json'})` : undefined,
+            verbose ? `active system: ${activeSystem} (${workspaceLabel})` : undefined,
           ),
+        );
+      } else if (envUsable) {
+        push(
+          config,
+          okInfo('config.active', 'Connection from environment (no system binding).'),
         );
       }
     } catch (error: unknown) {
@@ -410,6 +455,11 @@ export async function runDoctorChecks(opts: DoctorOptions = {}): Promise<DoctorR
         errItem('config.active', `Cannot parse workspace config: ${message}`, 'Fix or delete .abap.json, then re-run abap doctor.'),
       );
     }
+  } else if (envUsable) {
+    push(
+      config,
+      okInfo('config.workspace', 'Connection from environment (SAP_URL/SAP_USER); no .abap.json required.'),
+    );
   } else {
     push(
       config,
@@ -486,7 +536,15 @@ async function addSessionItems(
       ),
     );
   } else {
-    push(environment, okInfo('session.key', 'Session key: OS keychain.'));
+    let label = 'credential store';
+    try {
+      const { resolveBackend } = await import('../../config/secrets.js');
+      const backend = await resolveBackend();
+      label = backend.name === 'file' ? 'encrypted file vault' : `OS keychain (${backend.name})`;
+    } catch {
+      // Fall back to the generic label when the backend probe is inconclusive.
+    }
+    push(environment, okInfo('session.key', `Session key: ${label}.`));
   }
 }
 

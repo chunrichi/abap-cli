@@ -8,32 +8,16 @@ CLASS zcl_abap_vibe_icf_ucon_http DEFINITION PUBLIC FINAL CREATE PUBLIC.
   PRIVATE SECTION.
     " ----- /ucon_http wire document (camelCase names through /ui2/cl_json) -----
     TYPES:
-      BEGIN OF ty_handler_api,
-        id             TYPE c LENGTH 30,
-        version        TYPE c LENGTH 1,
-        serviceorder   TYPE n LENGTH 2,
-        servicehandler TYPE c LENGTH 30,
-      END OF ty_handler_api,
-      tt_handler_api TYPE STANDARD TABLE OF ty_handler_api,
+      ty_char1 TYPE c LENGTH 1,
       BEGIN OF ty_handler_wire,
         order         TYPE string,
         handler_class TYPE string,
       END OF ty_handler_wire,
       tt_handler_wire TYPE STANDARD TABLE OF ty_handler_wire WITH EMPTY KEY,
-      BEGIN OF ty_icf_api,
-        icfname    TYPE c LENGTH 15,
-        icfparguid TYPE c LENGTH 25,
-      END OF ty_icf_api,
       BEGIN OF ty_icf_wire,
         icf_name     TYPE string,
         icf_par_guid TYPE string,
       END OF ty_icf_wire,
-      BEGIN OF ty_description_api,
-        id        TYPE c LENGTH 30,
-        version   TYPE c LENGTH 1,
-        lang      TYPE c LENGTH 1,
-        shorttext TYPE c LENGTH 255,
-      END OF ty_description_api,
       BEGIN OF ty_ucon_http,
         format_version TYPE string,
         name           TYPE string,
@@ -99,12 +83,12 @@ CLASS zcl_abap_vibe_icf_ucon_http DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING is_input   TYPE ty_ucon_http_write
                 iv_name    TYPE string
       EXPORTING es_wire    TYPE ty_ucon_http_write
-                et_handler TYPE tt_handler_api
+                et_handler TYPE uconservhttphandler_ttyp
                 ev_error   TYPE string
                 ev_message TYPE string.
     CLASS-METHODS language_version_of
-      IMPORTING it_handler  TYPE tt_handler_api
-      EXPORTING ev_version  TYPE c LENGTH 1
+      IMPORTING it_handler  TYPE uconservhttphandler_ttyp
+      EXPORTING ev_version  TYPE ty_char1
                 ev_known    TYPE abap_bool.
     CLASS-METHODS api_available
       RETURNING VALUE(rv_available) TYPE abap_bool.
@@ -224,13 +208,15 @@ CLASS zcl_abap_vibe_icf_ucon_http IMPLEMENTATION.
     " UCONCOCKPIT use. The API records TADIR / the transport request on SAVE.
     DATA ls_input   TYPE ty_ucon_http_write.
     DATA ls_wire    TYPE ty_ucon_http_write.
-    DATA lt_handler TYPE tt_handler_api.
+    DATA lt_handler TYPE uconservhttphandler_ttyp.
     DATA lv_error   TYPE string.
     DATA lv_message TYPE string.
     DATA lv_exists  TYPE abap_bool.
     DATA lv_package TYPE devclass.
     DATA lv_action  TYPE string.
     DATA lo_api     TYPE REF TO object.
+    DATA lv_name_key TYPE uconhttpservid.
+    lv_name_key = iv_name.
 
     IF iv_body IS INITIAL.
       zcl_abap_vibe_icf_response=>respond_error( io_server = io_server
@@ -296,7 +282,7 @@ CLASS zcl_abap_vibe_icf_ucon_http IMPLEMENTATION.
         ELSE.
           CALL METHOD ('CL_UCON_API_FACTORY')=>('NEW_HTTP_SERVICE')
             EXPORTING
-              name         = iv_name
+              name         = lv_name_key
             RECEIVING
               http_service = lo_api.
         ENDIF.
@@ -318,8 +304,8 @@ CLASS zcl_abap_vibe_icf_ucon_http IMPLEMENTATION.
           ENDTRY.
         ENDIF.
 
-        DATA ls_text TYPE ty_description_api.
-        ls_text-id        = CONV uconhttpservid( iv_name ).
+        DATA ls_text TYPE uconhttpservtext.
+        ls_text-id        = lv_name_key.
         ls_text-version   = 'A'.
         ls_text-lang      = sy-langu.
         ls_text-shorttext = ls_wire-description.
@@ -327,7 +313,7 @@ CLASS zcl_abap_vibe_icf_ucon_http IMPLEMENTATION.
           EXPORTING
             texts = ls_text.
 
-        DATA ls_icf TYPE ty_icf_api.
+        DATA ls_icf TYPE ucon_icf_srv_simple.
         ls_icf-icfname    = ls_wire-icf_service-icf_name.
         ls_icf-icfparguid = ls_wire-icf_service-icf_par_guid.
         CALL METHOD lo_api->('IF_UCON_API_HTTP_SERVICE~SET_ICF_SERVICE')
@@ -335,11 +321,15 @@ CLASS zcl_abap_vibe_icf_ucon_http IMPLEMENTATION.
             iv_icfservice = ls_icf.
 
         CALL METHOD lo_api->('IF_UCON_API_HTTP_SERVICE~ACTIVATE').
+        DATA lv_korrnum TYPE trkorr.
+        lv_korrnum = ls_wire-transport_request.
+        DATA lv_devclass TYPE tadir-devclass.
+        lv_devclass = lv_package.
         CALL METHOD lo_api->('IF_UCON_API_HTTP_SERVICE~SAVE')
           EXPORTING
             run_dark  = abap_true
-            dev_class = lv_package
-            korrnum   = CONV trkorr( ls_wire-transport_request ).
+            dev_class = lv_devclass
+            korrnum   = lv_korrnum.
         TRY.
             CALL METHOD lo_api->('IF_UCON_API_HTTP_SERVICE~FREE').
           CATCH cx_root.
@@ -399,9 +389,11 @@ CLASS zcl_abap_vibe_icf_ucon_http IMPLEMENTATION.
     ENDIF.
 
     TRY.
+        DATA lv_name_key TYPE uconhttpservid.
+        lv_name_key = iv_name.
         CALL METHOD ('CL_UCON_API_FACTORY')=>('DELETE_HTTP_SERVICE')
           EXPORTING
-            name     = iv_name
+            name     = lv_name_key
             devclass = lv_package
             korrnum  = lv_transport
             run_dark = abap_true.
@@ -473,6 +465,7 @@ CLASS zcl_abap_vibe_icf_ucon_http IMPLEMENTATION.
     es_wire-description = lv_description.
 
     DATA lv_index TYPE i.
+    DATA ls_handler TYPE uconservhandler.
     LOOP AT is_input-handlers INTO DATA(ls_wire_handler).
       lv_index = lv_index + 1.
       DATA(lv_class) = to_upper( condense( val = ls_wire_handler-handler_class del = ` ` ) ).
@@ -503,7 +496,7 @@ CLASS zcl_abap_vibe_icf_ucon_http IMPLEMENTATION.
         lv_order_text = |{ lv_index }|.
       ENDIF.
 
-      DATA ls_handler TYPE ty_handler_api.
+      CLEAR ls_handler.
       ls_handler-id             = iv_name.
       ls_handler-version        = 'A'.
       ls_handler-serviceorder   = lv_order_text.
@@ -528,8 +521,8 @@ CLASS zcl_abap_vibe_icf_ucon_http IMPLEMENTATION.
       lv_previous_order = ls_handler_check-serviceorder.
 
       SELECT SINGLE clsname FROM seoclass
-        WHERE clsname = @ls_handler_check-servicehandler
-        INTO @DATA(lv_class_name).
+        INTO @DATA(lv_class_name)
+        WHERE clsname = @ls_handler_check-servicehandler.
       IF sy-subrc <> 0.
         ev_error = 'UCON_HTTP_HANDLER_NOT_FOUND'.
         ev_message = |handler class { ls_handler_check-servicehandler } does not exist|.
@@ -588,8 +581,9 @@ CLASS zcl_abap_vibe_icf_ucon_http IMPLEMENTATION.
     " compiles on; a dynamic probe keeps the class deployable and lets the
     " route answer 501 instead of dumping.
     DATA lv_probe TYPE uconhttpservid.
+    DATA lv_id TYPE uconhttpservid.
     TRY.
-        SELECT SINGLE id FROM ('UCONHTTPSERVHEAD') WHERE id = @lv_probe INTO @DATA(lv_id).
+        SELECT SINGLE id FROM ('UCONHTTPSERVHEAD') INTO @lv_id WHERE id = @lv_probe.
         rv_available = abap_true.
       CATCH cx_root.
         rv_available = abap_false.
@@ -600,9 +594,10 @@ CLASS zcl_abap_vibe_icf_ucon_http IMPLEMENTATION.
     " UCONHTTPSERVHEAD is the persisted authority: a TADIR-only leftover does
     " not make the object readable.
     DATA lv_key TYPE uconhttpservid.
+    DATA lv_id TYPE uconhttpservid.
     lv_key = iv_name.
     TRY.
-        SELECT SINGLE id FROM ('UCONHTTPSERVHEAD') WHERE id = @lv_key INTO @DATA(lv_id).
+        SELECT SINGLE id FROM ('UCONHTTPSERVHEAD') INTO @lv_id WHERE id = @lv_key.
         rv_exists = boolc( sy-subrc = 0 ).
       CATCH cx_root.
         rv_exists = abap_false.
@@ -616,17 +611,19 @@ CLASS zcl_abap_vibe_icf_ucon_http IMPLEMENTATION.
     lv_key = iv_name.
     CLEAR rv_package.
     SELECT SINGLE devclass FROM tadir
-      WHERE pgmid = 'R3TR' AND object = 'HTTP' AND obj_name = @lv_key
-      INTO @rv_package.
+      INTO @rv_package
+      WHERE pgmid = 'R3TR' AND object = 'HTTP' AND obj_name = @lv_key.
     rv_package = to_upper( condense( val = rv_package del = ` ` ) ).
   ENDMETHOD.
 
   METHOD read_api.
     " CL_UCON_API_FACTORY is called dynamically (like abapGit) so the handler
     " still compiles on releases that do not ship the UCON HTTP API.
+    DATA lv_name_key TYPE uconhttpservid.
+    lv_name_key = iv_name.
     CALL METHOD ('CL_UCON_API_FACTORY')=>('GET_HTTP_SERVICE')
       EXPORTING
-        name          = iv_name
+        name          = lv_name_key
         no_auth_check = abap_true
       RECEIVING
         http_service  = ro_api.
@@ -639,7 +636,7 @@ CLASS zcl_abap_vibe_icf_ucon_http IMPLEMENTATION.
     CLEAR rs_wire.
     rs_wire-format_version = gc_format_version.
 
-    DATA lv_name TYPE string.
+    DATA lv_name TYPE uconhttpservid.
     CALL METHOD io_api->('IF_UCON_API_HTTP_SERVICE~GET_NAME')
       RECEIVING
         name = lv_name.
@@ -648,9 +645,9 @@ CLASS zcl_abap_vibe_icf_ucon_http IMPLEMENTATION.
       lv_name = iv_name.
     ENDIF.
     rs_wire-name    = lv_name.
-    rs_wire-package = CONV string( package_of( lv_name ) ).
+    rs_wire-package = CONV string( package_of( CONV string( lv_name ) ) ).
 
-    DATA lt_handler TYPE STANDARD TABLE OF ty_handler_api.
+    DATA lt_handler TYPE uconservhttphandler_ttyp.
     CALL METHOD io_api->('IF_UCON_API_HTTP_SERVICE~GET_HANDLER')
       RECEIVING
         handler = lt_handler.
@@ -662,7 +659,7 @@ CLASS zcl_abap_vibe_icf_ucon_http IMPLEMENTATION.
         TO rs_wire-handlers.
     ENDLOOP.
 
-    DATA ls_text TYPE ty_description_api.
+    DATA ls_text TYPE uconhttpservtext.
     TRY.
         CALL METHOD io_api->('IF_UCON_API_HTTP_SERVICE~GET_DESCRIPTION')
           EXPORTING
@@ -674,10 +671,10 @@ CLASS zcl_abap_vibe_icf_ucon_http IMPLEMENTATION.
     ENDTRY.
     rs_wire-description = condense( val = ls_text-shorttext ).
     IF rs_wire-description IS INITIAL.
-      rs_wire-description = description_of( iv_name = lv_name ).
+      rs_wire-description = description_of( iv_name = CONV string( lv_name ) ).
     ENDIF.
 
-    DATA ls_icf TYPE ty_icf_api.
+    DATA ls_icf TYPE ucon_icf_srv_simple.
     TRY.
         CALL METHOD io_api->('IF_UCON_API_HTTP_SERVICE~GET_ICF_SERVICE')
           IMPORTING
@@ -697,12 +694,12 @@ CLASS zcl_abap_vibe_icf_ucon_http IMPLEMENTATION.
     CLEAR rv_description.
     TRY.
         SELECT SINGLE shorttext FROM ('UCONHTTPSERVTEXT')
-          WHERE id = @lv_key AND version = 'A' AND lang = @sy-langu
-          INTO @rv_description.
+          INTO @rv_description
+          WHERE id = @lv_key AND version = 'A' AND lang = @sy-langu.
         IF rv_description IS INITIAL.
           SELECT SINGLE shorttext FROM ('UCONHTTPSERVTEXT')
-            WHERE id = @lv_key AND version = 'A'
-            INTO @rv_description.
+            INTO @rv_description
+            WHERE id = @lv_key AND version = 'A'.
         ENDIF.
       CATCH cx_root.
         CLEAR rv_description.
@@ -720,7 +717,7 @@ CLASS zcl_abap_vibe_icf_ucon_http IMPLEMENTATION.
       ev_message = 'a target package is required for UCON_HTTP'.
       RETURN.
     ENDIF.
-    SELECT SINGLE korrflag FROM tdevc WHERE devclass = @iv_package INTO @DATA(lv_korrflag).
+    SELECT SINGLE korrflag FROM tdevc INTO @DATA(lv_korrflag) WHERE devclass = @iv_package.
     IF sy-subrc <> 0.
       ev_error = 'UCON_HTTP_PACKAGE_INVALID'.
       ev_message = |package { iv_package } does not exist|.

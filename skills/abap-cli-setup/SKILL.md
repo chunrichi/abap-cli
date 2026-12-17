@@ -1,8 +1,8 @@
 ---
 name: abap-cli-setup
-description: abap-cli 接入、诊断与基础设施就绪 — 配置工作区（`abap init` / `profile`）、诊断环境（`abap doctor`）、由 SAP 系统返回实际连接身份（`abap whoami`，需已部署新版 ICF 服务）、管理传输请求（`abap transport`）、部署/探测自带 ICF 服务（`abap deploy` / `abap deploy status`）、查看 / 重置 SAP 会话存储（`abap session info` / `abap session reset`）、查阅 CLI ↔ TADIR 类型映射（`abap types`）、运行 MCP stdio 服务器让 Claude Desktop / Claude Code / Cursor 等宿主调用 abap-cli 工具（`abap mcp`，默认只读）。use when asking how to connect to SAP / configure a workspace / add a system profile / diagnose the CLI environment / check which system, client and user the workspace is actually logged on as — reported by the SAP system itself, so it keeps working when SSO or other auth methods are added — / list / create / show / resolve / assign a transport request / install or upgrade the bundled ICF service / check whether the bundled ICF service is current / inspect or reset the SAP session store / debug a 400 "session timed out" auth error / what TADIR OBJECT a CLI type code maps to / connect an MCP client (Claude Desktop / Claude Code / Cursor) to abap-cli.
+description: abap-cli 接入、诊断与基础设施就绪 — 配置工作区（`abap init` / `profile`）、诊断环境（`abap doctor`）、由 SAP 系统返回实际连接身份（`abap whoami`，需已部署新版 ICF 服务）、管理传输请求（`abap transport`）、部署/探测自带 ICF 服务（`abap deploy` / `abap deploy status`）、查看 / 重置 SAP 会话存储（`abap session info` / `abap session reset`）、查阅 CLI ↔ TADIR 类型映射（`abap types`）、运行 MCP stdio 服务器让 Claude Desktop / Claude Code / Cursor 等宿主调用 abap-cli 工具（`abap mcp`，默认只读）。use when asking how to connect to SAP / configure a workspace / add a system profile / diagnose the CLI environment / check which system, client and user the workspace is actually logged on as — reported by the SAP system itself, so it keeps working when SSO or other auth methods are added — / list / create / show / resolve / assign a transport request / install or upgrade the bundled ICF service / check whether the bundled ICF service is current / inspect or reset the SAP session store / debug a 400 "session timed out" auth error / what TADIR OBJECT a CLI type code maps to / connect an MCP client (Claude Desktop / Claude Code / Cursor) to abap-cli / pass SAP connection info or the password through environment variables (SAP_URL / SAP_USER / SAP_PASSWORD) instead of profile files.
 metadata:
-  version: "2.7.0"
+  version: "2.8.0"
   scope: workspace-and-sap
   commands: [init, profile, doctor, whoami, transport, deploy, session, types, mcp]
 ---
@@ -14,7 +14,8 @@ metadata:
 ## 接入前提
 
 - agent skills 由 `abap init --agent <agents|copilot|claude|cursor|generic>` 安装（随 npm 包分发），无需手工拷贝。
-- 1.0.0 只支持 basic auth（SAP 用户名 + OS keychain 密码）：依赖 OAuth（BTP ABAP Environment / trial）、SAML SSO 或 X.509 证书认证的系统无法连接。
+- 1.0.0 只支持 basic auth（SAP 用户名 + 凭据存储中的密码：OS keychain，或无 keychain 的 Linux 自动用 `~/.abap-cli/vault/` 加密 vault；或运行时环境变量 `SAP_PASSWORD`）：依赖 OAuth（BTP ABAP Environment / trial）、SAML SSO 或 X.509 证书认证的系统无法连接。
+- 无桌面 / 容器 / CI / 沙箱可用 `SAP_URL` + `SAP_USER` (+ `SAP_PASSWORD`，可选 `SAP_CLIENT` / `SAP_LANGUAGE` / `SAP_INSECURE` / `SAP_CA`) 直接从环境变量取连接信息——不写 `systems.json` / `.abap.json` / 凭据存储；环境变量覆盖已绑定 profile 的同名字段，`SAP_PASSWORD` 优先于凭据存储并跳过它。
 
 ## 何时用
 
@@ -27,7 +28,8 @@ metadata:
 - 第一次跑 `abap-cli-data` 的 `run` / `select` 之前，要部署 bundled ICF 服务
 - 升级 CLI 后 ICF 服务版本过期（`deploy status` 报 `outdated`）
 - 看到 `400 Session Timed Out` 想确认本地 cookie jar 是否有效 → `session info`
-- 让 Claude Desktop / Claude Code / Cursor 等 MCP 宿主直接调用 abap-cli 工具 → `abap mcp --workspace <dir>`（默认只读；写 / 执行加 `--allow-write`）
+- 让 Claude Desktop / Claude Code / Cursor 等 MCP 宿主直接调用 abap-cli 工具 → `abap mcp --workspace <dir>`（默认只读；写 / 执行加 `--allow-write`；子进程继承 `SAP_*`，可在无 `.abap.json` 时用环境变量连接）
+- 容器 / CI / 无 profile 环境想直接连接 → `SAP_URL=... SAP_USER=... SAP_PASSWORD=... abap whoami`（profile 显示 `env`；`profile show` 看 `envOverrides`；`abap profile test env` 分层探测；`doctor` 的 `env.connection` 只列变量名）
 - debug `AUTH_ERROR` 报"400 而非 401"（其实是 SAP 端 cookie 过期被踢，已修复自动分类）
 
 ## 决策树
@@ -35,6 +37,7 @@ metadata:
 ```
 接入 / 基础设施就绪？
 ├── 首次接入？
+│   ├── 容器 / CI / 无 profile 文件？→ 设 SAP_URL + SAP_USER + SAP_PASSWORD（不落盘）→ 直接进领域 skill；需要分层探测用 `abap profile test env`
 │   ├── 是 → [scripts/diagnose.mjs](./scripts/diagnose.mjs) 一次性诊断
 │   │         ├── doctor 报告 OK → 已配置？看连接
 │   │         ├── doctor 报告 config 缺失 → abap init --url ... --username ...
@@ -58,16 +61,16 @@ metadata:
 └── 要接入 MCP 宿主（Claude Desktop / Claude Code / Cursor）？
 │   └── → abap mcp --workspace <dir> [--allow-write]    # stdio JSON-RPC；默认 12 个只读工具，19 个含 7 个写/执行
 └── debug 400 "Session Timed Out" auth 错误？
-    └── → abap session info [--profile <name>]    # 确认 cookie jar 状态；session jar 内容用 AES-256-GCM 加密（keychain）
+    └── → abap session info [--profile <name>]    # 确认 cookie jar 状态；session jar 内容用 AES-256-GCM 加密（密钥在凭据存储）
 ```
 
 ## 错误恢复（本 skill 专属错误码）
 
 | 错误 | 动作 |
 |---|---|
-| `CONFIG_ERROR` (exit 3) | 检查 `.abap.json` / `~/.abap-cli/systems.json` JSON 语法；重新 `abap init` |
+| `CONFIG_ERROR` (exit 3) | 检查 `.abap.json` / `~/.abap-cli/systems.json` JSON 语法；重新 `abap init`；`error.details.env` 存在时按变量名修正或取消对应 `SAP_*`（`Invalid SAP_*` / `Incomplete environment connection`） |
 | `TLS_ERROR` (exit 4) | `profile add <name> --insecure`（自签证书）或 `--ca <pem>` |
-| `AUTH_ERROR` (exit 5) | `profile test <name>` 诊断；重写 keychain 密码（`profile set <name> --password '***'`） |
+| `AUTH_ERROR` (exit 5) | `profile test <name>` 诊断；重写凭据存储中的密码（`profile set <name> --password '***'`） |
 | `NO_TRANSPORT` (exit 7) | `transport list --open` 查 → 没有则 `transport create "..." --package $PKG` |
 | `TRANSPORT_CREATE_FAILED` | 描述非空；用户须有 developer 权限 |
 | `ACTIVATION_FAILED` (exit 7) | **仅 ICF 部署语境**：ICF handler 激活失败；走 `inspect <obj> --activation` 复检 → `activate --yes`（后两步跳 `abap-cli-edit`） |
@@ -81,7 +84,7 @@ metadata:
 ## 通用规则
 
 1. **默认不加 `--json`**：读文本输出；失败时 stderr 首行是 `Error [<code>]: ...`（结构化错误码，不是自由文本），按下方错误表分支；脚本 / 管道需要字段时才加 `--json`
-2. **密码走 keychain**：`profile add/set` 写入，**不**通过命令行传明文
+2. **密码走凭据存储或运行时环境**：`profile add/set` 写入（OS keychain 或 Linux 上的加密 file vault），**不**通过命令行传明文；容器 / CI 可用 `SAP_PASSWORD` 环境变量（只存在于进程环境、不落盘，优先于凭据存储）
 3. **多系统用 profile**：每个系统一个 profile，切换用 `--profile <name>`
 4. **`profile test` 退出码反映最差失败层**：TLS→4 / AUTH→5 / ADT-ICF→6
 5. **跨 skill handoff**：`deploy` 修 `abap-cli-data` 的 `WRAPPER_NOT_DEPLOYED`；`transport create` 修 `abap-cli-edit` 的 `NO_TRANSPORT`

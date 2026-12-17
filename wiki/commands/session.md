@@ -123,6 +123,8 @@ abap session reset --yes
 
 环境变量 `ABAP_CLI_SESSION_POLICY=reuse|always-logout` 覆盖 `.abap.json`；`ABAP_CLI_SESSION_DIR` 覆盖存储目录；`ABAP_CLI_SESSION_KEY_MODE=derived` 强制使用 PBKDF2 派生密钥（测试/CI）。
 
+`SAP_*` 连接覆盖会改变有效连接字段（URL / username / client 等），因此也改变 `systemHash`；`session info --profile env` 可查看 env-only 连接的会话状态。`SAP_PASSWORD` 只影响密码来源，不参与 hash。
+
 ### 分桶
 
 `<system-hash>` = `sha256(url|username|client).hex().slice(0, 16)`。URL / username / client 任一变化都会生成新 jar（旧 jar 成为 orphan，用 `session reset` 清理）。
@@ -133,11 +135,11 @@ cloud / btp profile **不支持** cookie 复用：不读、不写、不删 jar�
 
 ## Security
 
-- jar 文件整体 AES-256-GCM 加密；32 字节对称密钥存 OS keychain（`service: abap-cli`, `account: abap-cli/session-key`）。
-- keychain 不可用时退化为 PBKDF2-SHA256 派生密钥（从 `url|username|client`），stderr 一次性 WARN，`session info` 报 `keyMode:derived`。
+- jar 文件整体 AES-256-GCM 加密；32 字节对称密钥存凭据存储（OS keychain，或无 keychain 的 Linux 上 `~/.abap-cli/vault/` 加密 vault；account `abap-cli/session-key`）。
+- 凭据存储不可用时退化为 PBKDF2-SHA256 派生密钥（从 `url|username|client`），stderr 一次性 WARN，`session info` 报 `keyMode:derived`。
 - session key 必须可持久化：`fixture` / `disabled` 这类只在内存里保存的测试后端不会写盘，此时复用被禁用、命令结束 logout。
 - 工作区存储只在 HOME 不可写时启用；目录自带 `.gitignore`（`*`）避免把加密 jar 提交进仓库。不要手动拷贝 session jar 到其他机器或提交到仓库。
-- 沙箱/agent shell 不能写 login keychain（`Operation not permitted`）：凭据写入用普通终端；读取与派生密钥路径不受影响。
+- 沙箱/agent shell 不能写 login keychain（`Operation not permitted`）：凭据写入用普通终端；读取、Linux file vault 与派生密钥路径不受影响。
 
 ## Exit codes
 

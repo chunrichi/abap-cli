@@ -2,14 +2,18 @@
  * Secrets storage — backend dispatcher.
  *
  * Resolves the platform-appropriate `SecretsBackend` on first use:
- *   1. `ABAP_CLI_KEYCHAIN_BACKEND` env var (`native` | `keytar` | `none` |
- *      `fixture`) forces a specific backend. `keytar` requires the optional
- *      dependency; `none` disables keychain access entirely; `fixture` is a
- *      read-only test backend (`ABAP_CLI_KEYCHAIN_FIXTURE_PASSWORD`) that
- *      never touches the OS — use it in CI/E2E so no prompt can block tests.
- *   2. Default: native OS keychain (`cmdkey` / `security` / `secret-tool`).
- *      `keytar` is only a fallback for hosts where the native helper is
- *      missing; it is never selected ahead of a working native backend.
+ *   1. `ABAP_CLI_KEYCHAIN_BACKEND` env var (`file` | `native` | `keytar` |
+ *      `none` | `fixture`) forces a specific backend. `file` uses the
+ *      encrypted vault under `~/.abap-cli/vault/`; `keytar` requires the
+ *      optional dependency; `none` disables credential storage entirely;
+ *      `fixture` is a read-only test backend (`ABAP_CLI_KEYCHAIN_FIXTURE_PASSWORD`)
+ *      that never touches the OS — use it in CI/E2E so no prompt can block tests.
+ *   2. Default: native OS keychain (`cmdkey` / `security` / `secret-tool`) when
+ *      it is actually usable, then the portable encrypted file vault
+ *      (`~/.abap-cli/vault/`, 0600). Headless Linux servers and containers
+ *      without a Secret Service land in the file vault instead of failing with
+ *      "No keychain backend available"; macOS / Windows keep their native
+ *      keychain entries. `keytar` is opt-in only.
  *
  * The native backend uses the same `SERVICE` / account-key conventions as
  * the legacy `keytar` backend so credentials persist across upgrades and
@@ -26,6 +30,7 @@ import { CliError } from '../output/json.js';
 import { CONFIG_ERROR_REFERENCE } from './recovery.js';
 import { createNativeBackend } from './secrets/native.js';
 import { createKeytarBackend, tryCreateKeytarBackend } from './secrets/keytar.js';
+import { createFileBackend } from './secrets/file.js';
 import type { SecretsBackend, SecretKind } from './secrets-types.js';
 
 const SERVICE = 'abap-cli';
@@ -45,12 +50,13 @@ let cachedBackend: SecretsBackend | undefined;
  * `doctor` / `profile test` don't pay the keychain probe cost repeatedly.
  *
  * Selection rules:
+ *   - `ABAP_CLI_KEYCHAIN_BACKEND=file` → encrypted file vault (no OS helper needed)
  *   - `ABAP_CLI_KEYCHAIN_BACKEND=keytar` → keytar (throws if absent)
  *   - `ABAP_CLI_KEYCHAIN_BACKEND=native` → native (throws if unsupported)
- *   - `ABAP_CLI_KEYCHAIN_BACKEND=none` → disabled backend (no keychain prompts)
+ *   - `ABAP_CLI_KEYCHAIN_BACKEND=none` → disabled backend (no OS keychain prompts)
  *   - `ABAP_CLI_KEYCHAIN_BACKEND=fixture` → test backend (fixed password, no OS access)
- *   - Otherwise: native OS keychain first, keytar only when native is
- *     unavailable (unsupported platform or helper binary missing).
+ *   - Otherwise: native OS keychain first when usable, then the encrypted file
+ *     vault; keytar is not used unless explicitly selected.
  *
  * Why native-first: both backends use the same `SERVICE` / account names, so
  * existing entries stay readable. The difference is the item's keychain ACL:
@@ -117,6 +123,10 @@ export async function resolveBackend(): Promise<SecretsBackend> {
     cachedBackend = createDisabledBackend();
     return cachedBackend;
   }
+  if (choice === 'file') {
+    cachedBackend = createFileBackend();
+    return cachedBackend;
+  }
   if (choice === 'keytar') {
     cachedBackend = createKeytarBackend();
     return cachedBackend;
@@ -126,8 +136,8 @@ export async function resolveBackend(): Promise<SecretsBackend> {
     return cachedBackend;
   }
 
-  // Default: native OS keychain first. keytar is a fallback for hosts where
-  // the platform helper is unavailable.
+  // Default: native OS keychain first when it is actually usable (macOS
+  // security / Windows Credential Manager / a reachable Linux Secret Service).
   try {
     const native = createNativeBackend();
     if (await native.isAvailable()) {
@@ -135,7 +145,18 @@ export async function resolveBackend(): Promise<SecretsBackend> {
       return cachedBackend;
     }
   } catch {
-    // Unsupported platform — try keytar below.
+    // Unsupported platform or helper failure — fall through to the file vault.
+  }
+
+  // Portable fallback: encrypted file vault under ~/.abap-cli/vault/.
+  try {
+    const file = createFileBackend();
+    if (await file.isAvailable()) {
+      cachedBackend = file;
+      return cachedBackend;
+    }
+  } catch {
+    // Fall through to the final CONFIG_ERROR below.
   }
 
   const keytar = tryCreateKeytarBackend();
@@ -145,10 +166,10 @@ export async function resolveBackend(): Promise<SecretsBackend> {
   }
 
   throw new CliError('CONFIG_ERROR',
-    'No keychain backend available. Install libsecret-tools (Linux) or set ABAP_CLI_KEYCHAIN_BACKEND=keytar with the keytar dependency installed.', {
+    'No credential store available. Ensure your home directory is writable for the encrypted file vault under ~/.abap-cli/vault, or force a backend with ABAP_CLI_KEYCHAIN_BACKEND.', {
       nextSteps: [
-        'Install the platform keychain helper (libsecret-tools on Linux) and retry.',
-        'Or force a backend: ABAP_CLI_KEYCHAIN_BACKEND=native (platform helper) / keytar (optional npm dependency).',
+        'Check that your home directory is writable (the file vault stores 0600 files under ~/.abap-cli/vault).',
+        'Or force a backend: ABAP_CLI_KEYCHAIN_BACKEND=file (encrypted vault) / native (OS keychain helper) / keytar (optional npm dependency).',
       ],
       example: 'abap profile set <name> --password <password>',
       references: CONFIG_ERROR_REFERENCE,

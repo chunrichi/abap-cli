@@ -97,7 +97,7 @@ Connection identity:
 - **刚部署完可能短暂仍报 `ICF_IDENTITY_UNAVAILABLE`**：SICF handler 的 class load 刷新有延迟（部署页「部署后的会话缓存」），等待约 1 分钟或换新会话重试；`abap deploy status` 已显示 `current` 时不需要重复部署。
 - **身份来自系统，不来自 CLI 配置**：`user` / `system` / `client` 全部由 SAP 会话返回，profile 只标出用哪套连接参数。配置与实际登录不一致时以输出为准；这也是将来支持 SSO / ticket 认证时命令仍然有效的原因。
 - **只看工作区绑定的 profile**：命令没有 `--profile` 选项；要确认另一个 profile，先 `abap init --profile <name>` 绑定，或用 `abap profile test <name>` 做该 profile 的分层探测。
-- **实时命令**：需要网络可达 SAP 与可用的认证（当前为 basic auth + OS keychain 密码）；离线或没有凭据时无法完成。
+- **实时命令**：需要网络可达 SAP 与可用的认证（当前为 basic auth + 凭据存储中的密码）；离线或没有凭据时无法完成。
 - **不走 ADT 会话复用**：whoami 与其它 ICF 类命令一样每次用 Basic auth 直接请求；内置 ICF 端点是无状态的，不读 / 写 ADT 的 session jar，也不受 `.abap.json#sap.sessionPolicy` 影响。
 - **不输出秘密**：密码、cookie、会话密钥都不进输出；`url` 只是 endpoint base（`scheme://host[:port]`）。
 - **不是 `abap profile test` 的替代**：whoami 只回答「系统认为你是谁」，不逐层诊断 TLS / AUTH / ADT，也不检查 ICF 服务版本（版本用 `abap deploy status`）。
@@ -138,6 +138,6 @@ abap whoami
 - 实现：`src/abap_cli/commands/whoami.ts`、`src/abap_cli/flows/core/whoami.ts`、`src/abap_cli/clients/system-identity.ts`、`src/abap_cli/clients/icf-client.ts`（`getSystemIdentity`）、`src/abap_cli/output/error-codes.ts`
 - SAP 侧：`abap/src/zcl_abap_vibe_icf.clas.abap`（`/whoami` 路由）、`abap/src/zcl_abap_vibe_icf_response.clas.abap`（`handle_whoami`）、`abap/src/zcl_abap_vibe_icf_types.clas.abap`
 - 部署要求：[abap deploy](deploy.md)（`deploy --yes` 安装 / 升级 ICF 服务；`deploy status` 查 `current` / `outdated`）
-- 配置：[docs/configuration.md](../../docs/configuration.md)（`.abap.json`、`sap.sessionPolicy`、keychain）
+- 配置：[docs/configuration.md](../../docs/configuration.md)（`.abap.json`、`sap.sessionPolicy`、凭据存储）
 - 生成参数参考：[docs/commands.md](../../docs/commands.md)
 - 相关命令页：[abap init](init.md)（绑定工作区）、[abap profile](profile.md)（`profile test` 分层诊断）、[abap session](session.md)（会话存储与复用）、[abap doctor](doctor.md)（本地环境诊断）

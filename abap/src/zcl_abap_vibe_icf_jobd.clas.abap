@@ -671,7 +671,7 @@ CLASS zcl_abap_vibe_icf_jobd IMPLEMENTATION.
 
     CREATE DATA lr_row TYPE ('STJR_JOBD_ROOT').
     ASSIGN lr_row->* TO <ls_row>.
-    SELECT SINGLE * FROM (lv_table) INTO <ls_row>
+    SELECT SINGLE * FROM (lv_table) INTO @<ls_row>
       WHERE name = @iv_name AND is_active = @abap_true.
     IF sy-subrc <> 0.
       RETURN.
@@ -687,7 +687,7 @@ CLASS zcl_abap_vibe_icf_jobd IMPLEMENTATION.
         <lv_field> = iv_author.
       ENDIF.
     ENDIF.
-    MODIFY (lv_table) FROM <ls_row>.
+    MODIFY (lv_table) FROM @<ls_row>.
   ENDMETHOD.
 
   METHOD jobd_available.

@@ -121,7 +121,7 @@ src/abap_cli/
 ├── formats/              # AFF file resolver + pull strategies + artifact contract; ddic/{types,io,wire,validate,examples}
 ├── types/                # TYPE_REGISTRY (object-type metadata single source of truth)
 ├── clients/              # AdtClientWrapper (abap-adt-api), ICF client + version check, probe, basic auth
-├── config/               # project + user config, keychain (secrets.ts), profile export/import, validation
+├── config/               # project + user config, credential store (secrets.ts + file vault), profile export/import, validation
 ├── session/              # session reuse / cookie policy
 ├── core/                 # cross-layer utilities: resolve/transport, limits, path output, confirmation
 ├── aff/ adc/             # AFF schema validation; ADT Deployment Channel (probe + ICF register)
@@ -247,15 +247,15 @@ export function registerMyCommand(program: Command): void {
 2. **版本单线**：同一次提交里改 `package.json`、`package-lock.json` 根条目、`ICF_SERVICE_VERSION`、ABAP `gc_version`、6 个 skill 与 agent 的版本、`skills/README.md` 的 CLI 版本，以及 README / wiki 中的当前版本示例；`docs/commands.md` 用 `npm run build && npm run docs:build` 重新生成（禁止手改）。
 3. **CHANGELOG 收口**：把 `[Unreleased]` 移到 `## [X.Y.Z] - YYYY-MM-DD`，顶部保留空的 `## [Unreleased]`；条目面向用户（行为 / 体验 / 迁移），breaking 写进 `Removed (breaking)` 并在 **Migration** 给出可执行步骤。
 4. **验证**：`npm run verify` 绿后走 PR（`chore(release): X.Y.Z`），CI `verify` 绿后 squash merge。
-5. **发布**：在合并后的 commit 上打 annotated tag `vX.Y.Z` 并 push；tag 触发 `publish.yml`，经 npm trusted publishing（OIDC）发布，tag 必须与 `package.json` 版本一致；已发布版本会被 npm view guard 跳过。
-6. **发布后**：等 registry 出现新版本（注意传播延迟）后创建 GitHub Release（notes 取 CHANGELOG 新版本段），核对 `gitHead` 与 tag commit 一致，`npx --yes abap-cli@X.Y.Z --version` 冒烟；ICF 服务版本变化时提醒用户与测试环境执行一次 `abap deploy --yes`。
+5. **发布**：在合并后的 commit 上打 annotated tag `vX.Y.Z` 并 push；tag 触发 `publish.yml`，经 npm trusted publishing（OIDC）发布，tag 必须与 `package.json` 版本一致；已发布版本会被 npm view guard 跳过。预发布版本用完整版本号打 tag（如 `v2.8.0-alpha.0`），工作流按预发布标识推导 dist-tag（`alpha` / `beta` / `rc`），不会移动 `latest`；预发布可在独立分支（如 `alpha`）发布，转正式版时把版本号改为 `X.Y.Z` 再合入 `main`。
+6. **发布后**：等 registry 出现新版本（注意传播延迟）后创建 GitHub Release（notes 取 CHANGELOG 新版本段，预发布版本加 `--prerelease`），核对 `gitHead` 与 tag commit 一致，`npx --yes abap-cli@X.Y.Z --version` 冒烟；ICF 服务版本变化时提醒用户与测试环境执行一次 `abap deploy --yes`。
 
 
 ## Conventions
 
 - **Reuse, don't duplicate** — config (`loadConfig`), transport resolution (`resolveTransport`), and output helpers are shared; do not re-implement them
 - **默认文本输出对 agent 可读**：失败行固定为 `Error [<CODE>]: message`，退出码给出类别；`--json` 留给脚本 / 管道 / `select`（见 `AGENTS.md` 的验证与架构约定）
-- **Credentials never in output** — passwords only via keychain / `--password` / TTY prompt
+- **Credentials never in output** — passwords only via credential store (OS keychain or encrypted file vault) / `--password` / TTY prompt
 - **SAP-side code via Dogfooding** — develop `abap/` ICF code using the CLI's own pull → edit → push loop (no Eclipse/SAP GUI); `abap deploy --dev` installs the single-class development form so each helper can be checked and activated on its own (see [ICF Service Development](#icf-service-development))
 
 ## Contributing

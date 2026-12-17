@@ -13,7 +13,7 @@ export const SCHEMA: CommandSchema = {
     { name: '--url', type: 'string', valuePlaceholder: '<url>', description: 'SAP system URL (TTY wizard only).' },
     { name: '--client', type: 'string', valuePlaceholder: '<client>', description: 'SAP client number.' },
     { name: '--username', type: 'string', valuePlaceholder: '<user>', description: 'SAP username.' },
-    { name: '--password', type: 'string', valuePlaceholder: '<password>', description: 'SAP password (stored in keychain).' },
+    { name: '--password', type: 'string', valuePlaceholder: '<password>', description: 'SAP password (stored in the credential store).' },
     { name: '--language', type: 'string', valuePlaceholder: '<language>', description: 'SAP language.' },
     { name: '--insecure', type: 'boolean', description: 'Skip SSL certificate verification (development only).' },
     { name: '--ca', type: 'string', valuePlaceholder: '<path>', description: 'PEM CA certificate to import into ~/.abap-cli/certificates/ and bind to this profile.' },
