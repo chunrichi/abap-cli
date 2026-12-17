@@ -123,6 +123,8 @@ abap session reset --yes
 
 环境变量 `ABAP_CLI_SESSION_POLICY=reuse|always-logout` 覆盖 `.abap.json`；`ABAP_CLI_SESSION_DIR` 覆盖存储目录；`ABAP_CLI_SESSION_KEY_MODE=derived` 强制使用 PBKDF2 派生密钥（测试/CI）。
 
+`SAP_*` 连接覆盖会改变有效连接字段（URL / username / client 等），因此也改变 `systemHash`；`session info --profile env` 可查看 env-only 连接的会话状态。`SAP_PASSWORD` 只影响密码来源，不参与 hash。
+
 ### 分桶
 
 `<system-hash>` = `sha256(url|username|client).hex().slice(0, 16)`。URL / username / client 任一变化都会生成新 jar（旧 jar 成为 orphan，用 `session reset` 清理）。

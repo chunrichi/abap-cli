@@ -123,21 +123,29 @@ export async function ensureTextpoolCapability(
 ): Promise<TextpoolCapability | undefined> {
   const cached = readCapability(systemName);
   if (cached?.method === TEXTPOOL_PROBE_METHOD) return cached;
+  let supported: boolean;
   try {
-    const supported = await detect();
-    const capability: TextpoolCapability = {
-      read: supported,
-      write: supported,
-      checkedAt: new Date().toISOString(),
-      method: TEXTPOOL_PROBE_METHOD,
-    };
-    await recordCapability(systemName, capability);
-    return capability;
+    supported = await detect();
   } catch {
     // Namespace/authorization restrictions can hide discovery; keep whatever
     // evidence the profile already has instead of pinning a new verdict.
     return cached;
   }
+  const capability: TextpoolCapability = {
+    read: supported,
+    write: supported,
+    checkedAt: new Date().toISOString(),
+    method: TEXTPOOL_PROBE_METHOD,
+  };
+  try {
+    await recordCapability(systemName, capability);
+  } catch {
+    // Environment-defined connections (and other profiles without a stored
+    // record) cannot persist the verdict; keep it for this call so the router
+    // still uses the probe result instead of falling back to conservative
+    // defaults.
+  }
+  return capability;
 }
 
 /** Persist the probe result (and optional system release) onto a SystemProfile. */

@@ -1,6 +1,6 @@
 # Configuration
 
-abap-cli keeps configuration in two places: a **user-level** system profile store and a **workspace-level** `.abap.json`. Passwords live in the credential store — the OS keychain when usable, otherwise the encrypted file vault under `~/.abap-cli/vault/` — never in project files.
+abap-cli keeps configuration in a **user-level** system profile store and a **workspace-level** `.abap.json`. Passwords live in the credential store — the OS keychain when usable, otherwise the encrypted file vault under `~/.abap-cli/vault/` — never in project files. A process can also supply connection information (including the password) through `SAP_*` environment variables; those values are runtime-only and never persisted.
 
 ## Configuration Layers
 
@@ -9,8 +9,9 @@ abap-cli keeps configuration in two places: a **user-level** system profile stor
 | User-level | `~/.abap-cli/systems.json` | Named system profiles (URL, client, user, language) | No |
 | Credential store | native OS keychain (`/usr/bin/security` / `cmdkey.exe` / reachable `secret-tool`) or encrypted file vault (`~/.abap-cli/vault/`, `file` backend) | Password per system profile name + session key | Yes |
 | Workspace | `<project>/.abap.json` | References a system profile + default transport/package | No |
+| Environment | `SAP_*` variables | Optional runtime connection overrides or an env-only `env` connection | Yes (runtime only, never persisted) |
 
-Precedence for credentials: **credential store** for the referenced system name; passwords are also accepted via `--password` on the command line and (interactively) from a TTY prompt.
+Precedence for credentials: **`SAP_PASSWORD` environment override** > **credential store** for the referenced system name; passwords are also accepted via `--password` on the command line and (interactively) from a TTY prompt.
 
 ## System Profiles (`~/.abap-cli/systems.json`)
 
@@ -68,12 +69,38 @@ A template lives at [`.abap.json.example`](../.abap.json.example). This file is 
 
 | Variable | Purpose |
 |----------|---------|
-| `SAP_URL` / `SAP_USER` / `SAP_CLIENT` / `SAP_LANGUAGE` | Used by `abap init` in non-interactive mode |
-| `NODE_TLS_REJECT_UNAUTHORIZED` | Set to `0` for self-signed certs (development only) |
+| `SAP_URL` / `SAP_USER` / `SAP_PASSWORD` / `SAP_CLIENT` / `SAP_LANGUAGE` / `SAP_INSECURE` / `SAP_CA` | Runtime connection overrides / env-only `env` connection (see below); `SAP_URL` / `SAP_USER` / `SAP_CLIENT` / `SAP_LANGUAGE` are also read by `abap init` when creating a profile |
+| `SAP_TRANSPORT` / `SAP_PACKAGE` | Workspace defaults when `.abap.json` leaves `transport` / `package` empty (also read by `abap init`) |
+| `NODE_TLS_REJECT_UNAUTHORIZED` | Set to `0` for self-signed certs (development only); `SAP_INSECURE` overrides it per process |
 | `ABAP_CLI_KEYCHAIN_BACKEND` | Force the credential store backend: `file` (encrypted vault), `native` (OS keychain helper), `keytar` (legacy optional dependency), `none` (CI/tests), `fixture` (tests only). Default: usable native helper first, then `file` |
 | `ABAP_CLI_SESSION_POLICY` | `reuse` (default) or `always-logout`; overrides `.abap.json#sap.sessionPolicy` |
 | `ABAP_CLI_SESSION_DIR` | Explicit session-store directory (durable path; agent sandboxes / CI that need a fixed location) |
 | `ABAP_CLI_SESSION_KEY_MODE` | Set to `derived` to force the PBKDF2-derived jar key without a credential store (tests / CI) |
+
+### Environment-provided connections (`SAP_*`)
+
+Connection information can come from the process environment instead of a stored profile. Values are read at run time and never written to `systems.json`, `.abap.json` or the credential store:
+
+| Variable | Effect |
+|---|---|
+| `SAP_URL` | Overrides the profile URL (normalized to `scheme://host[:port]`, path/query dropped) |
+| `SAP_USER` | Overrides the SAP username |
+| `SAP_PASSWORD` | Overrides the stored password and skips the credential store entirely; never persisted |
+| `SAP_CLIENT` | Overrides the client (3 digits) |
+| `SAP_LANGUAGE` | Overrides the language (2 letters) |
+| `SAP_INSECURE` | `1` / `true` / `yes` skip TLS verification; `0` / `false` / `no` force verification on |
+| `SAP_CA` | Path to a PEM CA certificate for TLS verification |
+| `SAP_TRANSPORT` / `SAP_PACKAGE` | Workspace defaults used when `.abap.json` does not set `transport` / `package` |
+
+Resolution rules:
+
+1. **Stored profile + env overrides** — when `.abap.json` binds a profile (`system`), env variables override only the fields they set; workspace `transport` / `package` stay authoritative over `SAP_TRANSPORT` / `SAP_PACKAGE`.
+2. **Env-only connection (`env`)** — when there is no bound profile (no `.abap.json`, or `system` absent / `"env"`), `SAP_URL` + `SAP_USER` define a complete connection reported as profile `env`; `SAP_CLIENT` defaults to `100` and `SAP_LANGUAGE` to `EN`. No `systems.json` is required.
+3. **Password precedence** — `SAP_PASSWORD` > credential store. When it is set, the credential store is not consulted at all: containers, CI and sandboxed shells with no keychain or vault still connect (session reuse degrades to the derived key when no store is usable).
+4. **Validation** — invalid values fail with `CONFIG_ERROR` naming the variable (`details.env`), e.g. `Invalid SAP_CLIENT: expected a 3-digit client`. A partial env-only connection (`SAP_URL` without `SAP_USER`) reports the missing variable instead of `Missing "system" in .abap.json`.
+5. **Not persisted** — environment values are process-local; `profile add/set/export` still manage stored profiles and `profile export --with-passwords` exports only stored passwords. `profile show` lists active overrides (`envOverrides`) and reports `password: "env"` when `SAP_PASSWORD` is set; `doctor` reports `env.connection` (variable names only, never values).
+
+A workspace can explicitly bind the env connection with `{"system": "env"}` in `.abap.json`; `abap profile test env` probes the env connection. A workspace that names a missing stored profile keeps failing with `CONFIG_ERROR` even when env is complete — point it at `"env"` or fix the profile.
 
 ### Session store
 
@@ -87,7 +114,7 @@ resolved in this order:
 
 `$TMPDIR` is deliberately **not** used: a temp directory cannot be proven readable by the next process, and treating it as durable is how one orphan SAP session per command used to accumulate. When no store is writable the session layer degrades to "login + session close per command" (SM04 does not grow) and reports `SESSION_REUSE_DISABLED` in `meta.warnings`. Inspect the effective store with `abap session info --json`; reset it with `abap session reset --yes`.
 
-Passwords are **not** read from environment variables — they come from the credential store, `--password`, or a TTY prompt. `SAP_PASSWORD` / `BTP_PASSWORD` overrides were removed.
+Passwords come from `SAP_PASSWORD` (runtime-only override), the credential store, `--password`, or a TTY prompt. Only `SAP_PASSWORD` is read from the environment; there are no `BTP_PASSWORD` overrides.
 
 Credentials are resolved **lazily** for metadata-only commands (`--help`, `types`, `init --show-config`), which never touch the credential store and cannot trigger a macOS keychain prompt. Password paths (`profile add / set / show / delete / export`, `init --test-*`) do access it. Set `ABAP_CLI_KEYCHAIN_BACKEND=none` to disable credential storage entirely (CI/tests); credential-writing commands then fail with `CONFIG_ERROR` instead of prompting.
 
@@ -129,6 +156,7 @@ When a command accepts `--tr`:
 ## Credentials & Security
 
 - Passwords are stored in the credential store — native OS keychain when usable (native `security` / `cmdkey.exe` / reachable `secret-tool`), otherwise the encrypted file vault under `~/.abap-cli/vault/`; `keytar` is opt-in via `ABAP_CLI_KEYCHAIN_BACKEND=keytar`. Entries are keyed by system profile name.
+- `SAP_PASSWORD` (and the other `SAP_*` connection variables) are an opt-in runtime source for containers / CI / agent hosts: values live only in the process environment, are visible to same-user processes and inherited children (like any environment variable), and are never written to disk or echoed by `profile show` / `doctor`.
 - Linux servers without a Secret Service (D-Bus keyring) use the file vault automatically; `doctor` reports the active backend (`file` or `native-linux`). The `secret-tool` probe uses a real lookup instead of `--help` (which exits 2 on Ubuntu) and treats D-Bus errors as `CONFIG_ERROR` rather than "password not stored".
 - On macOS, keychain items created by an older `keytar`-backed version keep their old access list; re-run `abap profile set <name> --password` once to recreate them under `/usr/bin/security` and stop the authorization dialog.
 - Credentials never appear in command output or error messages

@@ -29,7 +29,7 @@ abap mcp --schema --json
 
 ## 前置条件
 
-- 工作区已用 `abap init` 绑定 profile（`.abap.json`），profile 凭证在凭据存储中（OS keychain 或 `~/.abap-cli/vault/` 加密 vault）。服务器本身不要求 `.abap.json` 存在才能启动，但工具调用会在子进程里报 `CONFIG_ERROR`。
+- 工作区已用 `abap init` 绑定 profile（`.abap.json`），profile 凭证在凭据存储中（OS keychain 或 `~/.abap-cli/vault/` 加密 vault）；或在宿主配置里给 MCP 服务器进程设置 `SAP_URL` / `SAP_USER` / `SAP_PASSWORD`（可选 `SAP_CLIENT` / `SAP_LANGUAGE` / `SAP_INSECURE` / `SAP_CA`），子进程继承环境即可在无 `.abap.json` / `systems.json` / 凭据存储的情况下连接（profile 报 `env`）。服务器本身不要求 `.abap.json` 存在才能启动，但工具调用会在既无配置也无环境连接时于子进程里报 `CONFIG_ERROR`。
 - 依赖内置 ICF 服务的工具（`abap_whoami`、`abap_select`、`abap_fields`、`abap_create` 的 DDIC 类型、`abap_run` 的 `--method` 等）要求目标系统执行过 `abap deploy --yes`。
 - 宿主需要能启动 `abap`（`npm install -g abap-cli` 后）或使用 `node /path/to/abap-cli/dist/index.js` 等价命令。
 

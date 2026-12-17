@@ -2,7 +2,7 @@ import * as tls from 'node:tls';
 import { isIP } from 'node:net';
 import type { ADTClient } from 'abap-adt-api';
 import { getSystem, upsertSystem } from '../config/user-config.js';
-import { getPassword } from '../config/secrets.js';
+import { getEffectiveProfile, getRuntimePassword } from '../config/env-config.js';
 import { readCaCertificate, type SapConfig } from '../config/project-config.js';
 import { assertSupportedAuth } from '../config/validation.js';
 import { CliError } from '../output/json.js';
@@ -67,20 +67,21 @@ const SKIP = (): ProbeLayerResult => ({
  * failures — each layer reports its own ok/error/nextSteps.
  */
 export async function probeSystem(name: string): Promise<SystemProbe> {
-  const profile = getSystem(name);
-  if (!profile) {
+  const effective = getEffectiveProfile(name);
+  if (!effective) {
     throw new CliError('CONFIG_ERROR', `Connection profile '${name}' not found.`, {
       nextSteps: [`Run 'abap profile add ${name} --url <url> --username <user>' to create the profile.`],
       example: `abap profile set ${name} --url <url> --username <user> --password <pass>`,
     });
   }
+  const profile = effective.profile;
   assertSupportedAuth(name, profile);
   const config: ProbeConfig = {
     url: profile.url,
     client: profile.client || '100',
     username: profile.username,
     language: profile.language || 'EN',
-    password: (await getPassword(name)) || '',
+    password: (await getRuntimePassword(name)) || '',
     insecure: profile.insecure ?? process.env.NODE_TLS_REJECT_UNAUTHORIZED === '0',
     caPem: readCaCertificate(profile.ca || ''),
   };
@@ -139,7 +140,13 @@ export async function probeSystem(name: string): Promise<SystemProbe> {
         // unparseable release leaves the profile untouched.
         if (probeOut?.kernelRelease) {
           try {
-            upsertSystem(name, { ...profile, systemVersion: probeOut.kernelRelease });
+            // Persist onto the stored profile only: env-only connections have
+            // no profile to update, and env-overridden fields must never be
+            // written to systems.json.
+            const stored = getSystem(name);
+            if (stored) {
+              upsertSystem(name, { ...stored, systemVersion: probeOut.kernelRelease });
+            }
           } catch {
             // Persist is best-effort — probe output still surfaces below.
           }

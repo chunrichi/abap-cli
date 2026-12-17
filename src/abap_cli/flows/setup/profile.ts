@@ -3,6 +3,7 @@ import * as path from 'path';
 import { text, password, confirm, isCancel, CANCEL_SYMBOL } from '@clack/prompts';
 import { getSystem, loadUserConfig, deleteSystem, listSystemNames, type SystemProfile } from '../../config/user-config.js';
 import { getPassword, storePassword, deletePassword } from '../../config/secrets.js';
+import { envOverrideNamesForStored, envPassword } from '../../config/env-config.js';
 import { CliError, printResult, type OutputMode } from '../../output/json.js';
 import { collectWarning } from '../../output/meta.js';
 import { findWorkspaceConfig } from '../../config/project-config.js';
@@ -184,7 +185,9 @@ export async function runShow(name: string, mode: OutputMode): Promise<void> {
   if (!profile) {
     throw new CliError('CONFIG_ERROR', `Connection profile '${name}' not found.`);
   }
-  const password = (await getPassword(name)) ? 'stored' : 'not stored';
+  const envPasswordSet = envPassword() !== undefined;
+  const password = envPasswordSet ? 'env' : (await getPassword(name)) ? 'stored' : 'not stored';
+  const envOverrides = envOverrideNamesForStored();
   const shaMatch = profile.ca ? /\/([0-9a-f]{64})\.pem$/.exec(profile.ca) : null;
   const detail = {
     name,
@@ -195,6 +198,7 @@ export async function runShow(name: string, mode: OutputMode): Promise<void> {
     password,
     insecure: profile.insecure ?? false,
     ca: profile.ca || '',
+    ...(envOverrides.length > 0 ? { envOverrides } : {}),
     ...(shaMatch ? { caFingerprint: fingerprint(shaMatch[1]) } : {}),
     ...(profile.caImportedAt ? { caImportedAt: profile.caImportedAt } : {}),
     ...(profile.unsupportedAuth ? { unsupportedAuth: profile.unsupportedAuth } : {}),
@@ -206,8 +210,11 @@ export async function runShow(name: string, mode: OutputMode): Promise<void> {
       `  client:        ${detail.client}`,
       `  username:      ${detail.username}`,
       `  language:      ${detail.language}`,
-      `  password:      ${detail.password}`,
+      `  password:      ${detail.password === 'env' ? 'env (SAP_PASSWORD)' : detail.password}`,
     ];
+    if (envOverrides.length > 0) {
+      lines.push(`  env overrides: ${envOverrides.join(', ')} (take precedence)`);
+    }
     if (profile.unsupportedAuth) {
       lines.push(`  auth:          legacy '${profile.unsupportedAuth}' (removed — only basic auth is supported)`);
       lines.push(`                 migrate: abap profile set ${name} --password <password>`);

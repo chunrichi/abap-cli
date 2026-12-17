@@ -273,8 +273,8 @@ npm 包内含 6 个 skill 和 1 个 agent 定义：
 
 ## 安全与凭证
 
-- **只支持 basic 认证。** SAP 密码住在凭据存储——当系统 keychain 真正可用（`security` / `cmdkey.exe` / 可达的 `secret-tool`）时用原生后端，否则自动回退到 `~/.abap-cli/vault/` 下的 AES-256-GCM 加密文件 vault（0600，无原生依赖；无头 Linux 服务器默认走它）——按 profile 名索引；`keytar` 只能通过 `ABAP_CLI_KEYCHAIN_BACKEND=keytar` 显式启用。它不会出现在 `.abap.json`、`.env` 或日志里；只有显式 `abap profile export --with-passwords` 会输出它。
-- **仅元数据类命令惰性解析凭证**（`--help`、`types`、`init --show-config`）；密码路径（`profile add / set / show / delete / export`、`init --test-*`）会访问凭据存储。可用 `ABAP_CLI_KEYCHAIN_BACKEND=file`（加密 vault）、`native`、`keytar`、`none`、`fixture` 强制后端。
+- **只支持 basic 认证。** SAP 密码住在凭据存储——当系统 keychain 真正可用（`security` / `cmdkey.exe` / 可达的 `secret-tool`）时用原生后端，否则自动回退到 `~/.abap-cli/vault/` 下的 AES-256-GCM 加密文件 vault（0600，无原生依赖；无头 Linux 服务器默认走它）——按 profile 名索引；`keytar` 只能通过 `ABAP_CLI_KEYCHAIN_BACKEND=keytar` 显式启用。它不会出现在 `.abap.json`、`.env` 或日志里；只有显式 `abap profile export --with-passwords` 会输出它。容器 / CI / agent 宿主也可以通过进程环境提供连接信息（`SAP_URL` / `SAP_USER` / `SAP_PASSWORD`，以及 `SAP_CLIENT` / `SAP_LANGUAGE` / `SAP_INSECURE` / `SAP_CA`）——仅运行时有效、不落盘；`SAP_PASSWORD` 优先于凭据存储并完全跳过它。详见 [docs/configuration.md](docs/configuration.md#environment-provided-connections-sap_)。
+- **仅元数据类命令惰性解析凭证**（`--help`、`types`、`init --show-config`）；密码路径（`profile add / set / show / delete / export`、`init --test-*`）会访问凭据存储。可用 `ABAP_CLI_KEYCHAIN_BACKEND=file`（加密 vault）、`native`、`keytar`、`none`、`fixture` 强制后端。环境变量的值不会被输出（`profile show` 只列覆盖变量名，`doctor` 的 `env.connection` 只列变量名）。
 - **TLS 信任**按 profile 管理：`--ca` 导入 PEM CA；`--insecure` 仅供开发期跳过校验。
 - `.abap.json` 与 `.env` 均在 `.gitignore` 中。`abap profile export` 只有在加 `--with-passwords` 时才导出密码，该输出需按密钥对待。
 

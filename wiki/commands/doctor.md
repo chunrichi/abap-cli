@@ -41,7 +41,8 @@ abap doctor [--verbose] [--strict] [--fix [--yes]]
 - `env.node`: Node 为受支持的 Node 24 LTS 版本（24.22.1+）
 - `env.tls`: OpenSSL 运行时存在
 - `env.install`: 当前进程加载的 CLI 版本与安装布局（npm install / source checkout / linked checkout；纯诊断，永不失败）
-- `env.config`: `~/.abap-cli/systems.json` 可读可解析
+- `env.connection`: 出现 `SAP_*` 连接环境变量时列出变量名（绝不输出值）；完整且有效时为 `ok`（`SAP_URL`+`SAP_USER` 定义 `env` 连接），非法值（如 `SAP_INSECURE=maybe`、非法 URL/client）报 `err` 并指明变量
+- `env.config`: `~/.abap-cli/systems.json` 可读可解析；`SAP_URL`+`SAP_USER` 完整时缺失不再是错误（提示不从文件读取连接）
 - `env.deps`: `ajv` / `ajv-formats` 可加载 + 凭据存储后端可用（OS keychain，或 Linux 无 keychain 时的加密 file vault）
 - `session.store`: 会话存储目录是否可写（`ABAP_CLI_SESSION_DIR` → `~/.abap-cli/sessions` → `<workspace>/.abap-cli/sessions`）；都不可写时 err 并提示设置 `ABAP_CLI_SESSION_DIR`（此时复用关闭、每条命令登录+登出）
 - `session.key`: 会话密钥来源（OS keychain / 加密 file vault / 派生密钥 / 测试后端），纯诊断不阻断
@@ -49,8 +50,8 @@ abap doctor [--verbose] [--strict] [--fix [--yes]]
 ### config
 
 - `config.profile.<name>`: 每个 profile 字段校验
-- `config.active`: `.abap.json` 引用的 system 是否存在
-- `config.workspace`: 当前目录（或其祖先）是否有 `.abap.json`（未初始化时 err 并提示 `abap init`）
+- `config.active`: `.abap.json` 引用的 system 是否存在；`system: "env"` 在环境连接完整时有效（无需存储 profile）；引用不存在的存储 profile 仍是 `err`
+- `config.workspace`: 当前目录（或其祖先）是否有 `.abap.json`（未初始化且无完整环境连接时 err 并提示 `abap init`；env-only 连接时为 `ok`）
 
 ## Expected Output
 
