@@ -2,7 +2,7 @@
 
 // Must be first: patches removed util.is* functions before abap-adt-api loads.
 import './core/polyfill.js';
-import { createRequire } from 'node:module';
+import { createRequire, enableCompileCache } from 'node:module';
 import { Command } from 'commander';
 import { CliExit } from './output/exit.js';
 import { primeLazyCommands, registerLazyCommands } from './registry/lazy.js';
@@ -15,6 +15,14 @@ import { runEndOfCommandCleanup } from './session/end-of-command.js';
 
 const require = createRequire(import.meta.url);
 const { version } = require('../package.json') as { version: string };
+
+// Best-effort V8 compile cache for the lazily imported command chunks; a
+// missing/unwritable cache dir or older Node runtime simply skips caching.
+try {
+  enableCompileCache();
+} catch {
+  // ignore
+}
 
 const program = new Command();
 

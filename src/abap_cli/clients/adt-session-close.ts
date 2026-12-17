@@ -14,7 +14,12 @@
  * as the last resort and return the outcome so callers can warn instead of
  * silently dropping a failed cleanup.
  */
-import { session_types, type ADTClient } from 'abap-adt-api';
+import type { ADTClient } from 'abap-adt-api';
+
+/** The `session_types.stateless` member of `abap-adt-api`, without loading it. */
+const session_types = {
+  stateless: 'stateless' as unknown as ADTClient['stateful'],
+} as const;
 
 const SESSIONS_PATH = '/sap/bc/adt/core/http/sessions';
 const DISCOVERY_PATH = '/sap/bc/adt/core/discovery';

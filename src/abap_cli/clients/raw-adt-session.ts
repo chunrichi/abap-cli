@@ -42,7 +42,10 @@ export interface RawAdtSession {
  * must call `close()` — prefer `withRawAdtSession`, which does it for you.
  */
 export async function openRawAdtSession(config: RawAdtSessionConfig): Promise<RawAdtSession> {
-  const { ADTClient } = await import('abap-adt-api');
+  // The package is CJS: source-level ESM exposes named exports, while the
+  // bundled output of a dynamic import carries them on `default`.
+  const mod = await import('abap-adt-api');
+  const { ADTClient } = mod.ADTClient ? mod : (mod as unknown as { default: typeof import('abap-adt-api') }).default;
   const client = new ADTClient(config.url, config.username, config.password, config.client, config.language, config.options);
   await client.login();
   let closed = false;

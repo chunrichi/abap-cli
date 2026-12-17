@@ -1,4 +1,4 @@
-import { adtDiscovery } from 'abap-adt-api/build/api/discovery.js';
+import type { adtDiscovery } from 'abap-adt-api/build/api/discovery.js';
 import { buildBasicAuth } from './basic-auth.js';
 import { withRawAdtSession } from './raw-adt-session.js';
 import { getPassword } from '../config/secrets.js';
@@ -44,7 +44,13 @@ const TEXTPOOL_COLLECTION = /\/sap\/bc\/adt\/textelements(?:\/|$)/i;
 export async function detectTextpoolEndpoint(
   httpClient: Parameters<typeof adtDiscovery>[0],
 ): Promise<boolean> {
-  const workspaces = await adtDiscovery(httpClient);
+  // Loaded on first network use so local commands that merely import this
+  // module (`profile` / `init`) do not pay for the ADT client package. The
+  // module is CJS: bundled dynamic imports carry its exports on `default`.
+  const mod = await import('abap-adt-api/build/api/discovery.js');
+  const discovery = mod.adtDiscovery ?? mod.default?.adtDiscovery;
+  if (!discovery) throw new CliError('SAP_ERROR', 'ADT discovery module is unavailable');
+  const workspaces = await discovery(httpClient);
   return workspaces.some((workspace) =>
     (workspace.collection ?? []).some((collection) => TEXTPOOL_COLLECTION.test(String(collection.href ?? ''))),
   );

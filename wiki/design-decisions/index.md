@@ -4,7 +4,7 @@ title: 设计决策录
 description: abap-cli 关键架构与契约决策的「为什么」— 决策 / 被否决方案 / 当前代价，便于新人和 agent 快速理解项目取舍
 tags: [abap-cli, design-decisions, architecture, adr]
 created at: 2026-09-01 00:00:00
-changed at: 2026-12-17 21:50:00
+changed at: 2026-12-18 00:20:00
 ---
 
 # 设计决策录（Design Decisions）
@@ -35,6 +35,7 @@ changed at: 2026-12-17 21:50:00
 | [019](019-mcp-stdio-server.md) | MCP stdio 门面：协议适配 CLI，默认只读 | `abap mcp` 以换行 JSON-RPC 2.0 stdio 暴露 19 个精选工具（12 只读 + 7 写/执行需 `--allow-write`）；每次调用子进程跑 CLI，结果复用文本输出契约 |
 | [020](020-portable-credential-vault.md) | 无 keychain 环境用加密文件 vault 兜底 | 原生 OS keychain 真正可用时优先；否则用 `~/.abap-cli/vault/` 的 AES-256-GCM 文件存储（0600）；修 Linux `secret-tool` 探测与错误语义，keytar 仅显式启用 |
 | [021](021-environment-connection.md) | 环境变量提供连接信息（`SAP_*`） | 运行时覆盖 profile 字段或定义无文件的 `env` 连接；`SAP_PASSWORD` 优先并跳过凭据存储；环境值不落盘，非法值按变量名报 `CONFIG_ERROR` |
+| [022](022-bundled-lazy-cli-startup.md) | 纯 Node 分发的启动优化（分包打包 + 懒加载） | 保持 JS 分发避免原生二进制签名/公证；esbuild 分包 + 重依赖按需加载 + V8 编译缓存；本地命令 ~110→30ms，SAP 命令模块 ~145→70ms |
 
 ## 阅读顺序建议
 
@@ -54,6 +55,8 @@ changed at: 2026-12-17 21:50:00
 - 改 MCP 工具目录 / 协议面 / 读写门控：先读 [019](019-mcp-stdio-server.md)
 - 改反馈链路 / 反馈文档：先读 [013](013-github-issues-feedback.md)
 - 改 profile / init 的输入与配置写入：先读 [014](014-profile-input-hardening.md)（认证边界见 [009](009-basic-auth-only.md)）
+
+- 改构建脚本 / 启动路径 / 新增重依赖：先读 [022](022-bundled-lazy-cli-startup.md)
 
 # references
 

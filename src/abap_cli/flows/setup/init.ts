@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { confirm, isCancel, select, text, password, CANCEL_SYMBOL } from '@clack/prompts';
+import { loadPrompts, isPromptCancel, type PromptCancel } from '../../core/prompts.js';
 import { getPassword, storePassword } from '../../config/secrets.js';
 import { envPassword } from '../../config/env-config.js';
 import { getSystem, listSystemNames, type SystemProfile } from '../../config/user-config.js';
@@ -12,8 +12,7 @@ import { CliError, printResult, type OutputMode } from '../../output/json.js';
 import { collectWarning } from '../../output/meta.js';
 import { toOutputPath } from '../../core/path-output.js';
 import { probeSystem, type ProbeLayerResult } from '../../clients/probe.js';
-import { checkIcfDeployment, ICF_SERVICE_VERSION, type IcfDeploymentInfo } from '../../clients/icf-version.js';
-import { probeTextpoolCapability, recordCapability } from '../../clients/textpool-capability.js';
+import type { IcfDeploymentInfo } from '../../clients/icf-version.js';
 
 export interface CollectedConfig extends SystemProfile {
   password: string;
@@ -31,8 +30,8 @@ export function str(v: string | boolean | undefined, fallback = ''): string {
 }
 
 /** Exit 130 on Ctrl+C (@clack cancel), otherwise return the value */
-export function orCancel<T>(value: T | typeof CANCEL_SYMBOL): T {
-  if (isCancel(value)) {
+export function orCancel<T>(value: T | PromptCancel): T {
+  if (isPromptCancel(value)) {
     console.log('\nAborted. No files were created.');
     process.exit(130);
   }
@@ -73,6 +72,7 @@ export async function saveProfile(name: string, profile: SystemProfile, password
 /** informational capability probe — never blocks init; only reached systems persist. */
 async function recordCapabilityIfPossible(name: string): Promise<void> {
   try {
+    const { probeTextpoolCapability, recordCapability } = await import('../../clients/textpool-capability.js');
     const cap = await probeTextpoolCapability(name);
     if (!cap.reached) return;
     await recordCapability(name, cap);
@@ -105,6 +105,7 @@ export async function handleFileOverwrite(mode: 'prompt' | 'overwrite' | 'refuse
   }
 
   if (mode === 'prompt') {
+    const { confirm } = await loadPrompts();
     const ok = orCancel(await confirm({ message: '.abap.json already exists. Overwrite?', initialValue: false }));
     if (!ok) {
       console.log('Aborted. Existing configuration preserved.');
@@ -170,12 +171,15 @@ export function outputJson(
  */
 export async function icfDeploymentCheck(mode: OutputMode, profileName?: string): Promise<IcfDeploymentInfo | undefined> {
   let icf: IcfDeploymentInfo;
+  let expectedVersion = '';
   try {
+    const { checkIcfDeployment, ICF_SERVICE_VERSION } = await import('../../clients/icf-version.js');
+    expectedVersion = ICF_SERVICE_VERSION;
     icf = await checkIcfDeployment(profileName);
   } catch (error: unknown) {
     icf = {
       status: 'unreachable',
-      expectedVersion: ICF_SERVICE_VERSION,
+      expectedVersion,
       error: { code: 'ICF_CHECK_DEGRADED', message: error instanceof Error ? error.message : String(error) },
     };
   }
@@ -328,6 +332,7 @@ async function updateWorkspaceFields(
 
 /** `abap init` (TTY wizard). Replaces the legacy `runConfigWizard`. */
 export async function runInitWizard(opts: CommandOpts, mode: OutputMode): Promise<void> {
+  const { confirm, text, password } = await loadPrompts();
   const names = listSystemNames();
 
   let systemName = '';
@@ -388,6 +393,7 @@ export async function runInitWizard(opts: CommandOpts, mode: OutputMode): Promis
 
 /** Select an existing system profile, or signal creating a new one (returns ''). */
 async function selectSystem(names: string[]): Promise<string> {
+  const { select } = await loadPrompts();
   const choice = orCancel(
     await select({
       message: 'Select a system profile',
@@ -412,6 +418,7 @@ async function selectSystem(names: string[]): Promise<string> {
  * password-manager + paste + URL simultaneously.
  */
 async function collectNewSystem(opts: CommandOpts): Promise<CollectedConfig> {
+  const { text, confirm, password } = await loadPrompts();
   const url = str(opts.url) || orCancel(await text({
     message: 'SAP URL',
     placeholder: 'https://sap.example.com',
@@ -434,8 +441,6 @@ async function collectNewSystem(opts: CommandOpts): Promise<CollectedConfig> {
     ? undefined
     : str(opts.ca) || undefined;
 
-  // Local name shadows the imported `@clack/prompts` `password` — rename so the
-  // ESM/TypeScript output doesn't trip on the inner `await password(...)` below.
   let resolvedPassword = '';
   const fromFlag = str(opts.password);
   if (fromFlag) {

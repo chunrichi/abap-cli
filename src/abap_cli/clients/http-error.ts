@@ -1,6 +1,18 @@
-import axios from 'axios';
 import { CliError, type CliErrorOptions } from '../output/json.js';
 import type { ErrorCode } from '../output/error-codes.js';
+
+/** Shape of the pieces of an axios error this classifier reads. */
+interface AxiosLikeError extends Error {
+  isAxiosError: true;
+  cause?: unknown;
+  response?: { status?: number; statusText?: string; data?: unknown };
+}
+
+/** Structural stand-in for `axios.isAxiosError` so this module (imported by
+ *  the transport probe on local commands) does not pull axios in at load. */
+function isAxiosError(error: unknown): error is AxiosLikeError {
+  return typeof error === 'object' && error !== null && (error as { isAxiosError?: unknown }).isAxiosError === true;
+}
 
 /** Shape of the body SAP answered with, exposed as `details.errorKind` so an
  *  agent can branch on it without re-sniffing the (truncated) body. */
@@ -305,7 +317,7 @@ export function classifyHttpError(
 
   if (
     status !== undefined &&
-    !axios.isAxiosError(error)
+    !isAxiosError(error)
   ) {
     // TLS handshake failures surface as AdtHttpException with status 0 and the
     // Node system error code (e.g. DEPTH_ZERO_SELF_SIGNED_CERT) on `code`.
@@ -374,7 +386,7 @@ export function classifyHttpError(
 
   // Non-Axios Node system errors (TLS, ECONNRESET, etc.) — sometimes arrive
   // directly without the AxiosError wrapper, e.g. when thrown by https.Agent.
-  if (error instanceof Error && !axios.isAxiosError(error)) {
+  if (error instanceof Error && !isAxiosError(error)) {
     const code = (error as NodeJS.ErrnoException).code;
     if (code && TLS_ERROR_CODES.has(code)) {
       return new CliError('TLS_ERROR', error.message, {
@@ -383,7 +395,7 @@ export function classifyHttpError(
     }
   }
 
-  if (axios.isAxiosError(error)) {
+  if (isAxiosError(error)) {
     // Inspect error.cause (axios wraps the underlying TLS error there).
     const cause = error.cause as NodeJS.ErrnoException | undefined;
     if (cause?.code && TLS_ERROR_CODES.has(cause.code)) {

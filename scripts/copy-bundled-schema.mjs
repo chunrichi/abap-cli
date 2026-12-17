@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Mirror src/abap_cli/schema/ into dist/schema/ so the
-// bundled AFF schemas are available alongside the compiled JS.
-// Required because `tsc` only emits .ts → .js; JSON siblings are not
+// bundled AFF schemas are available alongside the bundled JS.
+// Required because the bundler only emits JS; JSON siblings are not
 // copied automatically.
 //
 // Idempotent: removes the existing dist schema dir before re-copying,
@@ -41,7 +41,7 @@ for (const entry of fs.readdirSync(outputSchemaSrc, { withFileTypes: true })) {
   fs.cpSync(path.join(outputSchemaSrc, entry.name), path.join(outputSchemaDst, entry.name));
 }
 
-// tsc emits index.js without the exec bit, which breaks the `abap` bin symlink.
+// Give index.js the exec bit required by the `abap` bin symlink.
 const binEntry = path.join(repoRoot, 'dist', 'index.js');
 if (fs.existsSync(binEntry)) {
   fs.chmodSync(binEntry, 0o755);

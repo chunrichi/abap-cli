@@ -21,7 +21,7 @@ import { executeIcfRegister } from '../../adc/icf-register-registry.js';
 import '../../adc/icf-bootstrap.js';
 import { collectWarning } from '../../output/meta.js';
 import { toOutputPath } from '../../core/path-output.js';
-import { ICF_BASE_PATH } from '../../clients/icf-version.js';
+import { ICF_BASE_PATH } from '../../clients/icf-paths.js';
 
 export type DeployStatus = 'deployed' | 'skipped' | 'failed';
 

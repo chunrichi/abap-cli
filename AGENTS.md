@@ -18,7 +18,7 @@
 - **CLI**（`src/abap_cli/`）：TypeScript 薄客户端，所有命令都支持 `--json`（脚本 / 管道用）；命令清单唯一入口是 src/abap_cli/registry/commands.ts；`abap mcp` 提供 stdio MCP 门面（默认只读，`--allow-write` 启用写 / 执行工具）。
 - **SAP**（`abap/`）：ABAP，DDIC CRUD 的 ICF 服务处理器；开发期是全局类树（`abap/src`，32 个类），发布期由 `abap deploy` 合并为单类 handler。
 - **Agent**：`skills/` + `agents/` 是随 npm 包分发给用户的内容；`.agents/skills/` 是本仓库开发用的本地技能，不随包分发。
-- **分发**：`npm run build` 产物为 `dist/index.js`（`rootDir: src/abap_cli`）；npm 包只含 `dist`、`abap/src`、`abap/deploy.json`、`skills`、`agents`。
+- **分发**：`npm run build` = `tsc --noEmit` 类型检查 + esbuild 打包，产物为 `dist/index.js` 与懒加载命令分包 `dist/chunks/`；npm 包只含 `dist`、`abap/src`、`abap/deploy.json`、`skills`、`agents`。
 
 ## 关键约定
 
