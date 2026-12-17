@@ -132,7 +132,7 @@ skills/<name>/
 
 ## 版本
 
-- **CLI 版本**：`2.8.0-alpha.0`
+- **CLI 版本**：`2.8.0`
 - **类型注册表**：52 个类型码（`src/abap_cli/types/registry.ts`）
 - **agentskills.io 标准**：<https://agentskills.io/>
 

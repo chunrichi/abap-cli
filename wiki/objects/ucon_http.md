@@ -93,7 +93,7 @@ abap delete ZCLI_HTTP_DEMO --type UCON_HTTP --yes --json
 
 ## 验证状态
 
-mock ICF 集成闭环与单元测试已覆盖：`create → pull → push → re-pull → delete`、ICF 节点关联往返、handler 类不存在、空 handler 列表、transportable 包缺 `--tr`、缺失目标 push、`--check-only` 零 SAP 写入。**真机验证已完成**（2026-12-17，S/4HANA ABAP 757，profile `test`，ICF 2.8.0-alpha.0）：修复 handler 归并后的 ABAP 编译问题并 `abap deploy --yes` 后，`create → pull → 修改 description → push → re-pull → delete` 全链路通过；`UCONHTTPSERVHEAD` / `UCONHTTPSERVTEXT` / `UCONHTTPSERVHAND` 与 `TADIR`（`OBJECT='HTTP'`、`DEVCLASS='$TMP'`）记录核对一致，删除后四表零残留；不存在的 handler 类返回 `UCON_HTTP_HANDLER_NOT_FOUND`，缺失服务 push 返回 `OBJECT_NOT_FOUND`。ICF 节点关联（非空 `icfService`）仍只有 mock 覆盖；短文本实际落在 ICF 会话语言行（`E`），pull 的回退读取与往返正常。真机证据在 `tests/261217001-realsap-pending/`（本地，不入库）。
+mock ICF 集成闭环与单元测试已覆盖：`create → pull → push → re-pull → delete`、ICF 节点关联往返、handler 类不存在、空 handler 列表、transportable 包缺 `--tr`、缺失目标 push、`--check-only` 零 SAP 写入。**真机验证已完成**（2026-12-17，S/4HANA ABAP 757，profile `test`，ICF 2.8.0）：修复 handler 归并后的 ABAP 编译问题并 `abap deploy --yes` 后，`create → pull → 修改 description → push → re-pull → delete` 全链路通过；`UCONHTTPSERVHEAD` / `UCONHTTPSERVTEXT` / `UCONHTTPSERVHAND` 与 `TADIR`（`OBJECT='HTTP'`、`DEVCLASS='$TMP'`）记录核对一致，删除后四表零残留；不存在的 handler 类返回 `UCON_HTTP_HANDLER_NOT_FOUND`，缺失服务 push 返回 `OBJECT_NOT_FOUND`。ICF 节点关联（非空 `icfService`）仍只有 mock 覆盖；短文本实际落在 ICF 会话语言行（`E`），pull 的回退读取与往返正常。真机证据在 `tests/261217001-realsap-pending/`（本地，不入库）。
 
 # references
 

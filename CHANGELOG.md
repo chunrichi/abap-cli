@@ -6,8 +6,13 @@
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-17
+
+本版新增 MCP stdio 服务器（`abap mcp`）、`SAP_*` 环境变量连接与 Linux 无 keychain 环境的加密凭据 vault，并修复内置 ICF 服务在 S/4HANA 上无法激活、Linux `secret-tool` 探测与错误处理，以及通过 IP 地址连接时的 TLS 探测失败。没有 breaking 变更。内置 ICF 服务版本随本版统一为 2.8.0（包含真机部署修复），升级后在每个系统执行一次 `abap deploy --yes`。
+
 ### Added
 
+- **`abap mcp`（MCP stdio server）**：新增 `abap mcp` 命令，以 MCP（Model Context Protocol）stdio 服务器（换行分隔的 JSON-RPC 2.0，stdout 只输出协议消息）向 Claude Desktop / Claude Code / Cursor 等 MCP 宿主暴露 19 个精选工具。默认只读：12 个工具（`abap_whoami` / `abap_search` / `abap_inspect` / `abap_pull` / `abap_status` / `abap_diff` / `abap_select` / `abap_fields` / `abap_check` / `abap_test` / `abap_where_used` / `abap_transport`）；加 `--allow-write` 才启用 7 个写 / 执行工具（`abap_push` / `abap_create` / `abap_delete` / `abap_activate` / `abap_run` / `abap_run_report` / `abap_transport_write`）。`--workspace <dir>` 指定工作区（默认当前目录），每次工具调用在该目录运行同一 CLI，结果复用默认文本输出与 `Error [<CODE>]:` 错误行，失败以 `isError: true` 返回；工具调用串行执行并支持 MCP 取消通知，`abap mcp --schema` 可自省参数。
 - **从 `SAP_*` 环境变量读取连接信息**：现在可以用进程环境提供 SAP 连接（运行时读取，不写入 `systems.json`、`.abap.json` 或凭据存储）。`SAP_URL` / `SAP_USER` / `SAP_PASSWORD` / `SAP_CLIENT` / `SAP_LANGUAGE` / `SAP_INSECURE` / `SAP_CA` 会覆盖已绑定 profile 的同名字段；没有 `.abap.json` 绑定（或 `system` 为空 / 为 `env`）时，`SAP_URL` + `SAP_USER` 直接定义一个名为 `env` 的连接（client 默认 `100`、language 默认 `EN`），`SAP_TRANSPORT` / `SAP_PACKAGE` 填补空的工作区默认值。`SAP_PASSWORD` 优先于凭据存储并在设置后完全跳过它，因此容器 / CI / 无 keychain 的沙箱可以零文件连接。非法值报 `CONFIG_ERROR` 并指出变量名；`profile show` 显示 `envOverrides`（`SAP_PASSWORD` 设置时 `password` 为 `env`）；`doctor` 增加 `env.connection` 项（只列变量名，不输出值）；`abap profile test env` 可对 env 连接做四层探测。
 - **Linux 服务器 / 无 keychain 环境自动使用加密凭据 vault**：当系统 keychain 不可用（例如没有桌面会话、没有 D-Bus Secret Service 的 Linux 服务器或容器）时，`abap profile add/set --password` 会把密码存到 `~/.abap-cli/vault/` 下的 AES-256-GCM 加密文件（密钥与条目文件均 0600、目录 0700），不再直接报 "No keychain backend available"；会话密钥也可以持久化，session 复用恢复可用。macOS / Windows 上可用的原生 keychain 仍优先；可用 `ABAP_CLI_KEYCHAIN_BACKEND=file` 强制使用 vault，或用 `none` 禁用凭据存储。
 
