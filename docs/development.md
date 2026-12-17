@@ -8,13 +8,13 @@ Guidance for building, testing, and extending abap-cli.
 git clone <repo-url>
 cd abap-cli
 npm install
-npm run build        # tsc → dist/
+npm run build        # typecheck (tsc --noEmit) + esbuild bundle → dist/
 ```
 
 ## Build & Verify
 
 ```bash
-npm run build            # TypeScript compile check
+npm run build            # typecheck + bundle to dist/
 npm test                 # unit tests (vitest, test/unit/)
 npm run test:integration # integration tests (vitest, test/integration/; needs build)
 npm run verify           # build + unit + integration + docs:check + site:check + skills 漂移检查
@@ -23,7 +23,7 @@ node dist/index.js --help
 
 Verification is done via:
 
-1. **`npm run build`** — TypeScript compile gate
+1. **`npm run build`** — TypeScript compile (`tsc --noEmit`) + esbuild bundle gate
 2. **`npm test` (vitest)** — unit tests in `test/unit/` covering command option contracts, error codes, output envelope, config handling, and SAP wire mappings
 3. **`npm run test:integration` (vitest)** — process-level tests in `test/integration/` that spawn the built CLI (`dist/index.js`) or drive the mock ADT server over real HTTP; run `npm run build` first
 4. **`output-contract-audit.test.ts`** — automated check that all CLI errors carry the correct category/exit-code mapping, that text-mode errors print `Error [<CODE>]:`, and that `meta` appears in a JSON envelope only when there are warnings
@@ -62,7 +62,7 @@ test/
 命令参考与 skill 速查不是手写的，由各命令模块自己的 schema 常量（`src/abap_cli/commands/<cmd>.ts#SCHEMA`；共享信封字段取 `commands/schema-helpers.ts`）生成：
 
 ```bash
-npm run build        # 先生成 dist（生成器从编译产物读取 schema）
+npm run build        # 先打包生成 dist（生成器从构建产物读取 schema 与命令清单）
 npm run docs:build   # 写 docs/commands.md、skills/*/references/commands-quick.md、命令索引与 README 命令表
 npm run docs:check   # 只校验不写；已并入 npm run verify，CI / 发布闸门都会跑
 ```

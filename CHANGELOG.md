@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **更快的命令启动**：CLI 构建产物改为按命令分包打包，本地命令（`profile`、`init`、`doctor`、`validate:aff`、`session`、`mcp` 等）不再加载 SAP 协议层与交互提示依赖；SAP 连接相关的库（`abap-adt-api`、`axios`、`ajv` 等）只在真正使用时加载。命令行为、输出与 `--schema` 契约保持不变。
+
 ## [2.8.0] - 2026-12-17
 
 本版新增 MCP stdio 服务器（`abap mcp`）、`SAP_*` 环境变量连接与 Linux 无 keychain 环境的加密凭据 vault，并修复内置 ICF 服务在 S/4HANA 上无法激活、Linux `secret-tool` 探测与错误处理，以及通过 IP 地址连接时的 TLS 探测失败。没有 breaking 变更。内置 ICF 服务版本随本版统一为 2.8.0（包含真机部署修复），升级后在每个系统执行一次 `abap deploy --yes`。

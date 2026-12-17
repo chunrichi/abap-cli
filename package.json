@@ -26,7 +26,8 @@
     "node": "^24.22.1"
   },
   "scripts": {
-    "build": "npm run clean && tsc && node scripts/copy-bundled-schema.mjs",
+    "build": "npm run clean && npm run typecheck && node scripts/build.mjs && node scripts/copy-bundled-schema.mjs",
+    "typecheck": "tsc --noEmit",
     "dev": "tsc --watch",
     "start": "node dist/index.js",
     "prepublishOnly": "npm run verify",
@@ -70,6 +71,7 @@
   "devDependencies": {
     "@types/node": "^24.19.2",
     "@vitest/coverage-v8": "^5.1.0",
+    "esbuild": "^0.28.2",
     "playwright": "^1.62.1",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"

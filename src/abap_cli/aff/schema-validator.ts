@@ -17,10 +17,14 @@ import * as fs from 'fs/promises';
 import * as fsSync from 'fs';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
-import Ajv2020Import from 'ajv/dist/2020.js';
-import addFormatsImport from 'ajv-formats';
+import { createRequire } from 'module';
 import { CliError } from '../output/json.js';
 import { schemaPathFor, resolveMirrorRoot } from './schema-paths.js';
+
+// ajv is loaded on first validation instead of at module load: this module is
+// pulled in by flows that only occasionally validate, and compiling schemas
+// is a cost non-validating commands should not pay during startup.
+const require = createRequire(import.meta.url);
 
 const MIRROR_ROOT = resolveMirrorRoot().root;
 
@@ -35,10 +39,6 @@ interface AjvLike {
   removeSchema(key: string | { key?: string }): void;
 }
 type AjvCtor = new (opts: Record<string, unknown>) => AjvLike;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const Ajv2020 = (Ajv2020Import as any)?.default?.default ?? (Ajv2020Import as any)?.default ?? (Ajv2020Import as any)?.Ajv2020;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const addFormats = (addFormatsImport as any)?.default ?? addFormatsImport;
 
 interface ErrorObject {
   instancePath: string;
@@ -81,8 +81,15 @@ const _compiled = new Map<string, CompiledEntry>();
  *  callers from racing the same compile. Resolves with the CompiledEntry. */
 const _inflight = new Map<string, Promise<CompiledEntry>>();
 
-function getAjv(): InstanceType<typeof Ajv2020> {
+function getAjv(): AjvLike {
   if (!_ajv) {
+    // ajv v8 CJS default-import interop: constructors live on `.default`.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const ajvModule = require('ajv/dist/2020.js') as any;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const formatsModule = require('ajv-formats') as any;
+    const Ajv2020 = (ajvModule?.default?.default ?? ajvModule?.default ?? ajvModule?.Ajv2020 ?? ajvModule) as AjvCtor;
+    const addFormats = (formatsModule?.default ?? formatsModule) as (ajv: AjvLike) => void;
     // strict:false — the official AFF schemas include vocab keywords like
     // `enumTitles`/`enumDescriptions` which are not in Draft 2020-12 standard.
     // We still validate Draft 2020-12 core keywords (anyOf/oneOf/if-then-else/
@@ -94,7 +101,7 @@ function getAjv(): InstanceType<typeof Ajv2020> {
     });
     addFormats(_ajv);
   }
-  return _ajv;
+  return _ajv as AjvLike;
 }
 
 /** Resolve + load + compile the schema for a type, returning the cached entry.

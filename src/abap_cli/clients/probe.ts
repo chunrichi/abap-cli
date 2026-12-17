@@ -8,7 +8,7 @@ import { assertSupportedAuth } from '../config/validation.js';
 import { CliError } from '../output/json.js';
 import { classifyHttpError } from './http-error.js';
 import { buildBasicAuth } from './basic-auth.js';
-import { ICF_BASE_PATH } from './icf-version.js';
+import { ICF_BASE_PATH } from './icf-paths.js';
 import { withRawAdtSession } from './raw-adt-session.js';
 
 /** Per-layer result of `profile test <name>`. */

@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { text, password, confirm, isCancel, CANCEL_SYMBOL } from '@clack/prompts';
+import { loadPrompts, isPromptCancel, type PromptCancel } from '../../core/prompts.js';
 import { getSystem, loadUserConfig, deleteSystem, listSystemNames, type SystemProfile } from '../../config/user-config.js';
 import { getPassword, storePassword, deletePassword } from '../../config/secrets.js';
 import { envOverrideNamesForStored, envPassword } from '../../config/env-config.js';
@@ -15,8 +15,8 @@ import { fingerprint, collectOrphanPems } from '../../config/ca-store.js';
 import { applyPemsToProfileWithTimestamp, upsertProfileWithPems } from '../../config/profile-pems.js';
 
 /** Exit 130 on Ctrl+C (@clack cancel), otherwise return the value */
-export function orCancel<T>(value: T | typeof CANCEL_SYMBOL): T {
-  if (isCancel(value)) {
+export function orCancel<T>(value: T | PromptCancel): T {
+  if (isPromptCancel(value)) {
     console.log('\nAborted.');
     process.exit(130);
   }
@@ -279,6 +279,7 @@ export async function runDelete(name: string, yes: boolean, mode: OutputMode): P
 
   if (!yes) {
     if (process.stdin.isTTY) {
+      const { confirm } = await loadPrompts();
       const ok = orCancel(await confirm({ message: `Delete connection profile '${name}'?`, initialValue: false }));
       if (!ok) {
         console.log('Aborted. Connection profile kept.');
@@ -418,6 +419,7 @@ async function interactiveSet(
   profile: SystemProfile,
   mode: OutputMode,
 ): Promise<void> {
+  const { text, password, confirm } = await loadPrompts();
   const updated: SystemProfile = { ...profile };
   const url = orCancel(await text({ message: 'URL', initialValue: updated.url }));
   if (url) {

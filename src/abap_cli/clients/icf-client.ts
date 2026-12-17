@@ -4,7 +4,7 @@ import { buildBasicAuth } from './basic-auth.js';
 import { CliError } from '../output/json.js';
 import type { ErrorCode } from '../output/error-codes.js';
 import { classifyHttpError } from './http-error.js';
-import { ICF_BASE_PATH } from './icf-version.js';
+import { ICF_BASE_PATH } from './icf-paths.js';
 import { ICF_WHOAMI_PATH, type SystemIdentity } from './system-identity.js';
 
 export interface IcfResponse<T = unknown> {
