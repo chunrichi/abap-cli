@@ -1,4 +1,5 @@
 import * as tls from 'node:tls';
+import { isIP } from 'node:net';
 import type { ADTClient } from 'abap-adt-api';
 import { getSystem, upsertSystem } from '../config/user-config.js';
 import { getPassword } from '../config/secrets.js';
@@ -282,6 +283,18 @@ function isEccOldRelease(kernelRelease: string | undefined): boolean {
   return parsed < 753;
 }
 
+/**
+ * SNI servername for a TLS connection: hostnames only. RFC 6066 forbids IP
+ * literals in SNI; Node 22 emitted DEP0123 and ignored them while Node 24/26
+ * reject `options.servername` set to an IP (ERR_INVALID_ARG_VALUE), which
+ * broke `profile test` against SAP systems addressed by IP.
+ */
+export function tlsServernameForHost(host: string): string | undefined {
+  const bare = host.startsWith('[') && host.endsWith(']') ? host.slice(1, -1) : host;
+  if (!bare || isIP(bare) !== 0) return undefined;
+  return bare;
+}
+
 /** TLS layer — raw handshake for https URLs; http is trivially ok. */
 function probeTls(config: ProbeConfig): Promise<ProbeLayerResult> {
   if (!config.url.startsWith('https://')) {
@@ -298,27 +311,35 @@ function probeTls(config: ProbeConfig): Promise<ProbeLayerResult> {
       resolve({ ok: false, error: { code: 'CONFIG_ERROR', message: `Invalid URL: ${config.url}` } });
       return;
     }
-    const socket = tls.connect(
-      {
-        host,
-        port,
-        servername: host,
-        rejectUnauthorized: !config.insecure,
-        ca: config.caPem ? [config.caPem] : undefined,
-      },
-      () => {
-        socket.destroy();
-        resolve({ ok: true });
-      },
-    );
-    socket.on('error', (err) => {
+    const servername = tlsServernameForHost(host);
+    let socket: tls.TLSSocket;
+    const onError = (err: unknown): void => {
       const classified = classifyHttpError(err);
       resolve({
         ok: false,
         error: { code: classified.code, message: classified.message },
         nextSteps: classified.nextSteps,
       });
-    });
+    };
+    try {
+      socket = tls.connect(
+        {
+          host,
+          port,
+          ...(servername ? { servername } : {}),
+          rejectUnauthorized: !config.insecure,
+          ca: config.caPem ? [config.caPem] : undefined,
+        },
+        () => {
+          socket.destroy();
+          resolve({ ok: true });
+        },
+      );
+    } catch (err) {
+      onError(err);
+      return;
+    }
+    socket.on('error', onError);
   });
 }
 

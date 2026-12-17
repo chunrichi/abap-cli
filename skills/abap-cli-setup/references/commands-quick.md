@@ -16,7 +16,7 @@ abap init [options]
 | `--url <url>` | SAP system URL (TTY wizard only). |
 | `--client <client>` | SAP client number. |
 | `--username <user>` | SAP username. |
-| `--password <password>` | SAP password (stored in keychain). |
+| `--password <password>` | SAP password (stored in the credential store). |
 | `--language <language>` | SAP language. |
 | `--insecure` | Skip SSL certificate verification (development only). |
 | `--ca <path>` | PEM CA certificate to import into ~/.abap-cli/certificates/ and bind to this profile. |
@@ -60,8 +60,8 @@ abap profile <command> [options]
 | `--client <client>` | SAP client number. |
 | `--username <user>` | SAP username. |
 | `--language <lang>` | SAP language. |
-| `--password <password>` | Password (stores credential in keychain). |
-| `--remove-password` | Drop the stored password from keychain. |
+| `--password <password>` | Password (stored in the credential store). |
+| `--remove-password` | Drop the stored password from the credential store. |
 | `--insecure` | Skip SSL certificate verification (development only). |
 | `--ca <path>` | PEM CA certificate to import into ~/.abap-cli/certificates/ and bind to this profile. |
 | `--clear-ca` | Remove the CA certificate setting. |

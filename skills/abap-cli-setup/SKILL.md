@@ -14,7 +14,7 @@ metadata:
 ## 接入前提
 
 - agent skills 由 `abap init --agent <agents|copilot|claude|cursor|generic>` 安装（随 npm 包分发），无需手工拷贝。
-- 1.0.0 只支持 basic auth（SAP 用户名 + OS keychain 密码）：依赖 OAuth（BTP ABAP Environment / trial）、SAML SSO 或 X.509 证书认证的系统无法连接。
+- 1.0.0 只支持 basic auth（SAP 用户名 + 凭据存储中的密码：OS keychain，或无 keychain 的 Linux 自动用 `~/.abap-cli/vault/` 加密 vault）：依赖 OAuth（BTP ABAP Environment / trial）、SAML SSO 或 X.509 证书认证的系统无法连接。
 
 ## 何时用
 
@@ -58,7 +58,7 @@ metadata:
 └── 要接入 MCP 宿主（Claude Desktop / Claude Code / Cursor）？
 │   └── → abap mcp --workspace <dir> [--allow-write]    # stdio JSON-RPC；默认 12 个只读工具，19 个含 7 个写/执行
 └── debug 400 "Session Timed Out" auth 错误？
-    └── → abap session info [--profile <name>]    # 确认 cookie jar 状态；session jar 内容用 AES-256-GCM 加密（keychain）
+    └── → abap session info [--profile <name>]    # 确认 cookie jar 状态；session jar 内容用 AES-256-GCM 加密（密钥在凭据存储）
 ```
 
 ## 错误恢复（本 skill 专属错误码）
@@ -67,7 +67,7 @@ metadata:
 |---|---|
 | `CONFIG_ERROR` (exit 3) | 检查 `.abap.json` / `~/.abap-cli/systems.json` JSON 语法；重新 `abap init` |
 | `TLS_ERROR` (exit 4) | `profile add <name> --insecure`（自签证书）或 `--ca <pem>` |
-| `AUTH_ERROR` (exit 5) | `profile test <name>` 诊断；重写 keychain 密码（`profile set <name> --password '***'`） |
+| `AUTH_ERROR` (exit 5) | `profile test <name>` 诊断；重写凭据存储中的密码（`profile set <name> --password '***'`） |
 | `NO_TRANSPORT` (exit 7) | `transport list --open` 查 → 没有则 `transport create "..." --package $PKG` |
 | `TRANSPORT_CREATE_FAILED` | 描述非空；用户须有 developer 权限 |
 | `ACTIVATION_FAILED` (exit 7) | **仅 ICF 部署语境**：ICF handler 激活失败；走 `inspect <obj> --activation` 复检 → `activate --yes`（后两步跳 `abap-cli-edit`） |
@@ -81,7 +81,7 @@ metadata:
 ## 通用规则
 
 1. **默认不加 `--json`**：读文本输出；失败时 stderr 首行是 `Error [<code>]: ...`（结构化错误码，不是自由文本），按下方错误表分支；脚本 / 管道需要字段时才加 `--json`
-2. **密码走 keychain**：`profile add/set` 写入，**不**通过命令行传明文
+2. **密码走凭据存储**：`profile add/set` 写入（OS keychain 或 Linux 上的加密 file vault），**不**通过命令行传明文
 3. **多系统用 profile**：每个系统一个 profile，切换用 `--profile <name>`
 4. **`profile test` 退出码反映最差失败层**：TLS→4 / AUTH→5 / ADT-ICF→6
 5. **跨 skill handoff**：`deploy` 修 `abap-cli-data` 的 `WRAPPER_NOT_DEPLOYED`；`transport create` 修 `abap-cli-edit` 的 `NO_TRANSPORT`

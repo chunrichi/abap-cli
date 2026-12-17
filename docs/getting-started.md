@@ -40,7 +40,7 @@ abap init --profile dev --tr DEVK900001 --package ZDEV --yes
 abap init --agent agents    # vendor-neutral; or copilot / claude / cursor / generic
 ```
 
-Global **system profiles** are stored under `~/.abap-cli/systems.json`; `abap init` writes a `.abap.json` in the current directory referencing the chosen profile. The password is stored in the OS keychain, never in plain text.
+Global **system profiles** are stored under `~/.abap-cli/systems.json`; `abap init` writes a `.abap.json` in the current directory referencing the chosen profile. The password is stored in the credential store — the OS keychain when usable, otherwise the encrypted file vault under `~/.abap-cli/vault/` — never in plain text.
 
 ### Interactive
 

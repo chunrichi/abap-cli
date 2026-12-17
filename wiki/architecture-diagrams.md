@@ -141,7 +141,7 @@ sequenceDiagram
 ```mermaid
 flowchart TD
   Start["profile add / init"] --> Auth["buildBasicAuth(sap)"]
-  Auth --> P["sap.password<br/>（OS keychain）"]
+  Auth --> P["sap.password<br/>（OS keychain / 加密 vault）"]
   Auth --> T["TLS options<br/>--ca / --insecure<br/>→ https.Agent"]
   P --> Apply["ADTClient password + ClientOptions"]
   T --> Apply

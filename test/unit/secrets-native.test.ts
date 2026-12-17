@@ -59,7 +59,7 @@ function makeSpawnSuccess(stdout = '', stderr = '', code = 0) {
   const handlers: Record<string, Array<(b: Buffer) => void>> = {};
   const closeHandlers: Array<(code: number | null) => void> = [];
   const errorHandlers: Array<(e: Error) => void> = [];
-  const stdin = { end: vi.fn() };
+  const stdin = { end: vi.fn(), on: vi.fn() };
 
   const child = {
     stdout: { on: (ev: string, cb: (b: Buffer) => void) => { (handlers[ev] ??= []).push(cb); } },
@@ -300,7 +300,7 @@ describe('secrets (native backend dispatcher)', () => {
       expect(await backend.get('PROD', 'password')).toBe('hunter2');
     });
 
-    it('returns null on exit code 1 (item not found)', async () => {
+    it('returns null on exit code 1 with silent stderr (item not found)', async () => {
       execFileMock.mockImplementation(makeExecFileOk());
       const faked = makeSpawnSuccess('', '', 1);
       spawnMock.mockImplementation(() => {
@@ -310,6 +310,62 @@ describe('secrets (native backend dispatcher)', () => {
 
       const backend = await resolveBackend();
       expect(await backend.get('PROD', 'password')).toBeNull();
+    });
+
+    it('treats exit 1 with a D-Bus error on get as CONFIG_ERROR, not "not found"', async () => {
+      execFileMock.mockImplementation(makeExecFileOk());
+      const faked = makeSpawnSuccess(
+        '',
+        'secret-tool: The name org.freedesktop.secrets was not provided by any .service files\n',
+        1,
+      );
+      spawnMock.mockImplementation(() => {
+        setImmediate(() => faked.fire());
+        return faked.child;
+      });
+
+      const backend = await resolveBackend();
+      await expect(backend.get('PROD', 'password')).rejects.toMatchObject({ code: 'CONFIG_ERROR' });
+    });
+
+    it('wraps store failures as CONFIG_ERROR instead of a raw UNKNOWN error', async () => {
+      execFileMock.mockImplementation(makeExecFileOk());
+      const faked = makeSpawnSuccess(
+        '',
+        'secret-tool: The name org.freedesktop.secrets was not provided by any .service files\n',
+        1,
+      );
+      spawnMock.mockImplementation(() => {
+        setImmediate(() => faked.fire());
+        return faked.child;
+      });
+
+      const backend = await resolveBackend();
+      await expect(backend.set('PROD', 'password', 'hunter2')).rejects.toMatchObject({ code: 'CONFIG_ERROR' });
+    });
+
+    it('probes the Secret Service instead of relying on secret-tool --help', async () => {
+      execFileMock.mockImplementation(makeExecFileOk());
+      let faked = makeSpawnSuccess('', '', 1);
+      spawnMock.mockImplementation(() => {
+        setImmediate(() => faked.fire());
+        return faked.child;
+      });
+
+      const backend = await resolveBackend();
+      await expect(backend.isAvailable()).resolves.toBe(true);
+      expect(spawnMock).toHaveBeenCalledWith(
+        'secret-tool',
+        ['lookup', 'service', 'abap-cli', 'account', '__abap_cli_probe__'],
+        expect.any(Object),
+      );
+
+      faked = makeSpawnSuccess(
+        '',
+        'secret-tool: The name org.freedesktop.secrets was not provided by any .service files\n',
+        1,
+      );
+      await expect(backend.isAvailable()).resolves.toBe(false);
     });
   });
 
@@ -353,23 +409,42 @@ describe('secrets (native backend dispatcher)', () => {
       expect(backend.name).toBe('native-macos');
     });
 
-    it('falls back to keytar when the native helper is unsupported', async () => {
-      // Pretend the current OS is 'aix' so native is unsupported, but keytar
-      // module is loadable in the test environment (it's in optionalDeps).
+    it('falls back to the portable file vault when the native helper is unsupported', async () => {
+      // Pretend the current OS is 'aix' so native is unsupported.
       delete process.env.ABAP_CLI_KEYCHAIN_BACKEND;
       platformMock.mockReturnValue('aix');
-      // No execFile mocks needed — keytar's `tryCreateKeytarBackend` will
-      // either succeed (keytar is installed) or return null. Either way the
-      // dispatcher should not hang.
-      try {
-        const backend = await resolveBackend();
-        // native is unsupported here, so keytar must be the resolved backend.
-        expect(['keytar', 'native']).toContain(backend.name);
-      } catch (error) {
-        // Acceptable if keytar is also absent in the test environment — the
-        // error must be CONFIG_ERROR, not a TypeError or hang.
-        expect((error as { code?: string }).code).toBe('CONFIG_ERROR');
-      }
+      const backend = await resolveBackend();
+      expect(backend.name).toBe('file');
+    });
+
+    it('uses the file vault on Linux when no Secret Service is reachable', async () => {
+      delete process.env.ABAP_CLI_KEYCHAIN_BACKEND;
+      platformMock.mockReturnValue('linux');
+      execFileMock.mockImplementation(makeExecFileOk());
+      const faked = makeSpawnSuccess(
+        '',
+        'secret-tool: The name org.freedesktop.secrets was not provided by any .service files\n',
+        1,
+      );
+      spawnMock.mockImplementation(() => {
+        setImmediate(() => faked.fire());
+        return faked.child;
+      });
+      const backend = await resolveBackend();
+      expect(backend.name).toBe('file');
+    });
+
+    it('keeps the native Linux backend when the Secret Service answers the probe', async () => {
+      delete process.env.ABAP_CLI_KEYCHAIN_BACKEND;
+      platformMock.mockReturnValue('linux');
+      execFileMock.mockImplementation(makeExecFileOk());
+      const faked = makeSpawnSuccess('', '', 1);
+      spawnMock.mockImplementation(() => {
+        setImmediate(() => faked.fire());
+        return faked.child;
+      });
+      const backend = await resolveBackend();
+      expect(backend.name).toBe('native-linux');
     });
   });
 });

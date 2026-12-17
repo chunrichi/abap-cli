@@ -47,7 +47,7 @@ src/abap_cli/
 │   └── xslt/             # XSLT pair (.xslt.json metadata + .xslt.xml source) mapping + line-ending normalisation
 ├── types/                # TYPE_REGISTRY — object-type metadata single source of truth
 ├── clients/              # AdtClientWrapper (abap-adt-api + cookie-aware HTTP transport), ADT blueSource AFF resources (adt-blue-source), ICF client + version check, connection probe, basic auth
-├── config/               # .abap.json + user system profiles, keychain (secrets.ts), CA, profile export/import
+├── config/               # .abap.json + user system profiles, credential store (secrets.ts + file vault), CA, export/import
 ├── session/              # session store (env/home/workspace) + cookie policy + lifecycle state machine
 ├── core/                 # cross-layer utilities: object/transport resolution, limits, path output, confirmation
 ├── aff/                  # vendored AFF schema resolution + validation

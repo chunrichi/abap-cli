@@ -320,12 +320,11 @@ export async function runDoctorChecks(opts: DoctorOptions = {}): Promise<DoctorR
     }
   }
 
-  // Dependency sanity, part 2: a working OS keychain backend should be
-  // available. Native backend (cmdkey / security / secret-tool) is preferred;
-  // keytar is an optional fallback. The dispatcher resolves the active backend
-  // and we surface its `isAvailable()` probe result so users see a clear hint
-  // when their environment lacks the necessary tools (e.g. Linux without
-  // libsecret-tools AND without the optional keytar dependency).
+  // Dependency sanity, part 2: a working credential store should be
+  // available. Native OS keychain (cmdkey / security / secret-tool) is preferred
+  // when usable; the encrypted file vault under ~/.abap-cli/vault is the
+  // portable fallback (headless Linux servers, containers). The dispatcher
+  // resolves the active backend and we surface its isAvailable() probe result.
   let keychainOk = false;
   let keychainDetail = '';
   try {
@@ -333,12 +332,12 @@ export async function runDoctorChecks(opts: DoctorOptions = {}): Promise<DoctorR
     const backend = await resolveBackend();
     if (await backend.isAvailable()) {
       keychainOk = true;
-      keychainDetail = `keychain backend '${backend.name}' available`;
+      keychainDetail = `credential store '${backend.name}' available`;
     } else {
-      keychainDetail = `keychain backend '${backend.name}' reported unavailable`;
+      keychainDetail = `credential store '${backend.name}' reported unavailable`;
     }
   } catch (error: unknown) {
-    keychainDetail = `no keychain backend available: ${error instanceof Error ? error.message : String(error)}`;
+    keychainDetail = `no credential store available: ${error instanceof Error ? error.message : String(error)}`;
   }
 
   const depsOk = depProblems.length === 0 && keychainOk;
@@ -352,7 +351,7 @@ export async function runDoctorChecks(opts: DoctorOptions = {}): Promise<DoctorR
           [...depProblems, keychainOk ? '' : keychainDetail].filter(Boolean).join('; '),
           depProblems.length > 0
             ? 'Reinstall the CLI so its runtime dependencies are present: `npm i -g abap-cli` (or `npm install` in a checkout).'
-            : 'Install libsecret-tools (Linux) or set ABAP_CLI_KEYCHAIN_BACKEND=keytar with the keytar dependency installed.',
+            : 'Ensure your home directory is writable: the encrypted file vault lives under ~/.abap-cli/vault. No Secret Service (D-Bus keyring) is required on Linux. For a specific backend set ABAP_CLI_KEYCHAIN_BACKEND=file / native.',
           verbose ? depsDetail : undefined,
         ),
   );
@@ -486,7 +485,15 @@ async function addSessionItems(
       ),
     );
   } else {
-    push(environment, okInfo('session.key', 'Session key: OS keychain.'));
+    let label = 'credential store';
+    try {
+      const { resolveBackend } = await import('../../config/secrets.js');
+      const backend = await resolveBackend();
+      label = backend.name === 'file' ? 'encrypted file vault' : `OS keychain (${backend.name})`;
+    } catch {
+      // Fall back to the generic label when the backend probe is inconclusive.
+    }
+    push(environment, okInfo('session.key', `Session key: ${label}.`));
   }
 }
 

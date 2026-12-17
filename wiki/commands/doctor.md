@@ -42,9 +42,9 @@ abap doctor [--verbose] [--strict] [--fix [--yes]]
 - `env.tls`: OpenSSL 运行时存在
 - `env.install`: 当前进程加载的 CLI 版本与安装布局（npm install / source checkout / linked checkout；纯诊断，永不失败）
 - `env.config`: `~/.abap-cli/systems.json` 可读可解析
-- `env.deps`: `ajv` / `ajv-formats` 可加载 + OS keychain 后端可用
+- `env.deps`: `ajv` / `ajv-formats` 可加载 + 凭据存储后端可用（OS keychain，或 Linux 无 keychain 时的加密 file vault）
 - `session.store`: 会话存储目录是否可写（`ABAP_CLI_SESSION_DIR` → `~/.abap-cli/sessions` → `<workspace>/.abap-cli/sessions`）；都不可写时 err 并提示设置 `ABAP_CLI_SESSION_DIR`（此时复用关闭、每条命令登录+登出）
-- `session.key`: 会话密钥来源（OS keychain / 派生密钥 / 测试后端），纯诊断不阻断
+- `session.key`: 会话密钥来源（OS keychain / 加密 file vault / 派生密钥 / 测试后端），纯诊断不阻断
 
 ### config
 
@@ -118,7 +118,7 @@ Agent 只需读 `data.ok` 一个布尔值判断环境是否可用（任何 envir
 - `data.ok` 描述**本次检查时**的状态：`--fix --yes` 会在修复后重新诊断，因此 `ok` / `remaining` 是修复后的真值；`fixed` 是本轮应用的修复数。
 - `--strict` 与 `--fix` 可组合：修复后仍有 err 项才退出 3。
 - `--fix` 的 `target` 是 home 锚定路径（`~/.abap-cli`），不是 cwd-relative；只有 workspace 内的路径才走 [path-output](path-output.md) 契约。
-- doctor 不联网、不连 SAP：`env.deps` 的 keychain 探测只调本地后端；连接问题请用 `abap profile test`。
+- doctor 不联网、不连 SAP：`env.deps` 的凭据存储探测只调本地后端；连接问题请用 `abap profile test`。
 
 ## Examples
 
