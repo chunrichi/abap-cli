@@ -3,6 +3,13 @@ import * as path from 'path';
 import * as os from 'os';
 import { createRequire } from 'module';
 import { assertValidProfile } from '../../config/validation.js';
+import {
+  ENV_SYSTEM_NAME,
+  isEnvConnectionComplete,
+  readEnvConnection,
+  resolveEffectiveProfile,
+  type EnvConnection,
+} from '../../config/env-config.js';
 import { findWorkspaceConfig } from '../../config/project-config.js';
 import { toOutputPath } from '../../core/path-output.js';
 import { nodeSatisfies } from './node-runtime.js';
@@ -260,6 +267,30 @@ export async function runDoctorChecks(opts: DoctorOptions = {}): Promise<DoctorR
           'Install Node.js 24.22.1+ (Node 24 LTS).',
         ),
   );
+
+  // Connection-related SAP_* environment variables, if any. Values are never
+  // echoed (SAP_PASSWORD is a secret); only the variable names are listed.
+  let envConnection: EnvConnection | null = null;
+  let envConnectionIssue: string | undefined;
+  try {
+    envConnection = readEnvConnection();
+    if (isEnvConnectionComplete(envConnection)) {
+      // Validates URL/client/language/insecure values the same way loadConfig does.
+      resolveEffectiveProfile(null, process.env);
+    }
+  } catch (error: unknown) {
+    envConnectionIssue = error instanceof Error ? error.message : String(error);
+  }
+  const envUsable = envConnection !== null && isEnvConnectionComplete(envConnection) && !envConnectionIssue;
+  if (envConnectionIssue) {
+    push(
+      environment,
+      errItem('env.connection', envConnectionIssue, 'Fix or unset the offending SAP_* environment variable.'),
+    );
+  } else if (envConnection && envConnection.present.length > 0) {
+    const names = envConnection.present.join(', ');
+    push(environment, okInfo('env.connection', `Connection environment: ${names}`, names));
+  }
   push(
     environment,
     process.versions.openssl
@@ -295,9 +326,11 @@ export async function runDoctorChecks(opts: DoctorOptions = {}): Promise<DoctorR
   push(
     environment,
     sys.error
-      ? errItem('env.config', sys.error.message, sys.error.suggestion)
+      ? sys.error.missing && envUsable
+        ? okInfo('env.config', 'not required when the connection comes from the environment', verbose ? configPath : undefined)
+        : errItem('env.config', sys.error.message, sys.error.suggestion)
       : okItem('env.config', verbose ? configPath : undefined),
-    sys.error?.missing ? INIT_SUGGESTION_KEY : undefined,
+    sys.error?.missing && !envUsable ? INIT_SUGGESTION_KEY : undefined,
   );
 
   // Dependency sanity, part 1: packages that the shipped `dist` imports
@@ -384,13 +417,21 @@ export async function runDoctorChecks(opts: DoctorOptions = {}): Promise<DoctorR
     try {
       const ws = JSON.parse(fs.readFileSync(workspacePath, 'utf-8')) as { system?: string };
       activeSystem = ws.system;
-      if (activeSystem && !(activeSystem in sys.systems)) {
+      const workspaceLabel = toOutputPath(path.relative(cwd, workspacePath)) || '.abap.json';
+      if (activeSystem === ENV_SYSTEM_NAME && envUsable && !(activeSystem in sys.systems)) {
+        push(
+          config,
+          okItem('config.active', verbose ? `active system: env (environment connection, ${workspaceLabel})` : undefined),
+        );
+      } else if (activeSystem && !(activeSystem in sys.systems)) {
         push(
           config,
           errItem(
             'config.active',
             `Workspace references unknown system '${activeSystem}'.`,
-            `Create the profile: abap profile add ${activeSystem} --url <url> --username <user>`,
+            envUsable
+              ? `Use the environment connection (set "system": "${ENV_SYSTEM_NAME}" in ${workspaceLabel}) or create the profile: abap profile add ${activeSystem} --url <url> --username <user>`
+              : `Create the profile: abap profile add ${activeSystem} --url <url> --username <user>`,
           ),
         );
       } else if (activeSystem) {
@@ -398,8 +439,13 @@ export async function runDoctorChecks(opts: DoctorOptions = {}): Promise<DoctorR
           config,
           okItem(
             'config.active',
-            verbose ? `active system: ${activeSystem} (${toOutputPath(path.relative(cwd, workspacePath)) || '.abap.json'})` : undefined,
+            verbose ? `active system: ${activeSystem} (${workspaceLabel})` : undefined,
           ),
+        );
+      } else if (envUsable) {
+        push(
+          config,
+          okInfo('config.active', 'Connection from environment (no system binding).'),
         );
       }
     } catch (error: unknown) {
@@ -409,6 +455,11 @@ export async function runDoctorChecks(opts: DoctorOptions = {}): Promise<DoctorR
         errItem('config.active', `Cannot parse workspace config: ${message}`, 'Fix or delete .abap.json, then re-run abap doctor.'),
       );
     }
+  } else if (envUsable) {
+    push(
+      config,
+      okInfo('config.workspace', 'Connection from environment (SAP_URL/SAP_USER); no .abap.json required.'),
+    );
   } else {
     push(
       config,

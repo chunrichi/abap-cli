@@ -169,6 +169,15 @@ describe('ensureTextpoolCapability (lazy refresh of missing/legacy records)', ()
     expect(upsertSystem).toHaveBeenCalled();
   });
 
+  it('returns the probed capability for an env-only connection that has no stored profile', async () => {
+    getSystem.mockReturnValue(null);
+    const detect = vi.fn(async () => true);
+    const cap = await ensureTextpoolCapability('env', detect);
+    expect(detect).toHaveBeenCalledTimes(1);
+    expect(cap).toMatchObject({ read: true, write: true, method: TEXTPOOL_PROBE_METHOD });
+    expect(upsertSystem).not.toHaveBeenCalled();
+  });
+
   it('keeps the cached record when detection fails', async () => {
     const legacy = { read: false, write: true, checkedAt: '2026-10-30T00:00:00Z' };
     getSystem.mockReturnValue({ ...profile, adtTextpool: legacy });

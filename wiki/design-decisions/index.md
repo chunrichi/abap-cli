@@ -4,7 +4,7 @@ title: 设计决策录
 description: abap-cli 关键架构与契约决策的「为什么」— 决策 / 被否决方案 / 当前代价，便于新人和 agent 快速理解项目取舍
 tags: [abap-cli, design-decisions, architecture, adr]
 created at: 2026-09-01 00:00:00
-changed at: 2026-12-17 21:00:00
+changed at: 2026-12-17 21:50:00
 ---
 
 # 设计决策录（Design Decisions）
@@ -34,6 +34,7 @@ changed at: 2026-12-17 21:00:00
 | [018](018-agent-text-output.md) | agent 默认读文本输出，`--json` 退回脚本 | 文本错误行带 `Error [<code>]:`，配合退出码即可分支；信封只留 warning；`--json` 只给脚本 / 管道 / `select` / `--schema` |
 | [019](019-mcp-stdio-server.md) | MCP stdio 门面：协议适配 CLI，默认只读 | `abap mcp` 以换行 JSON-RPC 2.0 stdio 暴露 19 个精选工具（12 只读 + 7 写/执行需 `--allow-write`）；每次调用子进程跑 CLI，结果复用文本输出契约 |
 | [020](020-portable-credential-vault.md) | 无 keychain 环境用加密文件 vault 兜底 | 原生 OS keychain 真正可用时优先；否则用 `~/.abap-cli/vault/` 的 AES-256-GCM 文件存储（0600）；修 Linux `secret-tool` 探测与错误语义，keytar 仅显式启用 |
+| [021](021-environment-connection.md) | 环境变量提供连接信息（`SAP_*`） | 运行时覆盖 profile 字段或定义无文件的 `env` 连接；`SAP_PASSWORD` 优先并跳过凭据存储；环境值不落盘，非法值按变量名报 `CONFIG_ERROR` |
 
 ## 阅读顺序建议
 
@@ -44,6 +45,7 @@ changed at: 2026-12-17 21:00:00
 - 改 formats/ 的文件格式或 wire 映射：先读 [008](008-formats-artifact-contract.md)
 - 改本地落盘布局 / 文件名规则：先读 [010](010-aff-flat-layout.md)（历史背景见 [003](003-typesubdir-layout.md)）
 - 改 keychain / 凭据存储：先读 [020](020-portable-credential-vault.md) 与 [011](011-macos-keychain-native-backend.md)（历史认证背景见 [009](009-basic-auth-only.md)）
+- 改连接配置来源 / `SAP_*` 环境变量 / 密码解析：先读 [021](021-environment-connection.md)
 - 改会话复用 / SM04 相关行为：先读 [015](015-session-lifecycle.md)
 - 改内置 ICF 服务的源码布局 / deploy 形态：先读 [012](012-icf-dev-global-release-merged.md)
 - 改 AFF 对象（APLO/CHDO/EVTB/SMBC/ENHO/ENHS）的通道与能力：先读 [016](016-aff-over-icf-vs-adt-bluesource.md)

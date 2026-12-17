@@ -9,9 +9,9 @@ changed at: 2026-12-01 22:40:00
 
 # abap profile
 
-管理全局连接 profiles（021 — 原 `abap connection` 更名；`use` 移除，绑定工作区由 `abap init --profile <name>` 承担）。存储：`~/.abap-cli/systems.json`（mode 0600，含 `formatVersion`）+ 凭据存储（密码：OS keychain；不可用时自动用 `~/.abap-cli/vault/` 加密文件 vault）。零数据迁移。
+管理全局连接 profiles（021 — 原 `abap connection` 更名；`use` 移除，绑定工作区由 `abap init --profile <name>` 承担）。存储：`~/.abap-cli/systems.json`（mode 0600，含 `formatVersion`）+ 凭据存储（密码：OS keychain；不可用时自动用 `~/.abap-cli/vault/` 加密文件 vault）。零数据迁移。运行时 `SAP_*` 环境变量可覆盖连接字段或定义无文件的 `env` 连接（见下文“环境变量覆盖”）。
 
-登录方式只有 **basic auth**：SAP username + 密码（HTTP Basic），密码只存凭据存储（OS keychain 或 Linux 无 keychain 时的加密 vault）；`--ca` / `--insecure` 只影响 TLS 信任，不是独立认证方式。
+登录方式只有 **basic auth**：SAP username + 密码（HTTP Basic），密码存凭据存储（OS keychain 或 Linux 无 keychain 时的加密 vault），或由运行时环境变量 `SAP_PASSWORD` 临时提供（不落盘，优先于凭据存储）；`--ca` / `--insecure` 只影响 TLS 信任，不是独立认证方式。
 
 ## Usage
 
@@ -89,6 +89,16 @@ abap profile add <name> --url <url> --username <user> --password '<pwd>'
 
 - **ADT runtime cache（034）**：`profile test` 在 adt layer 成功时主动探测 ADT runtime tier + API capabilities 并缓存到 `systems[].runtime: { tier, icfSetupBlocked, source, apiCapabilities: { icf, httpService, steampunkMarkers? }, probedAt }`。`deploy` 优先读 cache，缺时再 `probeAdtRuntime`。`profile test --json` 本身不变（runtime 仍只在 adt 路径内部缓存）。
 - **`use` 已移除**：绑定工作区用 `abap init --profile <name>`
+
+## 环境变量覆盖（`SAP_*`）
+
+连接信息可来自进程环境，不写 `systems.json` / `.abap.json` / 凭据存储：
+
+- `SAP_URL` / `SAP_USER` / `SAP_PASSWORD` / `SAP_CLIENT` / `SAP_LANGUAGE` / `SAP_INSECURE` / `SAP_CA` 在运行时覆盖已解析 profile 的同名字段（只覆盖实际设置的变量）；`SAP_PASSWORD` 优先于凭据存储并完全跳过它。
+- 没有绑定 profile（无 `.abap.json`，或 `system` 缺失 / 为 `"env"`）时，`SAP_URL` + `SAP_USER` 定义完整的 `env` 连接（client 默认 `100`、language 默认 `EN`）；`SAP_TRANSPORT` / `SAP_PACKAGE` 填补空的工作区默认值。
+- 环境值只存在于进程环境；`profile add/set/export` 仍只管理存储 profile，`export --with-passwords` 不导出环境密码。`profile show` 列出 `envOverrides`（仅变量名），`SAP_PASSWORD` 设置时 `password` 报 `env`；`doctor` 的 `env.connection` 只列变量名。
+- 非法值报 `CONFIG_ERROR` 并带 `details.env`（如 `Invalid SAP_CLIENT: expected a 3-digit client`）；只设 `SAP_URL` 不设 `SAP_USER` 报 `Incomplete environment connection` 并指明缺失变量。
+- `.abap.json` 绑定到**不存在**的存储 profile 时仍报 `CONFIG_ERROR`（不会静默回退到 env）；要用环境连接可省略 `system` 或写 `"system": "env"`。`abap profile test env` 对 `env` 连接做四层探测。
 
 ## CA 证书生命周期（`--ca`）
 

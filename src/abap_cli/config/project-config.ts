@@ -1,6 +1,16 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { getPassword } from './secrets.js';
+import {
+  ENV_SYSTEM_NAME,
+  envConnectionStamp,
+  getRuntimePassword,
+  hasAnyEnvConnection,
+  incompleteEnvConnectionError,
+  readEnvConnection,
+  readEnvWorkspace,
+  resolveEffectiveProfile,
+  type EffectiveProfile,
+} from './env-config.js';
 import { getSystem } from './user-config.js';
 import { readCa } from './ca-store.js';
 import { assertSupportedAuth } from './validation.js';
@@ -64,7 +74,7 @@ interface LoadedConfig {
  * same isolation guarantee, simpler invalidation.
  */
 let cachedByCwd: Map<string, LoadedConfig> | null = null;
-let cachedMtimesByCwd: Map<string, { configPath: number; systemsPath: number }> | null = null;
+let cachedMtimesByCwd: Map<string, { configPath: number; systemsPath: number; envStamp: string }> | null = null;
 
 const SYSTEMS_PATH = userConfigPath();
 
@@ -158,16 +168,23 @@ export async function loadConfig(options: LoadConfigOptions | string = {}): Prom
   if (!cachedMtimesByCwd) cachedMtimesByCwd = new Map();
 
   const mtimes = currentMtimes(configPath);
+  const envStamp = envConnectionStamp();
   const cachedMtimes = cachedMtimesByCwd.get(cacheKey);
   const cached = cachedByCwd.get(cacheKey);
-  if (!cached || !cachedMtimes || cachedMtimes.configPath !== mtimes.configPath || cachedMtimes.systemsPath !== mtimes.systemsPath) {
+  if (
+    !cached ||
+    !cachedMtimes ||
+    cachedMtimes.configPath !== mtimes.configPath ||
+    cachedMtimes.systemsPath !== mtimes.systemsPath ||
+    cachedMtimes.envStamp !== envStamp
+  ) {
     const fresh = await loadFileConfig(configPath);
     cachedByCwd.set(cacheKey, fresh);
-    cachedMtimesByCwd.set(cacheKey, mtimes);
+    cachedMtimesByCwd.set(cacheKey, { ...mtimes, envStamp });
   }
 
   const live = cachedByCwd.get(cacheKey)!;
-  const password = opts.withSecret === false ? '' : (await getPassword(live.systemName)) || '';
+  const password = opts.withSecret === false ? '' : (await getRuntimePassword(live.systemName)) || '';
   return {
     sap: { ...live.sap, password },
     transport: live.transport,
@@ -191,25 +208,43 @@ async function loadFileConfig(configPath: string | null): Promise<LoadedConfig> 
     }
   }
 
-  const systemName = workspace.system || '';
-  const profile = systemName ? getSystem(systemName) : null;
-  if (!profile) {
+  const env = readEnvConnection();
+  const envWorkspace = readEnvWorkspace();
+  const boundSystem = workspace.system || '';
+  const stored = boundSystem ? getSystem(boundSystem) : null;
+
+  let systemName = boundSystem;
+  let effective: EffectiveProfile | null = null;
+
+  if (stored) {
+    assertSupportedAuth(boundSystem, stored);
+    effective = resolveEffectiveProfile(stored, process.env);
+  } else if (!boundSystem || boundSystem === ENV_SYSTEM_NAME) {
+    effective = resolveEffectiveProfile(null, process.env);
+    if (effective) systemName = ENV_SYSTEM_NAME;
+  }
+
+  if (!effective) {
+    if ((!boundSystem || boundSystem === ENV_SYSTEM_NAME) && hasAnyEnvConnection(env)) {
+      throw incompleteEnvConnectionError(env);
+    }
     throw new CliError(
       'CONFIG_ERROR',
-      systemName
-        ? `System profile '${systemName}' not found.`
+      boundSystem
+        ? `System profile '${boundSystem}' not found.`
         : 'Missing "system" in .abap.json.',
       {
-        nextSteps: profileRecovery(systemName || undefined),
-        example: profileExample(systemName || undefined),
+        nextSteps: profileRecovery(boundSystem || undefined),
+        example: profileExample(boundSystem || undefined),
         references: CONFIG_ERROR_REFERENCE,
-        details: systemName
-          ? { missing: ['system profile'], profile: systemName }
+        details: boundSystem
+          ? { missing: ['system profile'], profile: boundSystem }
           : { missing: ['system'] },
       },
     );
   }
-  assertSupportedAuth(systemName, profile);
+
+  const profile = effective.profile;
 
   // Validate required fields
   const missingFields: string[] = [];
@@ -244,8 +279,8 @@ async function loadFileConfig(configPath: string | null): Promise<LoadedConfig> 
       systemType: profile.systemType,
       sessionPolicy: profile.sessionPolicy,
     },
-    transport: workspace.transport || '',
-    package: workspace.package || '',
+    transport: workspace.transport || envWorkspace.transport || '',
+    package: workspace.package || envWorkspace.package || '',
     adtTextpool: profile.adtTextpool,
     systemVersion: profile.systemVersion,
   };

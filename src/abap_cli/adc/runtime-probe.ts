@@ -1,5 +1,4 @@
-import { getSystem } from '../config/user-config.js';
-import { getPassword } from '../config/secrets.js';
+import { getEffectiveProfile, getRuntimePassword } from '../config/env-config.js';
 import { readCaCertificate, type SapConfig } from '../config/project-config.js';
 import { CliError } from '../output/json.js';
 import { buildBasicAuth } from '../clients/basic-auth.js';
@@ -69,8 +68,8 @@ export interface IcfApiCapabilities {
  * caller treats this as "assume on-prem behaviour".
  */
 export async function probeAdtRuntime(profileName: string): Promise<RuntimeProbeResult> {
-  const profile = getSystem(profileName);
-  if (!profile) {
+  const effective = getEffectiveProfile(profileName);
+  if (!effective) {
     return {
       runtime: 'unknown',
       source: 'none',
@@ -78,6 +77,7 @@ export async function probeAdtRuntime(profileName: string): Promise<RuntimeProbe
       error: { code: 'CONFIG_ERROR', message: `Connection profile '${profileName}' not found.` },
     };
   }
+  const profile = effective.profile;
   if (profile.unsupportedAuth) {
     return {
       runtime: 'unknown',
@@ -89,7 +89,7 @@ export async function probeAdtRuntime(profileName: string): Promise<RuntimeProbe
       },
     };
   }
-  const password = (await getPassword(profileName)) || '';
+  const password = (await getRuntimePassword(profileName)) || '';
   const sap: SapConfig = {
     url: profile.url,
     client: profile.client || '100',

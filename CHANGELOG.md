@@ -8,6 +8,7 @@
 
 ### Added
 
+- **从 `SAP_*` 环境变量读取连接信息**：现在可以用进程环境提供 SAP 连接（运行时读取，不写入 `systems.json`、`.abap.json` 或凭据存储）。`SAP_URL` / `SAP_USER` / `SAP_PASSWORD` / `SAP_CLIENT` / `SAP_LANGUAGE` / `SAP_INSECURE` / `SAP_CA` 会覆盖已绑定 profile 的同名字段；没有 `.abap.json` 绑定（或 `system` 为空 / 为 `env`）时，`SAP_URL` + `SAP_USER` 直接定义一个名为 `env` 的连接（client 默认 `100`、language 默认 `EN`），`SAP_TRANSPORT` / `SAP_PACKAGE` 填补空的工作区默认值。`SAP_PASSWORD` 优先于凭据存储并在设置后完全跳过它，因此容器 / CI / 无 keychain 的沙箱可以零文件连接。非法值报 `CONFIG_ERROR` 并指出变量名；`profile show` 显示 `envOverrides`（`SAP_PASSWORD` 设置时 `password` 为 `env`）；`doctor` 增加 `env.connection` 项（只列变量名，不输出值）；`abap profile test env` 可对 env 连接做四层探测。
 - **Linux 服务器 / 无 keychain 环境自动使用加密凭据 vault**：当系统 keychain 不可用（例如没有桌面会话、没有 D-Bus Secret Service 的 Linux 服务器或容器）时，`abap profile add/set --password` 会把密码存到 `~/.abap-cli/vault/` 下的 AES-256-GCM 加密文件（密钥与条目文件均 0600、目录 0700），不再直接报 "No keychain backend available"；会话密钥也可以持久化，session 复用恢复可用。macOS / Windows 上可用的原生 keychain 仍优先；可用 `ABAP_CLI_KEYCHAIN_BACKEND=file` 强制使用 vault，或用 `none` 禁用凭据存储。
 
 ### Fixed

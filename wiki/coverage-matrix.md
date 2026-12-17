@@ -175,6 +175,7 @@ abap-cli 的终极目标：**用 CLI + agent 覆盖绝大部分 SAP 内支持的
 | 删除 profile | `profile delete` | ✅ | 非 TTY 需 --yes |
 | 导入/导出 profile | `profile export/import` | ✅ | |
 | Basic auth（user/password） | `profile add --password` | ✅ | 唯一登录方式；密码在凭据存储（OS keychain 或 Linux 加密 vault） |
+| 环境变量连接（`SAP_*`） | 环境变量 + `whoami` / `profile test env` | ✅ | `SAP_URL`/`SAP_USER` 定义无文件 `env` 连接；`SAP_PASSWORD` 覆盖并跳过凭据存储；其余字段运行时覆盖 profile；不落盘 |
 | 历史 auth profile 迁移 | `profile show/set` | ✅ | 旧 cert/SSO/OAuth profile → basic |
 | 路径解析 | — | ✅ | BTP trial 包路径校验 |
 | 会话 cookie 查看 | `session info` | ✅ | 只读 |
@@ -218,7 +219,7 @@ abap-cli 的终极目标：**用 CLI + agent 覆盖绝大部分 SAP 内支持的
 | --json / --pretty-json | `--json / --pretty-json` | ✅ | 全部命令 |
 | MCP stdio server | `abap mcp` | 🟡 | JSON-RPC 2.0 stdio 协议适配 CLI；19 个精选工具（12 只读 + 7 写/执行需 `--allow-write`）；mock ADT 集成闭环通过，真实 MCP 宿主与真机写路径未验证 |
 | Skill bundle | `init --agent` | ✅ | agents/copilot/claude/cursor/generic |
-| Wiki | `wiki/` | ✅ | 119 篇（命令页 33 个） |
+| Wiki | `wiki/` | ✅ | 121 篇（命令页 33 个） |
 | 命令文档生成 | `scripts/gen-docs.mjs`（docs:check 入 verify） | ✅ | 单一事实源 |
 | 错误码自描述 | `CliError.references` | ✅ | 指向 skills/.../references/errors.md |
 | Release notes | `CHANGELOG.md` | ✅ | Keep a Changelog |

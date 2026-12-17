@@ -101,6 +101,45 @@ describe('probeSystem session lifecycle', () => {
     expect(mocks.logout).toHaveBeenCalledTimes(1);
   });
 
+  it('never persists env-overridden fields and skips the credential store when SAP_PASSWORD is set', async () => {
+    mocks.upsertSystem.mockClear();
+    mocks.getPassword.mockClear();
+    process.env.SAP_USER = 'ENVUSER';
+    process.env.SAP_PASSWORD = 'env-secret';
+    try {
+      const probe = await probeSystem('sys');
+      expect(probe.adt.ok).toBe(true);
+      expect(mocks.getPassword).not.toHaveBeenCalled();
+      expect(mocks.upsertSystem).toHaveBeenCalled();
+      for (const call of mocks.upsertSystem.mock.calls) {
+        expect((call[1] as { username?: string }).username).toBe('dev');
+      }
+      expect(JSON.stringify(mocks.upsertSystem.mock.calls)).not.toContain('ENVUSER');
+    } finally {
+      delete process.env.SAP_USER;
+      delete process.env.SAP_PASSWORD;
+    }
+  });
+
+  it('probes an env-only connection without a stored profile', async () => {
+    mocks.getSystem.mockReturnValue(null);
+    mocks.upsertSystem.mockClear();
+    mocks.getPassword.mockClear();
+    process.env.SAP_URL = 'http://127.0.0.1:9';
+    process.env.SAP_USER = 'ENVUSER';
+    process.env.SAP_PASSWORD = 'env-secret';
+    try {
+      const probe = await probeSystem('env');
+      expect(probe.adt.ok).toBe(true);
+      expect(mocks.getPassword).not.toHaveBeenCalled();
+      expect(mocks.upsertSystem).not.toHaveBeenCalled();
+    } finally {
+      delete process.env.SAP_URL;
+      delete process.env.SAP_USER;
+      delete process.env.SAP_PASSWORD;
+    }
+  });
+
   it('reports a login failure as the auth layer and does not probe further', async () => {
     mocks.login.mockRejectedValue(new Error('401 Unauthorized'));
 

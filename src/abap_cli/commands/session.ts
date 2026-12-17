@@ -19,7 +19,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { CliError, printResult, printSchema, jsonFromCommand, type OutputMode, type CommandSchema } from '../output/json.js';
 import { loadConfig, findWorkspaceConfig, type ProjectConfig } from '../config/project-config.js';
-import { getSystem } from '../config/user-config.js';
+import { getEffectiveProfile } from '../config/env-config.js';
 import { SESSION_KEYCHAIN_ACCOUNT } from '../config/secrets.js';
 import { CONFIG_ERROR_REFERENCE } from '../config/recovery.js';
 import { computeSystemHash, hasStatefulSessionCookie, type SessionJar } from '../session/jar.js';
@@ -338,13 +338,14 @@ function humanizeInfo(d: SessionInfoData): string {
 
 /** Build a minimal ProjectConfig from a named profile (no SAP call). */
 function loadConfigForProfile(profileName: string): ProjectConfig {
-  const profile = getSystem(profileName);
-  if (!profile) {
+  const effective = getEffectiveProfile(profileName);
+  if (!effective) {
     throw new CliError('CONFIG_ERROR', `System profile '${profileName}' not found.`, {
       nextSteps: [`Run 'abap profile add ${profileName} ...' to create it.`],
       example: `abap profile add ${profileName} --url <url> --username <user>`,
     });
   }
+  const profile = effective.profile;
   const configPath = findWorkspaceConfig() ?? path.join(process.cwd(), '.abap.json');
   let workspace: Record<string, unknown> = {};
   if (fs.existsSync(configPath)) {

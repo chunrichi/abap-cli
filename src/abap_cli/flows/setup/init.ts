@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { confirm, isCancel, select, text, password, CANCEL_SYMBOL } from '@clack/prompts';
 import { getPassword, storePassword } from '../../config/secrets.js';
+import { envPassword } from '../../config/env-config.js';
 import { getSystem, listSystemNames, type SystemProfile } from '../../config/user-config.js';
 import { upsertProfileWithPems } from '../../config/profile-pems.js';
 import { assertSupportedAuth, assertValidProfile, assertValidProfileName, normalizeProfileUrl } from '../../config/validation.js';
@@ -457,13 +458,16 @@ async function collectNewSystem(opts: CommandOpts): Promise<CollectedConfig> {
 }
 
 /**
- * Resolve the user password. Lookup order: keychain > --password > TTY prompt
- * (stored back to the keychain).
+ * Resolve the user password. Lookup order: stored > --password > SAP_PASSWORD
+ * > TTY prompt (stored back to the credential store). An environment password
+ * is runtime-only and never persisted by init.
  */
 async function resolvePassword(profileName: string, explicit: string | undefined): Promise<string> {
   const stored = (await getPassword(profileName)) || '';
   if (stored) return stored;
   if (explicit) return explicit;
+  const fromEnv = envPassword();
+  if (fromEnv) return fromEnv;
   if (process.stdin.isTTY) {
     const { password: promptPassword } = await import('@clack/prompts');
     const entered = await promptPassword({

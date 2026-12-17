@@ -146,6 +146,83 @@ describe('doctor-checks', () => {
     expect(report.config.find((i) => i.key === 'config.workspace')).toBeUndefined();
   });
 
+  it('env-only connection makes missing systems.json and .abap.json non-errors', async () => {
+    process.env.SAP_URL = 'https://env.example:44300';
+    process.env.SAP_USER = 'ENVUSER';
+    process.env.SAP_PASSWORD = 'super-secret';
+    try {
+      const report = await run({ home, cwd });
+      const connection = report.environment.find((i) => i.key === 'env.connection');
+      expect(connection?.status).toBe('ok');
+      expect(connection?.message).toContain('SAP_URL');
+      expect(connection?.message).toContain('SAP_USER');
+      expect(connection?.message).toContain('SAP_PASSWORD');
+      expect(JSON.stringify(report)).not.toContain('super-secret');
+      expect(report.environment.find((i) => i.key === 'env.config')?.status).toBe('ok');
+      expect(report.config.find((i) => i.key === 'config.workspace')?.status).toBe('ok');
+      expect(report.ok).toBe(true);
+      expect(report.nextSteps).toEqual([]);
+    } finally {
+      delete process.env.SAP_URL;
+      delete process.env.SAP_USER;
+      delete process.env.SAP_PASSWORD;
+    }
+  });
+
+  it('accepts the reserved env system binding with a complete environment', async () => {
+    process.env.SAP_URL = 'https://env.example:44300';
+    process.env.SAP_USER = 'ENVUSER';
+    try {
+      fs.writeFileSync(path.join(cwd, '.abap.json'), JSON.stringify({ system: 'env' }, null, 2) + '\n');
+      const report = await run({ home, cwd, verbose: true });
+      expect(report.config.find((i) => i.key === 'config.active')?.status).toBe('ok');
+      expect(report.config.find((i) => i.key === 'config.active')?.detail).toContain('environment connection');
+      expect(report.ok).toBe(true);
+    } finally {
+      delete process.env.SAP_URL;
+      delete process.env.SAP_USER;
+    }
+  });
+
+  it('reports env overrides for a stored profile without leaking the password', async () => {
+    writeSystems(home, {
+      mock: { url: 'http://localhost:8080', client: '100', username: 'MOCKUSER', language: 'EN' },
+    });
+    fs.writeFileSync(path.join(cwd, '.abap.json'), JSON.stringify({ system: 'mock' }, null, 2) + '\n');
+    process.env.SAP_PASSWORD = 'top-secret';
+    try {
+      const report = await run({ home, cwd });
+      const connection = report.environment.find((i) => i.key === 'env.connection');
+      expect(connection?.status).toBe('ok');
+      expect(connection?.message).toBe('Connection environment: SAP_PASSWORD');
+      expect(JSON.stringify(report)).not.toContain('top-secret');
+      expect(report.config.find((i) => i.key === 'config.active')?.status).toBe('ok');
+      expect(report.ok).toBe(true);
+    } finally {
+      delete process.env.SAP_PASSWORD;
+    }
+  });
+
+  it('reports invalid SAP_* environment values as env.connection err', async () => {
+    process.env.SAP_URL = 'https://env.example:44300';
+    process.env.SAP_USER = 'ENVUSER';
+    process.env.SAP_PASSWORD = 'top-secret';
+    process.env.SAP_INSECURE = 'maybe';
+    try {
+      const report = await run({ home, cwd });
+      const connection = report.environment.find((i) => i.key === 'env.connection');
+      expect(connection?.status).toBe('err');
+      expect(connection?.message).toContain('SAP_INSECURE');
+      expect(JSON.stringify(report)).not.toContain('top-secret');
+      expect(report.ok).toBe(false);
+    } finally {
+      delete process.env.SAP_URL;
+      delete process.env.SAP_USER;
+      delete process.env.SAP_PASSWORD;
+      delete process.env.SAP_INSECURE;
+    }
+  });
+
   it('child .abap.json wins over an ancestor .abap.json', async () => {
     writeSystems(home, {
       mock: { url: 'http://localhost:8080', client: '100', username: 'MOCKUSER', language: 'EN' },
