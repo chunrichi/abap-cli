@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **内置 ICF 服务真机部署激活失败**：`abap deploy --yes` 合并后的 handler 在真实 S/4HANA 系统上激活失败——UCON HTTP 服务相关代码存在非法的参数类型写法、SQL 子句顺序与动态调用参数类型不匹配，JOBD 动态表访问的宿主变量缺少 `@` 转义。修复后内置服务可正常部署激活，UCON_HTTP 真机闭环与 textpool ADT 写入验证通过；升级到包含本修复的版本后执行一次 `abap deploy --yes`。
+
 ## [2.8.0-alpha.0] - 2026-12-15
 
 `abap mcp` 的 alpha 预览：新增 MCP stdio 服务器，让 Claude Desktop / Claude Code / Cursor 等 MCP 宿主能直接调用 abap-cli 的精选工具。用 `npm install -g abap-cli@alpha` 安装；正式版发布前命令选项、工具目录与返回内容仍可能调整。本预发布版没有 ABAP 侧功能变化，内置 ICF 服务版本随 CLI 统一为 2.8.0-alpha.0，如果提示服务版本过旧，执行一次 `abap deploy --yes`。

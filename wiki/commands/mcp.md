@@ -154,8 +154,10 @@ Error [INVALID_ARGUMENT]: Workspace directory not found: /path/missing
 
 ## 真机证据
 
-- 本地验证：`test/integration/mcp-stdio.test.ts` 以真实 `dist/index.js mcp` 进程 + mock ADT 验证了握手、`tools/list` 只读过滤、`tools/call abap_select` 返回人类表格输出、CLI 失败透传为 `isError`、非法 JSON 的 `-32700`、`--allow-write` 暴露写工具；`--allow-write` 的真实写路径尚未连真机执行（默认系统 profile `test` 当时返回 401）。
+- 本地验证：`test/integration/mcp-stdio.test.ts` 以真实 `dist/index.js mcp` 进程 + mock ADT 验证了握手、`tools/list` 只读过滤、`tools/call abap_select` 返回人类表格输出、CLI 失败透传为 `isError`、非法 JSON 的 `-32700`、`--allow-write` 暴露写工具。
+- 真机验证（S/4HANA ABAP 757，profile `test`）：stdio 下只读工具 `abap_whoami` / `abap_search` / `abap_fields` / `abap_select` 返回真实系统结果；`--allow-write` 下 `abap_push`（textpool 文件 → activated）与 `abap_run_report` 成功执行。真机证据在 `tests/261217001-realsap-pending/`（本地，不入库）。
 - 尚未在 Claude Desktop / Claude Code / Cursor 实机宿主中做端到端连接验证。
+- 已知噪声：子进程 stderr 有告警时（如本机 Node 22 针对 IP 地址的 TLS `DEP0123` DeprecationWarning）会附加在 tool result 文本末尾。
 
 # More
 
