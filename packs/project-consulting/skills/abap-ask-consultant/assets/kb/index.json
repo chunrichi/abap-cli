@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "updated": "2026-12-17",
+  "note": "Compact starter KB for the project-consulting pack. Add project-specific entries here (same shape) to extend coverage locally.",
+  "entries": [
+    {
+      "id": "BC-01",
+      "module": "BC",
+      "title": "会话超时与 Session Timed Out",
+      "keywords": ["session", "超时", "timed out", "400", "SM04", "会话"],
+      "body": "现象：命令报 400 或 Session Timed Out / 会话堆积 SM04。\n1. 先看本地会话存储：`abap session info`，必要时 `abap session reset`。\n2. 检查 profile 的 sessionPolicy（reuse / always-logout）。\n3. 若退出登录端点被禁用（403），CLI 会优先走 ADT 会话关闭；仍有残留时在 SM04 清理。\n4. 容器/CI 环境建议每次独立会话或 always-logout，避免共享会话目录。",
+      "sources": ["wiki/commands/session.md", "docs/configuration.md"]
+    },
+    {
+      "id": "BC-02",
+      "module": "BC",
+      "title": "内置 ICF 服务部署与版本",
+      "keywords": ["deploy", "icf", "部署", "sap/abap_cli", "outdated", "版本", "select 失败"],
+      "body": "依赖内置 ICF 的命令（select/fields/whoami/DDIC create 等）报 WRAPPER_NOT_DEPLOYED 或版本过期：\n1. `abap deploy status` 看 not_deployed/outdated；\n2. `abap deploy --yes` 安装/升级（发布期为 3 个全局类，开发期 `--dev` 为全局类树）；\n3. 升级 CLI 后 ICF 版本统一，需再执行一次 `abap deploy --yes`；\n4. 权限：需要创建/激活仓库对象的开发权限，以及 ICF 服务 `/sap/abap_cli` 的访问授权。",
+      "sources": ["wiki/commands/deploy.md"]
+    },
+    {
+      "id": "BC-03",
+      "module": "BC",
+      "title": "传输请求基础（SE01/SE09/SE10）",
+      "keywords": ["transport", "传输", "请求", "DEVK", "task", "release", "SE09"],
+      "body": "CLI 的传输命令是 ADT Transport Organizer 的薄封装：\n- `abap transport list --open` 看当前用户可修改的请求；`transport show <REQ>` 看对象；\n- 非本地包对象 push/create 必须挂在请求上（`--tr` 或自动解析）；\n- `transport check <obj>` 只读报告会记录到哪个请求/是否被阻塞；\n- `transport release <REQ> --yes` 是破坏性动作，先看 `--dry-run`；\n- 本地包以 `$` 开头（如 `$TMP`）免传输。",
+      "sources": ["wiki/commands/transport.md"]
+    },
+    {
+      "id": "SD-01",
+      "module": "SD",
+      "title": "销售订单/交货单核心 T-code 速查",
+      "keywords": ["SD", "销售", "订单", "交货单", "VA01", "VA03", "VL01N", "VF01"],
+      "body": "常用入口（用 `abap tcode <CODE>` 在现场核对）：\n- 销售订单：VA01 创建 / VA02 修改 / VA03 显示 / VA05 列表；\n- 交货单：VL01N 创建 / VL02N 修改 / VL03N 显示；\n- 开票：VF01 创建 / VF03 显示；\n- 定价条件：VK11/VK12/VK13；\n- 客户主数据：XD01/XD02/XD03。\nSoD 提示：VA01/VA02 与 VK11/VK12/V.23 不宜同角色（见 project-pm 的 SoD 规则库）。",
+      "sources": ["common knowledge; verify with abap tcode"]
+    },
+    {
+      "id": "SD-02",
+      "module": "SD",
+      "title": "销售报表常见取数表",
+      "keywords": ["SD", "报表", "销售报表", "VBRK", "VBRP", "VBAP", "VBAK", "表"],
+      "body": "开票（billing）事实表：VBRK 抬头 / VBRP 行（VBELN、POSNR、NETWR、MWSBK、KUNAG、FKDAT）；\n订单：VBAK 抬头 / VBAP 行（ERDAT、NETWR、KWMENG）；\n交货：LIKP 抬头 / LIPS 行；\n报表口径提示：按 FKDAT 还是 ERDAT、是否含取消开票（FKSTO）、币种换算（KURRF）决定结果；用 `abap fields <T>` 核对具体字段名。",
+      "sources": ["common knowledge; verify with abap fields"]
+    },
+    {
+      "id": "MM-01",
+      "module": "MM",
+      "title": "采购流程 T-code 速查",
+      "keywords": ["MM", "采购", "PR", "PO", "ME51N", "ME21N", "MIGO", "MIRO"],
+      "body": "常用入口（用 `abap tcode <CODE>` 现场核对）：\n- 采购申请：ME51N 创建 / ME53N 显示；\n- 采购订单：ME21N 创建 / ME22N 修改 / ME23N 显示；审批 ME28/ME29N；\n- 收货：MIGO（或 MB01/MB31）；\n- 发票校验：MIRO / MIR4；\nSoD 提示：申请与审批、下单与收货不宜同角色。",
+      "sources": ["common knowledge; verify with abap tcode"]
+    },
+    {
+      "id": "FI-01",
+      "module": "FI",
+      "title": "FI 凭证与供应商付款 T-code",
+      "keywords": ["FI", "财务", "凭证", "FB50", "F-02", "F110", "付款", "供应商"],
+      "body": "常用入口（用 `abap tcode <CODE>` 现场核对）：\n- 总账/凭证：F-02、FB50、FB03 显示；\n- 供应商主数据：FK01/XK01 创建，FK02/XK02 修改；\n- 自动付款：F110；\n- 期间控制：OB52；\nSoD 提示：供应商主数据维护与付款执行不宜同角色。",
+      "sources": ["common knowledge; verify with abap tcode"]
+    }
+  ]
+}

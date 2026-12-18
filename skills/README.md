@@ -66,7 +66,7 @@ cp agents/abap-developer.agent.md <your-project>/.claude/agents/
 | skill | scope | 覆盖命令 | 一句话职责 |
 |---|---|---|---|
 | **`abap-cli`** | meta | `report-stuck` | 入口路由层：按意图分发到 4 个领域 skill + 1 个方法论 skill；本地卡死留痕；CLI 反馈直接提 GitHub issue |
-| **`abap-cli-setup`** | workspace-and-sap | `init` `profile` `doctor` `whoami` `transport` `deploy` `session` `types` `mcp` | 环境就绪：工作区、凭证、诊断、传输请求、ICF 部署、session、MCP stdio server、TADIR 映射 |
+| **`abap-cli-setup`** | workspace-and-sap | `init` `profile` `doctor` `whoami` `transport` `deploy` `session` `types` `mcp` `pack` | 环境就绪：工作区、凭证、诊断、传输请求、ICF 部署、session、MCP stdio server、TADIR 映射、可选技能包安装（`abap pack`） |
 | **`abap-cli-search`** | sap（只读） | `search` `where-used` `inspect` `tcode` `diff` `status` `dumps` | 元数据探查：不改对象、不加锁、不写 transport；`dumps` 列 ST22 dump |
 | **`abap-cli-edit`** | sap（写） | `pull` `push` `check` `create`（含 `create local`）`activate` `delete` `list` `mime` `validate:aff` | 写路径：源码/DDIC/MIME 的拉取、创建、修改、推送、激活、删除；类型码以 `src/abap_cli/types/registry.ts` 为准（当前 52 个注册类型，`DEVC` / `SRVB` 有 create/pull/delete 但无 push，`SUCU` 只删除本地包授权组，`ENHO` / `ENHS` 只读仅 pull） |
 | **`abap-cli-data`** | sap（只读消费） | `select` `fields` `run` `run-report` `test` | 运行时消费：查表/字段、跑类、跑报表、跑 ABAP Unit；全程只读 |
@@ -120,15 +120,36 @@ skills/<name>/
 - `abap-cli`（meta）：无专属错误码（`report-stuck` 只用公共 `USAGE`）
 - 公共错误（`INVALID_ARGUMENT` / `USAGE` / `VALIDATION_ERROR` / `SAP_ERROR` 等）在涉及它的每个 skill 中各自内联，不做 cross-reference
 
-## 命令覆盖核对（33 CLI 命令）
+## 命令覆盖核对（34 CLI 命令）
 
-- ✅ `abap-cli-setup`：`init` `profile` `doctor` `whoami` `transport` `deploy` `session` `types` `mcp` — **9 顶层**
+- ✅ `abap-cli-setup`：`init` `profile` `doctor` `whoami` `transport` `deploy` `session` `types` `mcp` `pack` — **10 顶层**
 - ✅ `abap-cli-search`：`search` `where-used` `inspect` `tcode` `diff` `status` `dumps` — **7 顶层**
 - ✅ `abap-cli-edit`：`pull` `push` `check` `create`（含 `create local`）`activate` `publish` `unpublish` `delete` `list` `mime` `validate:aff` — **11 顶层 + `create local` 子命令**
 - ✅ `abap-cli-data`：`select` `fields` `run` `run-report` `test` — **5 顶层**
 - ✅ `abap-cli`（meta）：`report-stuck` — **1 顶层**
 - ✅ `abap-cli-performance`：方法论 skill，不占顶层命令
-- **合计**：9 + 7 + 11 + 5 + 1 = **33 顶层命令**（与 `src/abap_cli/registry/commands.ts` 的 `COMMAND_SPECS` 1:1，由 `npm run check-skills-drift` 校验）
+- **合计**：10 + 7 + 11 + 5 + 1 = **34 顶层命令**（与 `src/abap_cli/registry/commands.ts` 的 `COMMAND_SPECS` 1:1，由 `npm run check-skills-drift` 校验）
+
+## Skill Pack（可选，非默认安装）
+
+核心安装只含上面的 6 个开发向 skill + `abap-developer`。面向项目其它阶段的 skill 与 agent 放在仓库包内的 `packs/<id>/`（**不随 `init --agent` 拷贝**），由独立命令按需引入：
+
+```bash
+abap pack list                                        # 看可用包与安装状态
+abap pack add project-ops project-quality --agent claude   # 安装到目标目录树 + 写 .abap/packs.json
+abap pack status                                      # 版本/文件完整性/SKILL.md 行预算/所需命令
+abap pack remove project-ops                          # 只删清单里记录的文件
+```
+
+| pack | 阶段 | skills（含 router） | agents | 说明 |
+|---|---|---|---|---|
+| `project-ops` | 发布 / 运维 | `abap-pack-ops` · `abap-transport-readiness` · `abap-ops-report` · `abap-symptom` | `abap-debugger` | 源端传输就绪度、只读运维健康报告、单故障根因分析（含离线渲染脚本） |
+| `project-quality` | 评审 / 测试 | `abap-pack-quality` · `abap-review` · `abap-uat` | `abap-reviewer` · `abap-qa` | 四视角只读评审 + 门禁回执脚本、UAT/SIT 场景集与导出 |
+| `project-pm` | 计划 / 监控 / 上线 | `abap-pack-pm` · `abap-project-dashboard` · `abap-role-matrix` | — | 项目仪表盘/周报、角色权限矩阵与 SoD 检查（`USR*` 永不读） |
+| `project-docs` | 设计 / 交接 | `abap-pack-docs` · `abap-spec` · `abap-interface-spec` · `abap-compare-programs` | `abap-analyst` · `abap-doc-writer` · `abap-critic` | 源码级规格书、接口映射校验、同类程序对比 |
+| `project-consulting` | 全阶段 | `abap-pack-consulting` · `abap-ask-consultant` | `abap-bc-consultant` | 精简知识包（BC/SD/MM/FI 起步）+ Basis 顾问 |
+
+约定：`packs/<id>/pack.json` 是单一事实源（id、stages、router、skills、agents、requires.commands、version）；pack 内的 skill 不拥有命令（不写 `metadata.commands`）；每个 skill 目录自包含（`SKILL.md` + `references/` + `scripts/` + `assets/`）；安装记录在 `.abap/packs.json`；规则模板写到 `.abap/rules/`（不覆盖已有）。drift 检查（`check-skills-drift`）校验 pack 清单、文件存在、版本、命令依赖与命名冲突。
 
 ## 版本
 

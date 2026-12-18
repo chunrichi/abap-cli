@@ -7,7 +7,7 @@ import { toOutputPath } from '../../core/path-output.js';
 /** Agent targets. Each target writes the shared skills/agents tree into its own directory. */
 export type AgentTarget = 'agents' | 'generic' | 'copilot' | 'claude' | 'cursor';
 
-const AGENT_TARGETS: AgentTarget[] = ['agents', 'generic', 'copilot', 'claude', 'cursor'];
+export const AGENT_TARGETS: AgentTarget[] = ['agents', 'generic', 'copilot', 'claude', 'cursor'];
 
 /**
  * Destination directories (relative to workspace root).
@@ -20,7 +20,7 @@ const AGENT_TARGETS: AgentTarget[] = ['agents', 'generic', 'copilot', 'claude', 
  * Each target gets a `skills/` and an `agents/` sub-tree, matching how agent
  * frameworks discover skills (SKILL.md) and agents (handoffs).
  */
-const VENDOR_DIR: Record<AgentTarget, string> = {
+export const VENDOR_DIR: Record<AgentTarget, string> = {
   agents: '.agents',
   copilot: '.github',
   claude: '.claude',
@@ -34,7 +34,7 @@ export interface ScaffoldingResult {
 }
 
 /** Path to the bundled assets directory (resolved relative to this module). */
-function bundledDir(): string {
+export function bundledDir(): string {
   // Resolves to the package root in BOTH layouts:
   //   dist build : <pkg-root>/dist/flows/init-agents.js               → 2 levels up
   //   src / test : <pkg-root>/src/abap_cli/flows/init-agents.ts        → 3 levels up

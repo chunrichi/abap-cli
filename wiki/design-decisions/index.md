@@ -4,7 +4,7 @@ title: 设计决策录
 description: abap-cli 关键架构与契约决策的「为什么」— 决策 / 被否决方案 / 当前代价，便于新人和 agent 快速理解项目取舍
 tags: [abap-cli, design-decisions, architecture, adr]
 created at: 2026-09-01 00:00:00
-changed at: 2026-12-18 00:20:00
+changed at: 2026-12-18 20:35:00
 ---
 
 # 设计决策录（Design Decisions）
@@ -36,6 +36,7 @@ changed at: 2026-12-18 00:20:00
 | [020](020-portable-credential-vault.md) | 无 keychain 环境用加密文件 vault 兜底 | 原生 OS keychain 真正可用时优先；否则用 `~/.abap-cli/vault/` 的 AES-256-GCM 文件存储（0600）；修 Linux `secret-tool` 探测与错误语义，keytar 仅显式启用 |
 | [021](021-environment-connection.md) | 环境变量提供连接信息（`SAP_*`） | 运行时覆盖 profile 字段或定义无文件的 `env` 连接；`SAP_PASSWORD` 优先并跳过凭据存储；环境值不落盘，非法值按变量名报 `CONFIG_ERROR` |
 | [022](022-bundled-lazy-cli-startup.md) | 纯 Node 分发的启动优化（分包打包 + 懒加载） | 保持 JS 分发避免原生二进制签名/公证；esbuild 分包 + 重依赖按需加载 + V8 编译缓存；本地命令 ~110→30ms，SAP 命令模块 ~145→70ms |
+| [023](023-optional-skill-packs.md) | 可选 Skill Pack：核心保持开发向，非开发阶段能力按需安装 | 核心默认只装 6 个开发向 skill + `abap-developer`；非开发阶段能力放在 `packs/<id>/`，由离线 `abap pack` 按需装入工作区；`select` 硬拒敏感表（exit 7） |
 
 ## 阅读顺序建议
 
@@ -57,6 +58,7 @@ changed at: 2026-12-18 00:20:00
 - 改 profile / init 的输入与配置写入：先读 [014](014-profile-input-hardening.md)（认证边界见 [009](009-basic-auth-only.md)）
 
 - 改构建脚本 / 启动路径 / 新增重依赖：先读 [022](022-bundled-lazy-cli-startup.md)
+- 改可选技能包 / `abap pack` / `packs/` 内容 / 敏感表护栏：先读 [023](023-optional-skill-packs.md)
 
 # references
 

@@ -19,6 +19,11 @@ for (const name of [
   'SAP_CA',
   'SAP_TRANSPORT',
   'SAP_PACKAGE',
+  // Session store / reuse overrides are host-specific; tests that need them
+  // set them explicitly and clean up after themselves.
+  'ABAP_CLI_SESSION_DIR',
+  'ABAP_CLI_SESSION_POLICY',
+  'ABAP_CLI_SESSION_KEY_MODE',
 ]) {
   delete process.env[name];
 }

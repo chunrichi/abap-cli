@@ -23,6 +23,7 @@ metadata:
 | 用户意图 | 唯一目标 skill | 触发命令 |
 |---|---|---|
 | 配置 / 接 SAP / 加 profile / 诊断 / 传输请求 / 部署 ICF / 看 session / 查类型映射 / 接入 MCP 宿主 | `abap-cli-setup` | `init` `profile` `doctor` `transport` `deploy` `session` `types` `mcp` |
+| 配置 / 接 SAP / 加 profile / 诊断 / 传输请求 / 部署 ICF / 看 session / 查类型映射 / 接入 MCP 宿主 / 安装可选技能包 | `abap-cli-setup` | `init` `profile` `doctor` `whoami` `transport` `deploy` `session` `types` `mcp` `pack` |
 | 查对象元数据 / where-used / 业务码 / 拉取对账 / 状态只读 / 看 ST22 dump | `abap-cli-search` | `search` `where-used` `inspect` `tcode` `diff` `status` `dumps` |
 | 拉对象 / 改 / 推 / 语法检查 / 激活 / 创建 / 删除 / 列举 / MIME / AFF 校验 / 服务绑定发布 | `abap-cli-edit` | `pull` `push` `check` `create` `activate` `publish` `unpublish` `delete` `list` `mime` `validate:aff` |
 | 跑类 / 查表 / 列表字段 / 跑报表 / 跑 ABAP Unit / 翻页 select | `abap-cli-data` | `select` `fields` `run` `run-report` `test` |
@@ -31,9 +32,11 @@ metadata:
 | Agent 提交反馈 / bug | `abap-cli`（meta） | GitHub Issues（无 CLI 命令，见下） |
 | 意图模糊 / 不确定归哪类 | `abap-cli`（meta） | （路由查询本身） |
 
-> **同一命令唯一归属**：4 个领域 skill 的 `metadata.commands` 集合互不相交，合计 32 条；再加 meta 的 1 条（`report-stuck`），共 33 个 CLI 命令（详见 `skills/README.md`）。
+> **同一命令唯一归属**：4 个领域 skill 的 `metadata.commands` 集合互不相交，合计 33 条；再加 meta 的 1 条（`report-stuck`），共 34 个 CLI 命令（详见 `skills/README.md`）。
 >
 > **`abap-cli-performance` 例外**：它是方法论 skill，不声明 `metadata.commands`；它触发的只读命令（`search / inspect / pull / check / select`）归属上表 4 个领域 skill。本 skill 全程不写对象。
+>
+> **可选 Skill Pack（不随核心默认安装）**：工作区若通过 `abap pack add` 装了技能包，会多出对应的 `abap-pack-*` router skill（`abap-pack-ops` / `abap-pack-quality` / `abap-pack-pm` / `abap-pack-docs` / `abap-pack-consulting`）。意图命中某 router 的 description（上线运维 / 评审测试 / 项目管理 / 文档交接 / 顾问问答）时，**直接加载该 `abap-pack-*` router skill**，由它的分发表再按需加载包内原子 skill；本表不逐个列 pack 内 skill，避免随包增减漂移。未安装对应 pack 时回退到 `abap-cli-setup`，用 `abap pack list` 查看并用 `abap pack add` 按需安装。pack 内原子 skill 的 `metadata.commands` 为空（它们组合现有命令）。
 
 ### 路由查询决策树
 

@@ -249,3 +249,24 @@ abap mcp [options]
   ```bash
   abap mcp --workspace /path/to/workspace --allow-write
   ```
+
+## `abap pack`
+
+Manage optional skill packs — install non-development skills/agents (project-ops, project-quality, project-pm, project-docs, project-consulting) into the workspace agent target. Local and offline.
+
+```bash
+abap pack <list|add|remove|status> [options]
+```
+
+
+
+- List available packs
+
+  ```bash
+  abap pack list
+  ```
+- Install packs into the Claude Code tree
+
+  ```bash
+  abap pack add project-ops project-quality --agent claude
+  ```

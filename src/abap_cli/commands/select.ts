@@ -1,4 +1,5 @@
 import { Command } from 'commander';
+import { matchSensitiveTable } from '../core/sensitive-tables.js';
 import { printError, printResult, printSchema, jsonFromCommand, CliError } from '../output/json.js';
 import {
   buildDryRun,
@@ -138,6 +139,7 @@ export const SCHEMA = {
   ],
   errors: [
     { code: 'TABLE_NOT_FOUND', category: 'NOT_FOUND', exitCode: 8 },
+    { code: 'SENSITIVE_TABLE', category: 'VALIDATION_ERROR', exitCode: 7 },
     { code: 'TABLE_TYPE_NOT_SUPPORTED', category: 'VALIDATION_ERROR', exitCode: 7 },
     { code: 'INVALID_FIELD', category: 'VALIDATION_ERROR', exitCode: 7 },
     { code: 'INVALID_WHERE', category: 'VALIDATION_ERROR', exitCode: 7 },
@@ -193,6 +195,17 @@ export function registerSelectCommand(program: Command): void {
           if (!table) {
             throw new CliError('INVALID_ARGUMENT', '--table is required', {
               nextSteps: ['Specify a table or view name, e.g. --table ZTAB_FIXTURE'],
+            });
+          }
+          // Hard deny tables with credentials / personal / bank data before any SAP call.
+          const restricted = matchSensitiveTable(table);
+          if (restricted) {
+            throw new CliError('SENSITIVE_TABLE', `Refusing to read ${restricted.label}: ${restricted.reason}.`, {
+              nextSteps: [
+                'abap select never reads credential, HR personal or bank-detail tables; use SAP GUI with proper authorization if truly required.',
+                'List the allowed tables for your task first with `abap fields <table>` or pick a non-sensitive table.',
+              ],
+              details: { table: table.toUpperCase(), rule: restricted.label },
             });
           }
           // Pre-validate cheap CLI fields so that bad inputs surface before any

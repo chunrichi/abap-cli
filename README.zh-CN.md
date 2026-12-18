@@ -171,6 +171,7 @@ src/(ui2)cl_json.clas.abap                # 命名空间对象 /UI2/CL_JSON
 | `abap doctor` | 诊断环境与配置（只读且不连 SAP——连通性用 `abap profile test`）；`--fix` 应用安全修复 |
 | `abap session` | 查看当前 profile 的会话 cookie jar（`session info`） |
 | `abap mcp` | MCP stdio 服务器（JSON-RPC 2.0）：向 Claude Desktop / Claude Code / Cursor 等宿主暴露 19 个精选工具（默认 12 个只读；`--allow-write` 启用写与执行；`--workspace` 指定工作区） |
+| `abap pack` | 管理可选技能包（纯本地、离线）：`list` / `add <packs...> [--agent <target>]` / `remove` / `status`。把非开发阶段技能包（`project-ops`、`project-quality`、`project-pm`、`project-docs`、`project-consulting`）装到工作区 agent 目录并记录到 `.abap/packs.json` |
 | `abap whoami` | 打印由 SAP 系统返回的连接身份——用户、系统 / 客户端，以及应用服务器 / 数据库 / OS / ABAP release；附带工作区 profile 与 endpoint，需要内置 ICF 服务 |
 | `abap deploy` | 部署捆绑 ICF 服务（`status` 探测 SAP 侧已装版本；`--dev` 安装开发形态） |
 | `abap transport` | `list`（`--open`）/ `create` / `show` / `resolve` / `assign` 传输请求 |

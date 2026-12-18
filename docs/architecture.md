@@ -8,7 +8,7 @@ abap-cli follows a three-layer design with clear separation of responsibilities.
 |-------|-----------|----------|----------------|
 | **CLI** | `src/abap_cli/` | TypeScript | Thin client: HTTP calls to SAP, file I/O, result display |
 | **SAP** | `abap/` | ABAP | Bundled ICF service under `/sap/abap_cli`: DDIC + HTTP + TRAN + XSLT + SM59 + SRFC + OA2P + authorization-object CRUD, table data query, report runner, MIME repository, textpool read, version source, setup |
-| **Agent** | `skills/` + `agents/` | Markdown | Skill prompts and multi-step workflow orchestration |
+| **Agent** | `skills/` + `agents/` + `packs/` | Markdown + JS | Core skill prompts and `abap-developer` (default install); optional stage skill packs (`packs/<id>/` + offline render scripts) installed on demand via `abap pack` |
 
 ```mermaid
 graph LR
@@ -28,7 +28,7 @@ src/abap_cli/
 ├── commands/             # one file per CLI command — thin: commander declaration + SCHEMA + print
 ├── flows/                # workflow orchestration, grouped by area
 │   ├── edit/             # create / pull / push / deploy / activate coordinators + per-type modules
-│   ├── setup/            # init, profile, doctor, command schemas, type catalog
+│   ├── setup/            # init (core skills + agent target memory), optional skill packs (pack list/add/remove/status), profile, doctor, command schemas, type catalog
 │   ├── search/ data/ mime/   # search, SE16N-style data, MIME repository
 │   └── core/             # cross-flow helpers: ATC, check, transport ops, stuck reports, system-side connection identity (whoami)
 ├── formats/              # abap-file-format: file resolver + pull strategies + shared AFF artifact contract
@@ -39,17 +39,13 @@ src/abap_cli/
 │   ├── aff/              # generic AFF bundle: local naming / discovery / schema gate + ADT-blueSource transport for the writable AFF objects
 │   ├── srfc/             # UCON RFC service: local-extension srfc-v1 ↔ ICF /srfc wire mapping
 │   ├── oa2p/             # OAuth 2.0 client profile: local-extension oa2p-v1 ↔ ICF /oa2p wire mapping
-│   └── auth/             # authorization-object family (AUTH / SUSC / SUCU / SUSH / SUSO): AuthTypeSpec + one spec module per type
-│   └── auth/             # authorization-object family (AUTH / SUSC / SUCU / SUSH / SUSO): AuthTypeSpec + one spec module per type
-│   └── auth/             # authorization-object family (AUTH / SUSC / SUCU / SUSH / SUSO): AuthTypeSpec + one spec module per type
-│   └── auth/             # authorization-object family (AUTH / SUSC / SUCU / SUSH / SUSO): AuthTypeSpec + one spec module per type
-│   └── auth/             # authorization-object family (AUTH / SUSC / SUCU / SUSH / SUSO): AuthTypeSpec + one spec module per type
+│   ├── auth/             # authorization-object family (AUTH / SUSC / SUCU / SUSH / SUSO): AuthTypeSpec + one spec module per type
 │   └── xslt/             # XSLT pair (.xslt.json metadata + .xslt.xml source) mapping + line-ending normalisation
 ├── types/                # TYPE_REGISTRY — object-type metadata single source of truth
 ├── clients/              # AdtClientWrapper (abap-adt-api + cookie-aware HTTP transport), ADT blueSource AFF resources (adt-blue-source), ICF client + version check + base path (icf-paths), connection probe, basic auth
 ├── config/               # .abap.json + user system profiles, credential store (secrets.ts + file vault), CA, export/import
 ├── session/              # session store (env/home/workspace) + cookie policy + lifecycle state machine
-├── core/                 # cross-layer utilities: object/transport resolution, limits, path output, confirmation, lazy prompt facade
+├── core/                 # cross-layer utilities: object/transport resolution, sensitive-table guard (select), limits, path output, confirmation, lazy prompt facade
 ├── aff/                  # vendored AFF schema resolution + validation
 ├── adc/                  # ADT Deployment Channel runtime probe + ICF register strategies
 ├── mcp/                  # MCP stdio server: JSON-RPC dispatcher, curated tool catalog, child CLI runner
@@ -64,6 +60,7 @@ src/abap_cli/
 - **Thin client** — the CLI only orchestrates HTTP calls and file/result handling; business logic stays on the SAP side.
 - **Pure Node distribution, bundled and lazy-loaded** — the CLI ships as bundled JS (`dist/index.js` + `dist/chunks/`) through npm rather than native binaries, avoiding macOS notarization / Windows SmartScreen / antivirus-false-positive costs. Local commands keep the SAP protocol layer, prompt UI and `ajv` out of their static import graph and load them on first use; see `wiki/design-decisions/022-bundled-lazy-cli-startup.md`.
 - **MCP is a stdio protocol adapter over the CLI** — `abap mcp` speaks newline-delimited JSON-RPC 2.0 (MCP stdio transport) for `initialize` / `ping` / `tools/list` / `tools/call` and exposes a curated catalog of 19 tools (12 read-only by default, 7 write/execute gated behind `--allow-write`). Each tool call spawns the same CLI in the `--workspace` directory and returns its default text output (`Error [<CODE>]:` + `isError: true` on failure), so the MCP layer adds no second SAP client and no second output contract. Calls are serialized to protect the shared session store; `notifications/cancelled` kills the active child (see `wiki/design-decisions/019-mcp-stdio-server.md`).
+- **Stage tooling is optional, offline and workspace-local** — core distribution stays development-only (6 skills + `abap-developer`). Non-development stages ship as self-contained packs under `packs/<id>/` (`pack.json` is the single manifest; each pack has an `abap-pack-*` router skill, atomic skills with empty `metadata.commands`, agents and optional rule templates). `abap pack list/add/remove/status` (local, no SAP call) copies the selected pack into the same `VENDOR_DIR[target]` tree as `init --agent`, remembers the target and file list in `.abap/packs.json`, never overwrites existing files or user rule templates unless `--force`, and `status` reports integrity, SKILL.md line budgets and required CLI commands. Pack scripts are offline renderers/validators consuming JSON inputs; they never touch SAP or network. `abap select` hard-denies credential/HR/bank tables (`USR*`, `PA*`, `PCL*`, `HRP*`, `LFBK`, `KNBK`, `BUT0BK`, `BUT0ID`) with `SENSITIVE_TABLE` (exit 7) before any SAP call (see `wiki/design-decisions/023-optional-skill-packs.md`).
 - **Unified output** — every command uses `output/json.ts` (`printResult`/`printError`) so both output modes stay consistent. Text is the default and is agent-readable: failures print `Error [<CODE>]: message` plus `Try:` / `See:` on stderr. `OutputMode` is `'human' | 'json' | 'pretty-json'`; `--json` is compact (token-efficient), `--pretty-json` is indented. The envelope carries `meta` only when there are warnings; `stripEmpty()` recursively trims empty `{}` / `[]` from `data` in JSON modes.
 - **Workflow orchestration** lives in `flows/edit/`: one coordinator per command plus per-type modules. `create.ts` (dispatcher) with `create-{ddic,http,tran,xslt,ttyp,msag,ddls,sm59}.ts` and the shared `ucon-object-flows.ts` (`SRFC` / `OA2P`), `create-local.ts`, `create-fugr-func.ts`; `pull.ts` with `pull-{source,ddic,http,transport,xslt,textpool,remote,package,tr,ttyp,msag,ddls,srvd,bdef,cds-extension,sm59}.ts` plus `ucon-object-flows.ts`; `push.ts` with `push-object.ts`, `push-fugr.ts`, `push-textpool.ts`, `push-{xslt,ttyp,msag,ddls,sm59}.ts` (with the shared per-type ADT content helpers `ttyp-adt.ts` / `msag-adt.ts`); `delete-sm59.ts` and `sm59-shared.ts` own the SM59 lifecycle rules (RFCDEST name validation, no package / transport); the authorization-object family has one type-agnostic flow set (`{create,pull,push,delete}-auth.ts` + `auth-shared.ts`) driven by `formats/auth/<type>.ts` specs; `ucon-object-flows.ts` + `ucon-shared.ts` own the `SRFC` / `OA2P` create / pull / push / delete flows shared by both UCON object types (name validation, AFF document loading, package / transport resolution); AFF objects use `{create,pull,push,delete}-aff.ts` + `aff-shared.ts` (ADT blueSource for the writable four, ICF `/aff` GET for the `ENHO` / `ENHS` pull); `activate.ts` (inactive-item activation); `deploy-flow.ts` (deploy + status) with `deploy.ts` (bundled-source assembly) and `deploy-merge.ts` (release-form merger); plus `run-flow.ts` (classrun / wrapper static method), `select-flow.ts` (SE16N equivalent), `tcode-flow.ts` (TSTC → TSTCT), `where-used-ops.ts`, `search-flow.ts` (ADT quickSearch paging/filters), `status.ts`, `diff.ts`, `inspect-ops.ts`, `doctor-checks.ts`, `atc.ts`, `core/check.ts` (syntax / content / ATC validation), `core/unit-test.ts` (ABAP Unit run: level validation, flags, summary + failures projection), `core/whoami.ts` (system-side connection identity via the ICF `/whoami` endpoint). Shared resolution lives in `core/`: `core/resolve.ts` (object URL + parts resolution, packageName from the search hit), `core/transport.ts` (`resolveTransport`: `--tr` > config > user's open request > error; `isLocalPackageName` / `transportForPackage` for `$`-prefixed local packages). `push.ts` resolves the transport **per object** (`transportInfo` binding first, local packages free). Commands stay thin: they parse arguments and print the `{ data, human }` result the flow returns.
 - **AFF JSON artifacts share one contract** — `formats/artifact.ts` defines `JsonArtifact<TLocal>` (read / write / validate / load) and `WireArtifact<TLocal, TWire>` (+ `toWire` / `fromWire`), with optional `beforeWrite` (pre-write schema gate) and `validate` overrides.
@@ -141,12 +138,13 @@ DEVC does not use the ICF service: packages are created / read / deleted through
 
 `abap deploy` pushes the release form then triggers the setup class; `abap deploy --dev` pushes the development form and skips the merge; `abap deploy --diff` reports whether the installed form already matches (idempotency check). `abap deploy status` / `abap init` check deployment state/version. JSON generation on the SAP side is unified on `/ui2/cl_json=>serialize` — about 74 handcrafted JSON concatenations across the ICF handler / runner / setup classes were replaced. Development of this layer follows the **Dogfooding** principle — it is itself developed via the CLI's create → pull → edit → push loop, with `abap deploy --dev` providing the single-class development form on a real system.
 
-## Agent Layer (`skills/` + `agents/`)
+## Agent Layer (`skills/` + `agents/` + `packs/`)
 
 Markdown prompts that orchestrate the CLI for AI agents:
 
 - `skills/` — 6 个随包 skill（`abap-cli` meta 路由 + setup / search / edit / data 四个领域 + performance 方法论）；每个 skill 自包含 `SKILL.md + references/ + scripts/ + assets/`
 - `agents/` — 多步骤工作流 agent（`abap-developer.agent.md`）
+- `packs/` — 可选阶段技能包（不默认安装）：每个包是 `packs/<id>/`，含 `pack.json` 清单、`skills/`（router + 原子 skill）、`agents/` 与可选 `rules/` 模板；用 `abap pack add` 装到工作区 agent 目录并记录在 `.abap/packs.json`，随包 `.mjs` 脚本只做离线渲染与确定性判定（见 [design decision 023](../wiki/design-decisions/023-optional-skill-packs.md)）
 
 Agents drive everything through CLI commands — reading the default text output and its `Error [<CODE>]:` lines, adding `--json` only when a script needs fields — never through interactive prompts (see `AGENTS.md`).
 

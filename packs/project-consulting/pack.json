@@ -1,0 +1,14 @@
+{
+  "id": "project-consulting",
+  "name": "业务与 Basis 顾问（精简知识包）",
+  "description": "按项目实际环境回答配置/流程/传输/权限/性能等问题；随包附带精简 KB（BC/SD/MM/FI）与 Basis 顾问代理，可按项目补充",
+  "stages": ["all"],
+  "version": "2.8.0",
+  "router": "abap-pack-consulting",
+  "skills": ["abap-ask-consultant"],
+  "agents": ["abap-bc-consultant.agent.md"],
+  "rules": [],
+  "requires": {
+    "commands": ["profile", "whoami", "inspect", "search"]
+  }
+}

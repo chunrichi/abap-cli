@@ -2,6 +2,7 @@ import { Command } from 'commander';
 import { CliError, printError, printResult, printSchema, jsonFromCommand, type CommandSchema } from '../output/json.js';
 import { runInitFromOpts, runInitWizard, runInitShowConfig, runInitUnset } from '../flows/setup/init.js';
 import { scaffoldAgents, type AgentTarget } from '../flows/setup/init-agents.js';
+import { recordAgentTarget } from '../flows/setup/pack.js';
 import { baseSchema, schemaOption } from './schema-helpers.js';
 
 export const SCHEMA: CommandSchema = {
@@ -151,6 +152,7 @@ export function registerInitCommand(program: Command): void {
           return;
         }
         const result = await scaffoldAgents(target, opts.force === true);
+        recordAgentTarget(target);
         printResult(mode, result, `Scaffolded agent context (${result.written.length} written, ${result.skipped.length} skipped).`);
         return;
       }

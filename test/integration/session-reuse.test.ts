@@ -197,20 +197,25 @@ function createSandbox(mock: MockSap, opts: { readOnly?: boolean } = {}): Sandbo
 }
 
 function runCli(sandbox: Sandbox, args: string[]): Promise<SpawnResult> {
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    HOME: sandbox.home,
+    USERPROFILE: sandbox.home,
+    TMPDIR: sandbox.tmp,
+    // Password comes from the fixture backend; the session key is forced to
+    // the deterministic durable derived key so reuse is enabled in CI.
+    ABAP_CLI_KEYCHAIN_BACKEND: 'fixture',
+    ABAP_CLI_KEYCHAIN_FIXTURE_PASSWORD: 'dummy',
+    ABAP_CLI_SESSION_KEY_MODE: 'derived',
+  };
+  // Never inherit a caller's store/policy override: every sandbox in this
+  // suite keeps its jars under its own HOME / workspace, never a shared dir.
+  delete env.ABAP_CLI_SESSION_DIR;
+  delete env.ABAP_CLI_SESSION_POLICY;
   return new Promise((resolve, reject) => {
     const proc = spawn(process.execPath, [cliEntry, ...args], {
       cwd: sandbox.project,
-      env: {
-        ...process.env,
-        HOME: sandbox.home,
-        USERPROFILE: sandbox.home,
-        TMPDIR: sandbox.tmp,
-        // Password comes from the fixture backend; the session key is forced to
-        // the deterministic durable derived key so reuse is enabled in CI.
-        ABAP_CLI_KEYCHAIN_BACKEND: 'fixture',
-        ABAP_CLI_KEYCHAIN_FIXTURE_PASSWORD: 'dummy',
-        ABAP_CLI_SESSION_KEY_MODE: 'derived',
-      },
+      env,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let stdout = '';
@@ -227,6 +232,17 @@ function runCli(sandbox: Sandbox, args: string[]): Promise<SpawnResult> {
 }
 
 const SEARCH = ['search', 'ZCL_DEMO_PROBE', '--type', 'CLAS', '--exact', '--json'];
+/** Jar files currently present in the sandbox's own store candidates. */
+function sandboxJarFiles(sandbox: Sandbox): string[] {
+  return [path.join(sandbox.home, '.abap-cli', 'sessions'), path.join(sandbox.project, '.abap-cli', 'sessions')]
+    .filter((dir) => fs.existsSync(dir))
+    .flatMap((dir) =>
+      fs
+        .readdirSync(dir)
+        .filter((name) => name.endsWith('.json') && !name.startsWith('.'))
+        .map((name) => path.join(dir, name)),
+    );
+}
 
 const sandboxes: Sandbox[] = [];
 afterEach(() => {
@@ -330,9 +346,14 @@ describe.skipIf(!hasBuiltCli)('session reuse across CLI processes', () => {
         expect((await runCli(sandbox, SEARCH)).exit).toBe(0);
       }
       const before = mock.logins;
+      expect(
+        sandboxJarFiles(sandbox).length,
+        'a paused session jar must exist in the sandbox store before reset',
+      ).toBeGreaterThan(0);
       const reset = await runCli(sandbox, ['session', 'reset', '--yes', '--json']);
       expect(reset.exit).toBe(0);
-      expect(reset.stdout).toContain('"removed"');
+      expect(reset.stdout, `reset stdout: ${reset.stdout}`).toContain('"removed"');
+      expect(sandboxJarFiles(sandbox), 'reset must delete the paused jar').toEqual([]);
       // After the reset the next command persists a fresh reusable session.
       const next = await runCli(sandbox, SEARCH);
       expect(next.exit).toBe(0);

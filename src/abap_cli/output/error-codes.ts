@@ -81,6 +81,7 @@ export type ErrorCode =
   | 'WRAPPER_INPUT_UNAVAILABLE' // SAP classrun endpoint does not inject method args (SAP_ERROR)
   // read-only table data query error codes
   | 'TABLE_NOT_FOUND'          // ICF /data/query — table/view does not exist (NOT_FOUND)
+  | 'SENSITIVE_TABLE'          // select refused: table carries credentials / personal / bank data (VALIDATION_ERROR)
   // F-16 report runner (ICF /run/report)
   | 'REPORT_NOT_FOUND'         // target program is not in TRDIR (NOT_FOUND)
   | 'REPORT_NOT_EXECUTABLE'    // target exists but is not an executable report (VALIDATION_ERROR)
@@ -445,6 +446,7 @@ const CATEGORY_OF_CODE: Record<ErrorCode, ErrorCategory> = {
   WRAPPER_INPUT_UNAVAILABLE: 'SAP_ERROR',
   // mappings
   TABLE_NOT_FOUND: 'NOT_FOUND',
+  SENSITIVE_TABLE: 'VALIDATION_ERROR',
   REPORT_NOT_FOUND: 'NOT_FOUND',
   REPORT_NOT_EXECUTABLE: 'VALIDATION_ERROR',
   REPORT_RUN_FAILED: 'SAP_ERROR',

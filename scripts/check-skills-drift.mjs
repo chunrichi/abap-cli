@@ -247,6 +247,84 @@ check(
     `skills/README.md: CLI 版本 ${readmeVersion} ${readmeVersion === pkgVersion ? '✓' : `≠ package.json ${pkgVersion}`}`,
 );
 
+
+// ─── 8. skill packs (packs/<id>/pack.json) ────────────────────────────────
+const packsRoot = path.join(repoRoot, 'packs');
+const coreSkillNames = new Set(skills.map((s) => s.name));
+const packSkillOwner = new Map();
+let packCount = 0;
+if (existsSync(packsRoot)) {
+    for (const entry of require('node:fs').readdirSync(packsRoot)) {
+        const dir = path.join(packsRoot, entry);
+        if (!require('node:fs').statSync(dir).isDirectory()) continue;
+        packCount++;
+        const packJson = path.join(dir, 'pack.json');
+        if (!existsSync(packJson)) {
+            check(`pack:${entry}`, false, `packs/${entry}/pack.json missing`);
+            continue;
+        }
+        let pack;
+        try {
+            pack = readJson(packJson);
+        } catch (err) {
+            check(`pack:${entry}`, false, `packs/${entry}/pack.json invalid JSON: ${err.message}`);
+            continue;
+        }
+        check(`pack:${entry}:id`, pack.id === entry, `packs/${entry}/pack.json: id ${pack.id} ${pack.id === entry ? '✓' : `≠ dir ${entry}`}`);
+        check(`pack:${entry}:version`, pack.version === pkgVersion, `packs/${entry}: version ${pack.version} ${pack.version === pkgVersion ? '✓' : `≠ package.json ${pkgVersion}`}`);
+        const allSkills = [pack.router, ...(pack.skills ?? []).filter((x) => x !== pack.router)];
+        for (const skill of allSkills) {
+            const md = path.join(dir, 'skills', skill, 'SKILL.md');
+            if (!existsSync(md)) {
+                check(`pack:${entry}:skill:${skill}`, false, `packs/${entry}: skills/${skill}/SKILL.md missing`);
+                continue;
+            }
+            const mdText = readText(md);
+            const fm = parseSkillFrontmatter(mdText);
+            const hasDescription = /^description:\s*\S/m.test(mdText.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '');
+            const mdBlock = mdText.match(/^---\n([\s\S]*?)\n---/);
+            const packId = mdBlock ? mdBlock[1].match(/^\s{2}pack:\s*['"]?([^'"\n]+)['"]?/m)?.[1] : undefined;
+            const okName = fm?.name === skill;
+            const okVer = fm?.version === pkgVersion;
+            const okPack = packId === entry;
+            check(
+                `pack:${entry}:skill-meta:${skill}`,
+                Boolean(fm?.name && hasDescription && okName && okVer && okPack && fm.commands.length === 0),
+                `packs/${entry}/skills/${skill}/SKILL.md: name ${fm?.name}${okName ? '✓' : ' ✗'} · version ${fm?.version}${okVer ? '✓' : ' ✗'} · pack ${packId ?? '(missing)'}${okPack ? '✓' : ' ✗'} · metadata.commands must be empty (got ${fm?.commands?.length ?? 0})`,
+            );
+            if (coreSkillNames.has(skill)) {
+                check(`pack:${entry}:collision:${skill}`, false, `pack skill '${skill}' collides with a core skill`);
+            }
+            if (packSkillOwner.has(skill)) {
+                check(`pack:${entry}:duplicate:${skill}`, false, `pack skill '${skill}' also exists in ${packSkillOwner.get(skill)}`);
+            } else {
+                packSkillOwner.set(skill, entry);
+            }
+        }
+        for (const agent of pack.agents ?? []) {
+            check(
+                `pack:${entry}:agent:${agent}`,
+                existsSync(path.join(dir, 'agents', agent)),
+                `packs/${entry}/agents/${agent} ${existsSync(path.join(dir, 'agents', agent)) ? '✓' : '✗ missing'}`,
+            );
+        }
+        for (const rule of pack.rules ?? []) {
+            check(
+                `pack:${entry}:rule:${rule}`,
+                existsSync(path.join(dir, 'rules', rule)),
+                `packs/${entry}/rules/${rule} ${existsSync(path.join(dir, 'rules', rule)) ? '✓' : '✗ missing'}`,
+            );
+        }
+        for (const cmd of pack.requires?.commands ?? []) {
+            check(
+                `pack:${entry}:requires:${cmd}`,
+                topCmds.includes(cmd),
+                `packs/${entry}: requires command '${cmd}' ${topCmds.includes(cmd) ? '✓' : '✗ not in COMMAND_SPECS'}`,
+            );
+        }
+    }
+}
+
 // ─── auto-fix（保守） ──────────────────────────────────────────────────────
 const args = process.argv.slice(2);
 const isFix = args.includes('--fix');
@@ -285,6 +363,8 @@ if (isJson) {
                 icfServiceVersion: icfVersion,
                 topLevelCommandCount: topCmds.length,
                 skillCount: skills.length,
+                packCount,
+                packSkillCount: packSkillOwner.size,
                 issueCount: issues.length,
                 failedCount: failed.length,
                 issues,

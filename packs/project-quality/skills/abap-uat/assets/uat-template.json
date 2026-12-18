@@ -1,0 +1,28 @@
+{
+  "id": "SD-UAT-001",
+  "title": "Sales report UAT",
+  "kind": "uat",
+  "module": "SD",
+  "language": "en",
+  "cycles": ["1st", "2nd"],
+  "scenarios": [
+    {
+      "id": "S01",
+      "name": "Query monthly sales by customer",
+      "owner": "Business owner",
+      "steps": [
+        {
+          "no": 1,
+          "tcode": "ZSD01",
+          "action": "Enter customer 1000 and period 2026-11, then execute",
+          "expected": "ALV shows the same total as VA05 for the same selection",
+          "checkpoint": "Grand total equals VA05 total",
+          "testUser": "UAT_SD1",
+          "results": [
+            { "cycle": "1st", "status": "not-run", "note": "" }
+          ]
+        }
+      ]
+    }
+  ]
+}
