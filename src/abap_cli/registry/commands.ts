@@ -206,4 +206,28 @@ export const COMMAND_SPECS: LazyCommandSpec[] = [
     description: 'Show the identity the SAP system reports for the current connection (user / system / client)',
     load: () => import('../commands/whoami.js').then((m) => ({ register: m.registerWhoamiCommand })),
   },
+  {
+    name: 'project',
+    scope: 'sap',
+    description: 'Workspace project quality gates (aggregate content, syntax, ATC and ABAP Unit into a deterministic receipt)',
+    load: () => import('../commands/project.js').then((m) => ({ register: m.registerProjectCommand })),
+  },
+  {
+    name: 'traces',
+    scope: 'sap',
+    description: 'Inspect ABAP Profiler (SAT) traces (list runs / show statements, DB accesses, hit list; read-only)',
+    load: () => import('../commands/traces.js').then((m) => ({ register: m.registerTracesCommand })),
+  },
+  {
+    name: 'screens',
+    scope: 'sap',
+    description: 'List Dynpro screens of an ABAP program (read-only D020S/D020T inventory)',
+    load: () => import('../commands/screens.js').then((m) => ({ register: m.registerScreensCommand })),
+  },
+  {
+    name: 'analyze',
+    scope: 'local',
+    description: 'Analyse local ABAP source offline (structure, tables, calls, messages, authority checks, includes, parameters)',
+    load: () => import('../commands/analyze.js').then((m) => ({ register: m.registerAnalyzeCommand })),
+  },
 ];

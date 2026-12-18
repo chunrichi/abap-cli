@@ -18,6 +18,16 @@
 import { CliError } from '../../output/json.js';
 import type { ErrorCode } from '../../output/error-codes.js';
 import { IcfClient } from '../../clients/icf-client.js';
+import {
+  autoMaskFields,
+  maskRows,
+  sampleRows,
+  DEFAULT_SAMPLE_SEED,
+  MASK_MODES,
+  type MaskMode,
+} from '../../core/row-mask.js';
+
+export { MASK_MODES };
 
 /** SAP-side default for the wire protocol; capped at 10000 by the server. */
 export const DEFAULT_LIMIT = 100;
@@ -64,6 +74,43 @@ export interface SelectOptions {
   dryRun?: boolean;
   /** Field to aggregate by (COUNT(*) per distinct value). */
   groupBy?: string;
+  /** `auto`, comma-separated field names, or a mix (see `--mask`). */
+  mask?: string;
+  /** redact | hash | partial (default redact, only with --mask). */
+  maskMode?: string;
+  /** Deterministic row sample size, applied after SAP returns rows. */
+  sample?: number | string;
+  /** Sampling seed (default "abap", only with --sample). */
+  seed?: string;
+}
+
+/** Resolved CLI-side masking policy. */
+export interface MaskPolicy {
+  auto: boolean;
+  fields: string[];
+  mode: MaskMode;
+}
+
+/** Validated post-processing options (never sent to SAP). */
+export interface SelectPostProcess {
+  mask?: MaskPolicy;
+  sample?: { size: number; seed: string };
+}
+
+export interface MaskInfo {
+  mode: MaskMode;
+  /** Result field names whose values were replaced. */
+  fields: string[];
+  /** True when `auto` contributed (fields includes auto matches). */
+  auto?: boolean;
+}
+
+export interface SampleInfo {
+  requested: number;
+  returned: number;
+  seed: string;
+  /** Number of rows available before sampling. */
+  from: number;
 }
 
 /** Rounded outcome from the SAP ICF `/data/query` endpoint. */
@@ -91,6 +138,10 @@ export interface SelectResult {
    * name plus `CNT` (COUNT(*) for that value), ordered by count descending.
    */
   groups?: Record<string, unknown>[];
+  /** Present when --mask was applied (fields actually masked). */
+  mask?: MaskInfo;
+  /** Present when --sample was applied. */
+  sample?: SampleInfo;
 }
 
 /** Wire shape that the ICF endpoint returns on success. */
@@ -279,6 +330,7 @@ export function buildSelectRequest(opts: SelectOptions): SelectRequest {
       conflicts.push('--offset');
     }
     if (opts.countOnly) conflicts.push('--count-only');
+    if (opts.sample !== undefined && String(opts.sample).trim() !== '') conflicts.push('--sample');
     if (conflicts.length > 0) {
       throw new CliError('INVALID_ARGUMENT', `${conflicts.join(', ')} cannot be combined with --group-by`, {
         nextSteps: ['Use --group-by with --where and --limit (top N groups) only.'],
@@ -287,6 +339,16 @@ export function buildSelectRequest(opts: SelectOptions): SelectRequest {
     }
     request.groupBy = groupBy;
   }
+  if (
+    opts.countOnly &&
+    ((opts.mask !== undefined && String(opts.mask).trim() !== '') || (opts.sample !== undefined && String(opts.sample).trim() !== ''))
+  ) {
+    throw new CliError('INVALID_ARGUMENT', '--count-only returns no rows and cannot be combined with --mask or --sample', {
+      nextSteps: ['Drop --count-only to inspect rows, or drop --mask/--sample for a count query.'],
+    });
+  }
+  // Validate post-processing options fail-fast (pure, no SAP call).
+  buildPostProcess(opts);
   return request;
 }
 
@@ -302,6 +364,86 @@ export function validateGroupBy(value: string | undefined): string | undefined {
     });
   }
   return text.toUpperCase();
+}
+
+/** Validate `--mask-mode` (default `redact`). */
+export function validateMaskMode(raw: string | undefined): MaskMode {
+  if (raw === undefined || raw === null || String(raw).trim() === '') return 'redact';
+  const mode = String(raw).trim().toLowerCase();
+  if ((MASK_MODES as readonly string[]).includes(mode)) return mode as MaskMode;
+  throw new CliError('INVALID_ARGUMENT', `--mask-mode must be one of ${MASK_MODES.join('|')} (got '${String(raw)}')`, {
+    nextSteps: ['redact → *** (default)', 'hash → h:<12 hex> stable digest; preserves equality across rows', 'partial → keep first/last char for strings of length ≥ 4'],
+  });
+}
+
+/** Validate `--mask <auto|FIELD,...>`; returns undefined when the option is absent. */
+export function validateMask(raw: string | undefined): { auto: boolean; fields: string[] } | undefined {
+  if (raw === undefined) return undefined;
+  if (String(raw).trim() === '') {
+    throw new CliError('INVALID_ARGUMENT', "--mask requires 'auto' or comma-separated field names", {
+      nextSteps: ['Use --mask auto for PII-like field names, or --mask NAME1,EMAIL for explicit fields.'],
+      example: 'abap select --table KNA1 --fields KUNNR,NAME1,ORT01 --mask auto --json',
+    });
+  }
+  let auto = false;
+  const fields: string[] = [];
+  for (const token of String(raw).split(',').map((part) => part.trim()).filter(Boolean)) {
+    if (token.toLowerCase() === 'auto') {
+      auto = true;
+      continue;
+    }
+    if (!FIELD_NAME_REGEX.test(token)) {
+      throw new CliError('INVALID_ARGUMENT', `--mask: invalid field name '${token}'`, {
+        nextSteps: ['Field names use letters, digits and underscore (e.g. KUNNR, NAME1).'],
+      });
+    }
+    fields.push(token.toUpperCase());
+  }
+  return { auto, fields: [...new Set(fields)] };
+}
+
+/** Validate `--sample <n>` (1..LIMIT_MAX); undefined when omitted. */
+export function validateSample(raw: number | string | undefined): number | undefined {
+  if (raw === undefined || raw === null || String(raw).trim() === '') return undefined;
+  const text = String(raw).trim();
+  const n = Number(text);
+  if (!/^\d+$/.test(text) || !Number.isInteger(n) || n < 1 || n > LIMIT_MAX) {
+    throw new CliError('INVALID_ARGUMENT', `--sample must be an integer in [1, ${LIMIT_MAX}] (got '${String(raw)}')`, {
+      nextSteps: ['Sampling runs CLI-side over the rows fetched from SAP; keep --limit ≥ --sample for a full sample.'],
+    });
+  }
+  return n;
+}
+
+/** Validate `--seed` (default `abap`). */
+export function validateSampleSeed(raw: string | undefined): string {
+  if (raw === undefined) return DEFAULT_SAMPLE_SEED;
+  const text = String(raw).trim();
+  if (text === '') throw new CliError('INVALID_ARGUMENT', '--seed must not be empty', { nextSteps: ['Pass a short non-empty seed or omit --seed.'] });
+  if (text.length > 128) throw new CliError('INVALID_ARGUMENT', '--seed must be at most 128 characters', { nextSteps: ['Use a short seed string.'] });
+  return text;
+}
+
+/** Resolve and validate all CLI-side post-processing options. */
+export function buildPostProcess(opts: SelectOptions): SelectPostProcess {
+  const maskSpec = validateMask(opts.mask);
+  const maskMode = validateMaskMode(opts.maskMode);
+  const sampleSize = validateSample(opts.sample);
+  const seed = validateSampleSeed(opts.seed);
+  if (maskSpec === undefined && opts.maskMode !== undefined) {
+    throw new CliError('INVALID_ARGUMENT', '--mask-mode requires --mask', {
+      nextSteps: ['Add --mask auto or --mask FIELD,... together with --mask-mode.'],
+    });
+  }
+  if (sampleSize === undefined && opts.seed !== undefined) {
+    throw new CliError('INVALID_ARGUMENT', '--seed requires --sample', {
+      nextSteps: ['Add --sample <n> together with --seed.'],
+    });
+  }
+  const post: SelectPostProcess = {};
+  if (maskSpec) post.mask = { ...maskSpec, mode: maskMode };
+  if (sampleSize !== undefined) post.sample = { size: sampleSize, seed };
+  return post;
 }
 
 /** Translate the SelectRequest into the wire payload (camelCase). */
@@ -324,6 +466,7 @@ export function buildDataQueryRequest(req: SelectRequest): Record<string, unknow
 export function buildDryRun(table: string, opts: SelectOptions): SelectResult {
   const req = buildSelectRequest(opts);
   req.table = table;
+  const post = buildPostProcess(opts);
   return {
     table: req.table,
     objectType: 'TABL',
@@ -337,10 +480,48 @@ export function buildDryRun(table: string, opts: SelectOptions): SelectResult {
     limit: req.limit,
     countOnly: req.countOnly,
     ...(req.groupBy ? { groupBy: req.groupBy, groups: [] } : {}),
+    ...(post.mask
+      ? { mask: { mode: post.mask.mode, fields: post.mask.fields, ...(post.mask.auto ? { auto: true } : {}) } }
+      : {}),
+    ...(post.sample
+      ? { sample: { requested: post.sample.size, returned: 0, seed: post.sample.seed, from: 0 } }
+      : {}),
     dryRun: true,
     durationMs: 0,
     wouldRun: true,
   };
+}
+
+/** Apply CLI-side sampling and masking to a result (pure; exported for tests). */
+export function applyPostProcess(result: SelectResult, post: SelectPostProcess): SelectResult {
+  if (!post.mask && !post.sample) return result;
+  const available = (result.fields ?? []).map((field) => field.toUpperCase());
+  let maskInfo: MaskInfo | undefined;
+  let maskFields: string[] = [];
+  if (post.mask) {
+    const auto = post.mask.auto ? autoMaskFields(result.fields ?? []) : [];
+    const missing = post.mask.fields.filter((field) => !available.includes(field.toUpperCase()));
+    if (missing.length > 0) {
+      throw new CliError('INVALID_ARGUMENT', `--mask field(s) not in result fields: ${missing.join(', ')}`, {
+        details: { missing, available: result.fields },
+        nextSteps: ['Pick fields from the table/result projection; use --fields to request them explicitly.'],
+        example: `abap select --table ${result.table} --fields ... --mask ...`,
+      });
+    }
+    const selected = new Set([...auto, ...post.mask.fields].map((field) => field.toUpperCase()));
+    const merged = (result.fields ?? []).filter((field) => selected.has(field.toUpperCase()));
+    maskFields = merged;
+    maskInfo = { mode: post.mask.mode, fields: merged, ...(post.mask.auto ? { auto: true } : {}) };
+  }
+  const from = result.rows.length;
+  const sampled = post.sample ? sampleRows(result.rows, post.sample.size, post.sample.seed) : result.rows;
+  const masked = maskRows(sampled, maskFields, post.mask?.mode ?? 'redact');
+  const out: SelectResult = { ...result, rows: masked, rowCount: masked.length };
+  // Aggregation results expose the same rows through `groups`; mask both.
+  if (result.groups) out.groups = masked;
+  if (post.mask) out.mask = maskInfo;
+  if (post.sample) out.sample = { requested: post.sample.size, returned: masked.length, seed: post.sample.seed, from };
+  return out;
 }
 
 /**
@@ -505,6 +686,7 @@ export async function runSelect(
   }
   const req = buildSelectRequest(opts);
   req.table = table.toUpperCase();
+  const post = buildPostProcess(opts);
   const wire = buildDataQueryRequest(req);
   const icf = client ?? (await IcfClient.create());
 
@@ -524,5 +706,5 @@ export async function runSelect(
     groups?: Record<string, unknown>[];
   }>(wire);
   const t1 = performance.now();
-  return interpret(req.table, req, resp, t1 - t0);
+  return applyPostProcess(interpret(req.table, req, resp, t1 - t0), post);
 }

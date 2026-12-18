@@ -1,4 +1,4 @@
-import { ADTClient, session_types, type ClientOptions, type TextElement, type TextElementCategory, type DumpsFeed, type UnitTestClass, type UnitTestRunFlags } from 'abap-adt-api';
+import { ADTClient, session_types, type ClientOptions, type TextElement, type TextElementCategory, type DumpsFeed, type UnitTestClass, type UnitTestRunFlags, type TraceResults, type TraceHitList, type TraceDBAccessResponse, type TraceStatementResponse, type TraceStatementOptions } from 'abap-adt-api';
 import { parseServiceBinding, type ServiceBinding } from 'abap-adt-api/build/api/tablecontents.js';
 import {
   buildActivationRequest,
@@ -1723,5 +1723,27 @@ export class AdtClientWrapper {
    */
   dumps(limit?: number, user?: string): Promise<DumpsFeed> {
     return this._call(() => fetchDumpsFeed(this.client.httpClient, limit, user));
+  }
+
+  // --- ABAP Profiler (SAT) traces (read-only) ---
+
+  /** List ABAP Profiler trace runs for `user` (defaults to the current ADT user). */
+  tracesList(user?: string): Promise<TraceResults> {
+    return this._call(() => this.client.tracesList(user));
+  }
+
+  /** Hit list (aggregated call tree) for one trace; `id` may be short or a full ADT path. */
+  tracesHitList(id: string, withSystemEvents = false): Promise<TraceHitList> {
+    return this._call(() => this.client.tracesHitList(id, withSystemEvents));
+  }
+
+  /** Database accesses recorded in one trace. */
+  tracesDbAccess(id: string, withSystemEvents = false): Promise<TraceDBAccessResponse> {
+    return this._call(() => this.client.tracesDbAccess(id, withSystemEvents));
+  }
+
+  /** Aggregated statement profile for one trace. */
+  tracesStatements(id: string, options: TraceStatementOptions = {}): Promise<TraceStatementResponse> {
+    return this._call(() => this.client.tracesStatements(id, options));
   }
 }

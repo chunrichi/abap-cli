@@ -190,3 +190,76 @@ abap dumps [options]
   ```bash
   abap dumps --limit 5
   ```
+
+## `abap traces`
+
+Inspect ABAP Profiler (SAT) trace runs (read-only): list runs for a user, or show one trace as aggregated statements, DB accesses or hit list.
+
+```bash
+abap traces [list] [--user <name>] | abap traces show <id> [--view statements|db|hitlist] [--limit <n>]
+```
+
+| Option | Description |
+| --- | --- |
+| `--user <name>` | List trace runs for this SAP user (default: the configured connection user). |
+
+- List your ABAP Profiler traces
+
+  ```bash
+  abap traces --json
+  ```
+- Show aggregated statements of one trace
+
+  ```bash
+  abap traces show <id> --view statements --limit 30 --json
+  ```
+
+## `abap screens`
+
+List Dynpro screens of an ABAP program (read-only): screen number, type, next screen, group and titles from D020S/D020T via the bundled ICF data endpoint.
+
+```bash
+abap screens <program> [--number <dynnr>] [--language <lang>] [--limit <n>]
+```
+
+| Option | Description |
+| --- | --- |
+| `--number <dynnr>` | Only return this Dynpro screen number (1–4 digits, normalized to 4 digits). Fetches all headers (up to 10000) before filtering, so --limit does not hide the requested screen. |
+| `--language <lang>` | SAP language code for screen titles (default: profile language, then EN fallback). |
+| `--limit` | Maximum screens fetched from D020S (default 1000). Titles are fetched in a separate batch. |
+
+- List screens of a module pool
+
+  ```bash
+  abap screens SAPLMGMM --json
+  ```
+- Inspect screen 0100 in English titles
+
+  ```bash
+  abap screens SAPLMGMM --number 100 --language EN
+  ```
+
+## `abap analyze`
+
+Analyse local ABAP source offline (no SAP call): structure (class/interface/method/FORM/FUNCTION/MODULE), table reads/writes, calls, messages, AUTHORITY-CHECK, includes and selection parameters, each with evidence line numbers.
+
+```bash
+abap analyze <file-or-object> [--file <path>] [--type <tadir>] [--only <sections>]
+```
+
+| Option | Description |
+| --- | --- |
+| `--file <path>` | Explicit local source file (overrides object-name lookup). |
+| `--type <tadir>` | Object type filter/override (e.g. CLAS, PROG) when resolving an object name. |
+| `--only <sections>` | Comma-separated subset of sections to include: structure\|tables\|calls\|messages\|authorityChecks\|includes\|parameters. Omit for all. |
+
+- Analyse a pulled class file
+
+  ```bash
+  abap analyze src/zcl_demo.clas.abap --json
+  ```
+- Only tables and authority checks
+
+  ```bash
+  abap analyze src/zcl_demo.clas.abap --only tables,authorityChecks
+  ```
