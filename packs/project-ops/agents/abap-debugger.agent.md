@@ -2,7 +2,7 @@
 name: abap-debugger
 description: 只读故障诊断代理（project-ops pack）— 针对单个 dump/报错/超时/作业失败，按线索→事实→假设→确认路径给出诊断报告，从不修改 SAP。
 metadata:
-  version: "2.8.0"
+  version: "2.9.0"
   pack: project-ops
   skills: [abap-pack-ops, abap-symptom]
 ---

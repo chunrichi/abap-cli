@@ -216,10 +216,10 @@ abap traces [list] [--user <name>] | abap traces show <id> [--view statements|db
 
 ## `abap screens`
 
-List Dynpro screens of an ABAP program (read-only): screen number, type, next screen, group and titles from D020S/D020T via the bundled ICF data endpoint.
+List Dynpro screens of an ABAP program (read-only): screen number, type, next screen, group and titles from D020S/D020T via the bundled ICF data endpoint. With --detail --number <dynnr>, also read D021S fields and D022S flow logic via the ICF /screen route.
 
 ```bash
-abap screens <program> [--number <dynnr>] [--language <lang>] [--limit <n>]
+abap screens <program> [--number <dynnr>] [--language <lang>] [--limit <n>] [--detail]
 ```
 
 | Option | Description |
@@ -227,6 +227,7 @@ abap screens <program> [--number <dynnr>] [--language <lang>] [--limit <n>]
 | `--number <dynnr>` | Only return this Dynpro screen number (1–4 digits, normalized to 4 digits). Fetches all headers (up to 10000) before filtering, so --limit does not hide the requested screen. |
 | `--language <lang>` | SAP language code for screen titles (default: profile language, then EN fallback). |
 | `--limit` | Maximum screens fetched from D020S (default 1000). Titles are fetched in a separate batch. |
+| `--detail` | With --number, also return D021S fields and D022S flow logic from GET /screen (requires the current ICF service; deploy with abap deploy --yes if outdated). |
 
 - List screens of a module pool
 

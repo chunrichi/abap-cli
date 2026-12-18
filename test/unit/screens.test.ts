@@ -1,7 +1,9 @@
 /** Dynpro screens flow — validation, D020S/D020T merge, titles fallback, human table. */
 import { describe, expect, it } from 'vitest';
 import {
+  formatScreenDetailHuman,
   formatScreensHuman,
+  interpretScreenDetail,
   pickScreenTitle,
   runScreens,
   validateProgramName,
@@ -10,6 +12,7 @@ import {
   validateScreensLimit,
 } from '../../src/abap_cli/flows/search/screens.js';
 import type { IcfClient } from '../../src/abap_cli/clients/icf-client.js';
+import { CliError } from '../../src/abap_cli/output/json.js';
 
 describe('screens validation', () => {
   it('validates program names, screen numbers, language and limit', () => {
@@ -117,5 +120,96 @@ describe('runScreens', () => {
     await expect(runScreens('SAPLMGMM', { number: 'X1' }, client)).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
     await expect(runScreens('', {}, client)).rejects.toMatchObject({ code: 'USAGE' });
     expect(requests).toHaveLength(0);
+  });
+
+  it('maps ICF screen detail wire data and errors', () => {
+    const detail = interpretScreenDetail('SAPLMGMM', '0060', {
+      status: 'success',
+      data: {
+        program: 'saplmgmm',
+        screen: '60',
+        header: { type: 'N', nextScreen: '60', description: ' Main screen ', screenGroup: 'MENU', lines: '24', columns: '80' },
+        fields: [{ name: ' MATNR ', line: 4, column: 10, length: '18', dataType: 'CHAR', typeCode: 'C', color: 'ON', label: 'Material' }],
+        flowLogic: ['PROCESS BEFORE OUTPUT.', '  MODULE STATUS_0060.  ', '   '],
+      },
+    });
+    expect(detail.program).toBe('SAPLMGMM');
+    expect(detail.screen).toBe('0060');
+    expect(detail.header).toEqual({ type: 'N', nextScreen: '0060', description: 'Main screen', screenGroup: 'MENU', lines: 24, columns: 80 });
+    expect(detail.fields[0]).toEqual({ name: 'MATNR', line: 4, column: 10, length: 18, dataType: 'CHAR', typeCode: 'C', color: 'ON', label: 'Material' });
+    expect(detail.flowLogic).toEqual(['PROCESS BEFORE OUTPUT.', '  MODULE STATUS_0060.', '']);
+
+    const mapError = (errorCode: string) => {
+      try { interpretScreenDetail('P', '0001', { status: 'error', error: { code: errorCode, message: 'server message' } }); }
+      catch (error: unknown) { return error as { code: string; message: string }; }
+      throw new Error('expected error');
+    };
+    expect(mapError('SCREEN_NOT_FOUND').code).toBe('NOT_FOUND');
+    expect(mapError('SCREEN_PERMISSION_ERROR').code).toBe('AUTH_ERROR');
+    expect(mapError('INVALID_ARGUMENT').code).toBe('INVALID_ARGUMENT');
+    expect(mapError('SCREEN_READ_FAILED').code).toBe('SAP_ERROR');
+    expect(mapError('SCREEN_READ_FAILED').message).toBe('server message');
+  });
+
+  it('fetch detail through the ICF client and render fields + flow logic', async () => {
+    const calls: unknown[][] = [];
+    const client = {
+      postDataQuery: async (body: unknown) => {
+        const req = body as Record<string, unknown>;
+        calls.push(['query', req.table]);
+        if (req.table === 'D020S') return { status: 'success', data: { table: 'D020S', objectType: 'TABL', fields: ['DNUM', 'TYPE', 'FNUM', 'DGRP'], rows: [{ DNUM: '0060', TYPE: '', FNUM: '0060', DGRP: 'MENU' }], rowCount: 1, truncated: false, excludedFields: [] } };
+        return { status: 'success', data: { table: 'D020T', objectType: 'TABL', fields: ['DYNR', 'LANG', 'DTXT'], rows: [{ DYNR: 60, LANG: 'E', DTXT: 'Initial screen' }], rowCount: 1, truncated: false, excludedFields: [] } };
+      },
+      getScreenDetail: async (program: string, screen: string) => {
+        calls.push(['detail', program, screen]);
+        return {
+          status: 'success',
+          data: {
+            program: 'SAPLMGMM', screen: '0060',
+            header: { type: '', nextScreen: '0060', description: 'Initial screen', screenGroup: 'MENU', lines: 24, columns: 80 },
+            fields: [{ name: 'MATNR', line: 3, column: 15, length: 18, dataType: 'CHAR', typeCode: 'C', color: '', label: 'Material' }],
+            flowLogic: ['PROCESS BEFORE OUTPUT.', '  MODULE STATUS_0060.'],
+          },
+        };
+      },
+    } as unknown as IcfClient;
+    const out = await runScreens('SAPLMGMM', { language: 'EN', number: '60', detail: true }, client);
+    expect(calls).toEqual([['query', 'D020S'], ['query', 'D020T'], ['detail', 'SAPLMGMM', '0060']]);
+    expect(out.data.screens).toHaveLength(1);
+    expect(out.data.detail?.fields).toHaveLength(1);
+    expect(out.human).toContain('Screens for SAPLMGMM');
+    expect(out.human).not.toContain('titles fall back');
+    expect(out.human).toContain('Screen detail — SAPLMGMM / 0060:');
+    expect(out.human).toContain('header: type=- next=0060 group=MENU size=24x80 description=Initial screen');
+    expect(out.human).toContain('fields (1):');
+    expect(out.human).toContain('name=MATNR line=3 col=15 len=18 datatype=CHAR typecode=C label=Material');
+    expect(out.human).toContain('flow logic (2 lines):');
+    expect(out.human).toContain('1  PROCESS BEFORE OUTPUT.');
+    expect(out.human).toContain('2    MODULE STATUS_0060.');
+    expect(formatScreenDetailHuman({ ...out.data.detail!, fields: [], flowLogic: [] })).toContain('(no fields)');
+    expect(formatScreenDetailHuman({ ...out.data.detail!, fields: [], flowLogic: [] })).toContain('(no flow logic)');
+  });
+
+  it('requires --number for --detail and maps remote detail errors through runScreens', async () => {
+    const calls: string[] = [];
+    const client = {
+      postDataQuery: async () => { calls.push('query'); return { status: 'success', data: { table: 'D020S', rows: [{ DNUM: '0060', TYPE: '', FNUM: '0000', DGRP: '' }], fields: ['DNUM', 'TYPE', 'FNUM', 'DGRP'], truncated: false } }; },
+      getScreenDetail: async () => { calls.push('detail'); return { status: 'error', error: { code: 'SCREEN_NOT_FOUND', message: 'missing' } }; },
+    } as unknown as IcfClient;
+    await expect(runScreens('SAPLMGMM', { detail: true, language: 'EN' }, client)).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+    expect(calls).toHaveLength(0);
+    await expect(runScreens('SAPLMGMM', { detail: true, number: '60', language: 'EN' }, client)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(calls).toEqual(['query', 'query', 'detail']);
+    // IcfClient throws raw remote codes on non-2xx responses; runScreens maps them.
+    const throwing = {
+      postDataQuery: async () => ({ status: 'success', data: { table: 'D020S', fields: ['DNUM', 'TYPE', 'FNUM', 'DGRP'], rows: [], truncated: false } }),
+      getScreenDetail: async () => {
+        throw new CliError('SCREEN_NOT_FOUND' as never, 'screen 9999 of program SAPLMGMM was not found');
+      },
+    } as unknown as IcfClient;
+    await expect(runScreens('SAPLMGMM', { detail: true, number: '9999', language: 'EN' }, throwing)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+      details: { program: 'SAPLMGMM', screen: '9999' },
+    });
   });
 });

@@ -16,6 +16,7 @@ export const SCHEMA: CommandSchema = {
     { description: 'Disambiguate same-prefix names', command: 'abap activate ZCL_FOO --type CLAS --yes' },
   ],
   errors: [
+    { code: 'TIER_BLOCKED', category: 'VALIDATION_ERROR', exitCode: 7 },
     { code: 'ACTIVATION_FAILED', category: 'VALIDATION_ERROR', exitCode: 7 },
     { code: 'OBJECT_NOT_FOUND', category: 'NOT_FOUND', exitCode: 8 },
     { code: 'VALIDATION_ERROR', category: 'VALIDATION_ERROR', exitCode: 7 },

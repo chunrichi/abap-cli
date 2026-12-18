@@ -2,7 +2,7 @@
 name: abap-qa
 description: 测试设计与证据代理（project-quality pack）— 把需求/程序转成可执行的测试步骤、UAT 场景或 ABAP Unit 用例草稿，记录每轮结果并诚实标注未测/阻塞项；只写本地测试文档，不改 SAP。
 metadata:
-  version: "2.8.0"
+  version: "2.9.0"
   pack: project-quality
   skills: [abap-pack-quality, abap-uat]
 ---

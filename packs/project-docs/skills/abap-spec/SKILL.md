@@ -2,7 +2,7 @@
 name: abap-spec
 description: 单对象反向规格书（源码级，MD/HTML）—— 拉取程序/类/接口/函数组的源码与文本元素，做结构+调用+表+消息分析，输出功能/技术规格（含证据、假设与待确认项）。use when asking 写规格书 / FS / TS / 反向工程 / 交接文档 / 这个程序干什么的。
 metadata:
-  version: "2.8.0"
+  version: "2.9.0"
   scope: pack
   pack: project-docs
 ---

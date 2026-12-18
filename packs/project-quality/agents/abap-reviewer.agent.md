@@ -2,7 +2,7 @@
 name: abap-reviewer
 description: 只读代码评审代理（project-quality pack）— 按 Clean ABAP / 性能 / 安全 / 版本兼容四视角审查给定源码，输出带 file:line 证据的分级 findings；不修改任何文件或 SAP 对象。
 metadata:
-  version: "2.8.0"
+  version: "2.9.0"
   pack: project-quality
   skills: [abap-pack-quality, abap-review]
 ---

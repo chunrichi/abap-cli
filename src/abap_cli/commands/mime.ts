@@ -21,6 +21,7 @@ export const SCHEMA: CommandSchema = {
     { description: 'Dry-run (no SAP calls)', command: 'abap mime push ./out --root /zntf_ui/assets --dry-run' },
   ],
   errors: [
+    { code: 'TIER_BLOCKED', category: 'VALIDATION_ERROR', exitCode: 7 },
     { code: 'INVALID_ARGUMENT', category: 'USAGE', exitCode: 2 },
     { code: 'USAGE', category: 'USAGE', exitCode: 2 },
     { code: 'SAP_ERROR', category: 'SAP_ERROR', exitCode: 6 },

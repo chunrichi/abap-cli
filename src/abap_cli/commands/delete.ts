@@ -60,6 +60,7 @@ export const SCHEMA = {
     { description: 'Delete a transport-bound object', command: 'abap delete ZR_OLD --type PROG --tr NDK900123 --yes' },
   ],
   errors: [
+    { code: 'TIER_BLOCKED', category: 'VALIDATION_ERROR', exitCode: 7 },
     { code: 'USAGE', category: 'USAGE', exitCode: 2 },
     { code: 'OBJECT_NOT_FOUND', category: 'NOT_FOUND', exitCode: 8 },
     { code: 'AMBIGUOUS_OBJECT', category: 'NOT_FOUND', exitCode: 8 },

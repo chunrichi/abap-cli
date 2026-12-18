@@ -26,6 +26,7 @@ export const SCHEMA: CommandSchema = {
     { description: 'Syntax check only (no activation)', command: 'abap push src/zcl_demo.clas.abap --check-only' },
   ],
   errors: [
+    { code: 'TIER_BLOCKED', category: 'VALIDATION_ERROR', exitCode: 7 },
     { code: 'PUSH_FAILED', category: 'VALIDATION_ERROR', exitCode: 7 },
     { code: 'READONLY_METADATA', category: 'VALIDATION_ERROR', exitCode: 7 },
     { code: 'NO_TRANSPORT', category: 'VALIDATION_ERROR', exitCode: 7 },

@@ -2,7 +2,7 @@
 name: abap-bc-consultant
 description: Basis 顾问代理（project-consulting pack）— 处理系统级问题（连接/会话/ICF 部署/传输/锁/权限对象/性能），只读核对后给分析、可能原因与修复思路，不改系统。
 metadata:
-  version: "2.8.0"
+  version: "2.9.0"
   pack: project-consulting
   skills: [abap-pack-consulting, abap-ask-consultant]
 ---

@@ -1,8 +1,8 @@
 ---
 name: abap-cli-setup
-description: abap-cli 接入、诊断与基础设施就绪 — 配置工作区（`abap init` / `profile`）、诊断环境（`abap doctor`）、由 SAP 系统返回实际连接身份（`abap whoami`，需已部署新版 ICF 服务）、管理传输请求（`abap transport`）、部署/探测自带 ICF 服务（`abap deploy` / `abap deploy status`）、查看 / 重置 SAP 会话存储（`abap session info` / `abap session reset`）、查阅 CLI ↔ TADIR 类型映射（`abap types`）、运行 MCP stdio 服务器让 Claude Desktop / Claude Code / Cursor 等宿主调用 abap-cli 工具（`abap mcp`，默认只读）、按项目阶段安装可选技能包（`abap pack list/add/remove/status`，离线）。use when asking how to connect to SAP / configure a workspace / add a system profile / diagnose the CLI environment / check which system, client and user the workspace is actually logged on as — reported by the SAP system itself, so it keeps working when SSO or other auth methods are added — / list / create / show / resolve / assign a transport request / install or upgrade the bundled ICF service / check whether the bundled ICF service is current / inspect or reset the SAP session store / debug a 400 "session timed out" auth error / what TADIR OBJECT a CLI type code maps to / connect an MCP client (Claude Desktop / Claude Code / Cursor) to abap-cli / pass SAP connection info or the password through environment variables (SAP_URL / SAP_USER / SAP_PASSWORD) instead of profile files / install optional non-development skill packs (project-ops / project-quality / project-pm / project-docs / project-consulting) with `abap pack`.
+description: abap-cli 接入、诊断与基础设施就绪 — 配置工作区（`abap init` / `profile`）、诊断环境（`abap doctor`）、由 SAP 系统返回实际连接身份（`abap whoami`，需已部署新版 ICF 服务）、管理传输请求（`abap transport`）、部署/探测自带 ICF 服务（`abap deploy` / `abap deploy status`）、查看 / 重置 SAP 会话存储（`abap session info` / `abap session reset`）、查阅 CLI ↔ TADIR 类型映射（`abap types`）、运行 MCP stdio 服务器让 Claude Desktop / Claude Code / Cursor 等宿主调用 abap-cli 工具（`abap mcp`，默认只读）、按项目阶段安装可选技能包（`abap pack list/add/remove/status`，离线），以及设置 profile 安全挡位/只读门禁（`profile add/set --tier dev|qa|prod`、`SAP_TIER`、`TIER_BLOCKED`）。use when asking how to connect to SAP / configure a workspace / add a system profile / diagnose the CLI environment / check which system, client and user the workspace is actually logged on as — reported by the SAP system itself, so it keeps working when SSO or other auth methods are added — / list / create / show / resolve / assign a transport request / install or upgrade the bundled ICF service / check whether the bundled ICF service is current / inspect or reset the SAP session store / debug a 400 "session timed out" auth error / what TADIR OBJECT a CLI type code maps to / connect an MCP client (Claude Desktop / Claude Code / Cursor) to abap-cli / pass SAP connection info or the password through environment variables (SAP_URL / SAP_USER / SAP_PASSWORD) instead of profile files / install optional non-development skill packs (project-ops / project-quality / project-pm / project-docs / project-consulting) with `abap pack` / mark a profile as qa or prod so writes or ABAP execution are blocked by the tier gate.
 metadata:
-  version: "2.8.0"
+  version: "2.9.0"
   scope: workspace-and-sap
   commands: [init, profile, doctor, whoami, transport, deploy, session, types, mcp, pack]
 ---
@@ -15,7 +15,7 @@ metadata:
 
 - agent skills 由 `abap init --agent <agents|copilot|claude|cursor|generic>` 安装（随 npm 包分发），无需手工拷贝。
 - 1.0.0 只支持 basic auth（SAP 用户名 + 凭据存储中的密码：OS keychain，或无 keychain 的 Linux 自动用 `~/.abap-cli/vault/` 加密 vault；或运行时环境变量 `SAP_PASSWORD`）：依赖 OAuth（BTP ABAP Environment / trial）、SAML SSO 或 X.509 证书认证的系统无法连接。
-- 无桌面 / 容器 / CI / 沙箱可用 `SAP_URL` + `SAP_USER` (+ `SAP_PASSWORD`，可选 `SAP_CLIENT` / `SAP_LANGUAGE` / `SAP_INSECURE` / `SAP_CA`) 直接从环境变量取连接信息——不写 `systems.json` / `.abap.json` / 凭据存储；环境变量覆盖已绑定 profile 的同名字段，`SAP_PASSWORD` 优先于凭据存储并跳过它。
+- 无桌面 / 容器 / CI / 沙箱可用 `SAP_URL` + `SAP_USER` (+ `SAP_PASSWORD`，可选 `SAP_CLIENT` / `SAP_LANGUAGE` / `SAP_INSECURE` / `SAP_CA` / `SAP_TIER`) 直接从环境变量取连接信息——不写 `systems.json` / `.abap.json` / 凭据存储；环境变量覆盖已绑定 profile 的同名字段，`SAP_PASSWORD` 优先于凭据存储并跳过它。
 
 ## 何时用
 
@@ -26,7 +26,8 @@ metadata:
 - 推送对象前缺传输请求，需要 `transport list` 查 + `transport create` 建
 - 把现有对象绑到指定传输请求（`transport assign`）或查对象的请求归属（`transport resolve`）
 - 第一次跑 `abap-cli-data` 的 `run` / `select` 之前，要部署 bundled ICF 服务
-- 升级 CLI 后 ICF 服务版本过期（`deploy status` 报 `outdated`）
+- 升级 CLI 后 ICF 服务版本过期（`deploy status` 报 `outdated`；`screens --detail --number` 需要 ICF 2.9.0 的 `/screen` 路由）
+- 不想在测试/生产 profile 上误触发写或执行 → `abap profile set <name> --tier qa`（可测不可写）或 `--tier prod`（只读）；被拦截时报 `TIER_BLOCKED`（exit 7），`SAP_TIER` 可在进程环境临时覆盖
 - 看到 `400 Session Timed Out` 想确认本地 cookie jar 是否有效 → `session info`
 - 让 Claude Desktop / Claude Code / Cursor 等 MCP 宿主直接调用 abap-cli 工具 → `abap mcp --workspace <dir>`（默认只读；写 / 执行加 `--allow-write`；子进程继承 `SAP_*`，可在无 `.abap.json` 时用环境变量连接）
 - 项目需要**非开发阶段**能力（上线运维 / 评审测试 / 文档交接 / 项目 PM / 顾问）→ `abap pack list` 看可用包，`abap pack add <id...> --agent <target>` 安装（详见 `skills/README.md` 的 Skill Pack 一节）
@@ -82,11 +83,13 @@ metadata:
 | `STEAMPUNK_ICF_MANUAL` (exit 7) | BTP / Steampunk 不允许 ICF 自动部署 | 走 GUI 手动部署 |
 | `FORCE_BYPASSED` (exit 7) | `deploy --force` 跳过安全守卫 | 检查 `data.forced: true` 是否预期 |
 | `ICF_OUTDATED_DEADLOCK` | `deploy status` 报 outdated 且 transport 持有新源（用户已导入但未 release） | 走 transport release 后重 deploy；当前 CLI 无 `transport release` 子命令 |
+| `TIER_BLOCKED` (exit 7) | 当前 profile 的 `tier` 不允许该命令：`qa` 阻止写 SAP，`prod` 阻止写与执行（`run`/`run-report`/`test`/`project gate`） | 确需在该系统操作时显式放宽：`abap profile set <name> --tier dev`（execute 可用 `qa`）；只读命令与 `--schema` 不受限；`--dry-run` 预览按只读放行 |
 | `USAGE` / `INVALID_ARGUMENT` | 看 `error.nextSteps` 或 `error.references` |
 
 ## 通用规则
 
-1. **默认不加 `--json`**：读文本输出；失败时 stderr 首行是 `Error [<code>]: ...`（结构化错误码，不是自由文本），按下方错误表分支；脚本 / 管道需要字段时才加 `--json`
+1. **安全挡位先于 SAP 调用**：`tier` 由根 `preAction` 钩子检查；`qa` 禁止写、`prod` 只读且禁止执行 ABAP 代码（`run`/`run-report`/`test`/`project gate`）；本地命令与 `--schema` 始终允许。`tier` 是本地防误触护栏，不是 SAP 权限边界；`SAP_TIER` 覆盖存储 profile 的 tier，非法值报 `CONFIG_ERROR`。
+2. **默认不加 `--json`**：读文本输出；失败时 stderr 首行是 `Error [<code>]: ...`（结构化错误码，不是自由文本），按下方错误表分支；脚本 / 管道需要字段时才加 `--json`
 2. **密码走凭据存储或运行时环境**：`profile add/set` 写入（OS keychain 或 Linux 上的加密 file vault），**不**通过命令行传明文；容器 / CI 可用 `SAP_PASSWORD` 环境变量（只存在于进程环境、不落盘，优先于凭据存储）
 3. **多系统用 profile**：每个系统一个 profile，切换用 `--profile <name>`
 4. **`profile test` 退出码反映最差失败层**：TLS→4 / AUTH→5 / ADT-ICF→6

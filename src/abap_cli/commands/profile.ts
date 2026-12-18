@@ -18,6 +18,7 @@ export const SCHEMA: CommandSchema = {
     { name: '--client', type: 'string', valuePlaceholder: '<client>', description: 'SAP client number.' },
     { name: '--username', type: 'string', valuePlaceholder: '<user>', description: 'SAP username.' },
     { name: '--language', type: 'string', valuePlaceholder: '<lang>', description: 'SAP language.' },
+    { name: '--tier', type: 'string', valuePlaceholder: '<dev|qa|prod>', allowedValues: ['dev', 'qa', 'prod'], description: 'Environment safety tier: dev (full), qa (no SAP writes), prod (read-only). Default dev.' },
     { name: '--password', type: 'string', valuePlaceholder: '<password>', description: 'Password (stored in the credential store).' },
     { name: '--remove-password', type: 'boolean', description: 'Drop the stored password from the credential store.' },
     { name: '--insecure', type: 'boolean', description: 'Skip SSL certificate verification (development only).' },
@@ -72,6 +73,7 @@ const SUBCOMMAND_SCHEMAS: Record<string, CommandSchema> = {
       { name: '--client', type: 'string', valuePlaceholder: '<client>', description: 'SAP client number (3 digits, default 100).' },
       { name: '--username', type: 'string', valuePlaceholder: '<user>', description: 'SAP username.' },
       { name: '--language', type: 'string', valuePlaceholder: '<lang>', description: 'SAP language (2 letters, default EN).' },
+      { name: '--tier', type: 'string', valuePlaceholder: '<dev|qa|prod>', allowedValues: ['dev', 'qa', 'prod'], description: 'Environment safety tier: dev (full), qa (no SAP writes), prod (read-only). Default dev.' },
       { name: '--password', type: 'string', valuePlaceholder: '<password>', description: 'Password; stored in the credential store (OS keychain or encrypted vault).' },
       { name: '--insecure', type: 'boolean', description: 'Skip SSL certificate verification (development only).' },
       { name: '--ca', type: 'string', valuePlaceholder: '<path>', description: 'PEM CA certificate to import and bind to this profile.' },
@@ -87,6 +89,7 @@ const SUBCOMMAND_SCHEMAS: Record<string, CommandSchema> = {
       { name: '--client', type: 'string', valuePlaceholder: '<client>', description: 'New SAP client number.' },
       { name: '--username', type: 'string', valuePlaceholder: '<username>', description: 'New SAP username.' },
       { name: '--language', type: 'string', valuePlaceholder: '<lang>', description: 'New SAP language.' },
+      { name: '--tier', type: 'string', valuePlaceholder: '<dev|qa|prod>', allowedValues: ['dev', 'qa', 'prod'], description: 'New environment safety tier: dev (full), qa (no SAP writes), prod (read-only).' },
       { name: '--password', type: 'string', valuePlaceholder: '<password>', description: 'New password; updates the stored credential.' },
       { name: '--remove-password', type: 'boolean', description: 'Remove the stored password from the credential store.' },
       { name: '--insecure', type: 'boolean', description: 'Skip SSL certificate verification (development only).' },
@@ -195,6 +198,7 @@ export function registerProfileCommand(program: Command): void {
     .option('-c, --client <client>', 'SAP client number')
     .option('-u, --username <user>', 'SAP username')
     .option('-l, --language <lang>', 'SAP language')
+    .option('--tier <tier>', 'Environment safety tier: dev (full), qa (no SAP writes), prod (read-only)')
     .option('-p, --password <password>', 'Password (stored in the credential store)')
     .option('--insecure', 'Skip SSL certificate verification (self-signed certs, development only)')
     .option('--ca <path>', 'PEM CA certificate to import into ~/.abap-cli/certificates/ and bind to this profile')
@@ -215,6 +219,7 @@ export function registerProfileCommand(program: Command): void {
     .option('-c, --client <client>', 'New SAP client number')
     .option('-u, --username <username>', 'New SAP username')
     .option('-l, --language <lang>', 'New SAP language')
+    .option('--tier <tier>', 'New environment safety tier: dev (full), qa (no SAP writes), prod (read-only)')
     .option('-p, --password <password>', 'New password (updates stored credential)')
     .option('--remove-password', 'Remove the stored password from the credential store')
     .option('--insecure', 'Skip SSL certificate verification (self-signed certs, development only)')

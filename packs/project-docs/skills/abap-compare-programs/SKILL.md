@@ -2,7 +2,7 @@
 name: abap-compare-programs
 description: 2–5 个同类 ABAP 程序并排对比（模块/国家/角色分叉）—— 源码结构、选择条件、表、消息、增强点按维度对比，输出裁决矩阵、差异表与建议的 HTML/Markdown 报告。use when asking 两个程序有什么区别 / 对比程序 / country version 差异 / 哪个能复用 / 两个报表差在哪。
 metadata:
-  version: "2.8.0"
+  version: "2.9.0"
   scope: pack
   pack: project-docs
 ---

@@ -2,7 +2,7 @@
 name: abap-pack-consulting
 description: project-consulting 技能包路由（业务与 Basis 顾问）—— 回答配置、流程、传输、权限、性能等"怎么做/为什么"问题，结合当前系统环境与随包精简知识库。use when asking 怎么配置 / 为什么这样 / 用什么 T-code / 传输怎么走 / 权限怎么配 / 顾问意见 / Basis 问题。
 metadata:
-  version: "2.8.0"
+  version: "2.9.0"
   scope: pack
   pack: project-consulting
 ---

@@ -72,6 +72,7 @@ export const SCHEMA: CommandSchema = {
     { description: 'Summary and failures only', command: 'abap test ZCL_MY_THING' },
   ],
   errors: [
+    { code: 'TIER_BLOCKED', category: 'VALIDATION_ERROR', exitCode: 7 },
     { code: 'TEST_FAILED', category: 'VALIDATION_ERROR', exitCode: 7 },
     { code: 'OBJECT_NOT_FOUND', category: 'NOT_FOUND', exitCode: 8 },
     { code: 'AMBIGUOUS_OBJECT', category: 'NOT_FOUND', exitCode: 8 },

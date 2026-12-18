@@ -2,7 +2,7 @@
 name: abap-critic
 description: 文档/规格质量门代理（project-docs pack）— 逐条断言核对证据（行号/对象/字段），给出 REJECT/REVISE/ACCEPT-WITH-RESERVATIONS/ACCEPT 结论；只读，不改文档。
 metadata:
-  version: "2.8.0"
+  version: "2.9.0"
   pack: project-docs
   skills: [abap-pack-docs, abap-spec, abap-interface-spec, abap-compare-programs]
 ---

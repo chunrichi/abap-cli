@@ -19,6 +19,7 @@ for (const name of [
   'SAP_CA',
   'SAP_TRANSPORT',
   'SAP_PACKAGE',
+  'SAP_TIER',
   // Session store / reuse overrides are host-specific; tests that need them
   // set them explicitly and clean up after themselves.
   'ABAP_CLI_SESSION_DIR',

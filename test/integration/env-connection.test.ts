@@ -28,6 +28,7 @@ const SAP_ENV = [
   'SAP_CA',
   'SAP_TRANSPORT',
   'SAP_PACKAGE',
+  'SAP_TIER',
 ];
 
 const TMP_ROOT = mkdtempSync(join(os.tmpdir(), 'abap-env-conn-'));

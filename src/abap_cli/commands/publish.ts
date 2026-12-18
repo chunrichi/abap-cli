@@ -32,6 +32,7 @@ export const PUBLISH_SCHEMA: CommandSchema = {
     { description: 'Publish a service binding', command: 'abap publish ZUI_MY_SERVICE' },
   ],
   errors: [
+    { code: 'TIER_BLOCKED', category: 'VALIDATION_ERROR', exitCode: 7 },
     { code: 'OBJECT_NOT_FOUND', category: 'NOT_FOUND', exitCode: 8 },
     { code: 'VALIDATION_ERROR', category: 'VALIDATION_ERROR', exitCode: 7 },
     { code: 'SAP_ERROR', category: 'SAP_ERROR', exitCode: 6 },
@@ -52,6 +53,7 @@ export const UNPUBLISH_SCHEMA: CommandSchema = {
     { description: 'Unpublish a service binding', command: 'abap unpublish ZUI_MY_SERVICE' },
   ],
   errors: [
+    { code: 'TIER_BLOCKED', category: 'VALIDATION_ERROR', exitCode: 7 },
     { code: 'OBJECT_NOT_FOUND', category: 'NOT_FOUND', exitCode: 8 },
     { code: 'VALIDATION_ERROR', category: 'VALIDATION_ERROR', exitCode: 7 },
     { code: 'SAP_ERROR', category: 'SAP_ERROR', exitCode: 6 },

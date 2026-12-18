@@ -6,8 +6,8 @@ import { baseSchema, schemaOption } from './schema-helpers.js';
 export const SCHEMA: CommandSchema = {
   ...baseSchema(
     'screens',
-    'List Dynpro screens of an ABAP program (read-only): screen number, type, next screen, group and titles from D020S/D020T via the bundled ICF data endpoint.',
-    'abap screens <program> [--number <dynnr>] [--language <lang>] [--limit <n>]',
+    'List Dynpro screens of an ABAP program (read-only): screen number, type, next screen, group and titles from D020S/D020T via the bundled ICF data endpoint. With --detail --number <dynnr>, also read D021S fields and D022S flow logic via the ICF /screen route.',
+    'abap screens <program> [--number <dynnr>] [--language <lang>] [--limit <n>] [--detail]',
     'sap',
   ),
   arguments: [
@@ -39,16 +39,26 @@ export const SCHEMA: CommandSchema = {
       maximum: SCREENS_LIMIT_MAX,
       description: 'Maximum screens fetched from D020S (default 1000). Titles are fetched in a separate batch.',
     },
+    {
+      name: '--detail',
+      type: 'boolean',
+      default: false,
+      description: 'With --number, also return D021S fields and D022S flow logic from GET /screen (requires the current ICF service; deploy with abap deploy --yes if outdated).',
+    },
     schemaOption(),
   ],
   examples: [
     { description: 'List screens of a module pool', command: 'abap screens SAPLMGMM --json' },
     { description: 'Inspect screen 0100 in English titles', command: 'abap screens SAPLMGMM --number 100 --language EN' },
+    { description: 'Read one screen header + fields + flow logic', command: 'abap screens SAPLMGMM --number 60 --language EN --detail --json' },
   ],
   errors: [
     { code: 'USAGE', category: 'USAGE', exitCode: 2 },
     { code: 'INVALID_ARGUMENT', category: 'USAGE', exitCode: 2 },
     { code: 'QUERY_FAILED', category: 'SAP_ERROR', exitCode: 6 },
+    { code: 'SAP_ERROR', category: 'SAP_ERROR', exitCode: 6 },
+    { code: 'AUTH_ERROR', category: 'AUTH_ERROR', exitCode: 5 },
+    { code: 'NOT_FOUND', category: 'NOT_FOUND', exitCode: 8 },
     { code: 'TABLE_NOT_FOUND', category: 'NOT_FOUND', exitCode: 8 },
   ],
 };
@@ -61,8 +71,9 @@ export function registerScreensCommand(program: Command): void {
     .option('--number <dynnr>', 'Only return this screen number (1–4 digits)')
     .option('--language <lang>', 'SAP language code for screen titles (default: profile language, then EN)')
     .option('--limit <n>', `Max screens fetched (1–${SCREENS_LIMIT_MAX}, default ${SCREENS_DEFAULT_LIMIT})`, String(SCREENS_DEFAULT_LIMIT))
+    .option('--detail', 'Read D021S fields + D022S flow logic for the screen selected by --number', false)
     .option('--schema', 'Print the command parameter schema as JSON and exit (no SAP call)')
-    .action(async (programName: string | undefined, opts: { number?: string; language?: string; limit?: string }, cmd: Command) => {
+    .action(async (programName: string | undefined, opts: { number?: string; language?: string; limit?: string; detail?: boolean }, cmd: Command) => {
       const mode = jsonFromCommand(cmd);
       if (cmd.optsWithGlobals().schema) {
         printSchema(SCHEMA, mode);
@@ -73,6 +84,7 @@ export function registerScreensCommand(program: Command): void {
           number: opts.number,
           language: opts.language,
           limit: opts.limit,
+          detail: opts.detail,
         });
         printResult(mode, result.data, result.human);
       } catch (error: unknown) {

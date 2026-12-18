@@ -55,6 +55,7 @@ export const SCHEMA = {
     { description: 'Pass selection-screen params (forwarded to SAP, echoed in response)', command: 'abap run-report ZR_MY_REPORT --param P_USERNAME=DEVELOPER --param P_MAX=10' },
   ],
   errors: [
+    { code: 'TIER_BLOCKED', category: 'VALIDATION_ERROR', exitCode: 7 },
     { code: 'REPORT_NOT_FOUND', category: 'NOT_FOUND', exitCode: 8 },
     { code: 'REPORT_NOT_EXECUTABLE', category: 'VALIDATION_ERROR', exitCode: 7 },
     { code: 'REPORT_RUN_FAILED', category: 'SAP_ERROR', exitCode: 6 },

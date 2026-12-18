@@ -167,7 +167,7 @@ src/(ui2)cl_json.clas.abap                # 命名空间对象 /UI2/CL_JSON
 | 命令 | 干什么 |
 |---|---|
 | `abap init` | 把工作区绑定到 profile（写 `.abap.json`），设置默认 transport / 包 / 源目录，自省（`--show-config`）或清空字段，脚手架 agent 上下文（`--agent agents / copilot / claude / cursor / generic`） |
-| `abap profile` | 管理全局连接 profile：`list` / `show` / `add` / `set` / `test` / `delete` / `export` / `import` |
+| `abap profile` | 管理全局连接 profile：`list` / `show` / `add` / `set` / `test` / `delete` / `export` / `import`；`--tier dev|qa|prod` 设置安全挡位（`qa` 阻断 SAP 写、`prod` 只读，在任何 SAP 调用前以 `TIER_BLOCKED` 拒绝被挡命令） |
 | `abap doctor` | 诊断环境与配置（只读且不连 SAP——连通性用 `abap profile test`）；`--fix` 应用安全修复 |
 | `abap session` | 查看当前 profile 的会话 cookie jar（`session info`） |
 | `abap mcp` | MCP stdio 服务器（JSON-RPC 2.0）：向 Claude Desktop / Claude Code / Cursor 等宿主暴露 19 个精选工具（默认 12 个只读；`--allow-write` 启用写与执行；`--workspace` 指定工作区） |
@@ -194,7 +194,7 @@ src/(ui2)cl_json.clas.abap                # 命名空间对象 /UI2/CL_JSON
 | `abap list` | 按包列对象（`--package` 必填；`--type`、`--limit`） |
 | `abap dumps` | 列最近的 ST22 运行时 dump（`--limit`、`--user`） |
 | `abap traces` | 只读 ABAP Profiler (SAT) 跟踪：列当前用户运行（`list` 或裸命令，`--user`）或 `show <id> --view statements|db|hitlist [--limit N] [--with-system-events]` 看聚合语句 / DB 访问 / 命中列表 |
-| `abap screens <program>` | 列程序的 Dynpro 屏幕（D020S：号/类型/下一屏幕/组）与标题（D020T）（`--number`、`--language`、`--limit`） |
+| `abap screens <program>` | 列程序的 Dynpro 屏幕（D020S：号/类型/下一屏幕/组）与标题（D020T）（`--number`、`--language`、`--limit`）；`--detail --number <dynnr>` 额外经 ICF `/screen` 读取 D021S 字段与 D022S 流逻辑（需 2.9.0） |
 | `abap analyze <file-or-object>` | 离线源码事实（带行号证据）：结构、表读写、调用、消息、AUTHORITY-CHECK、INCLUDE、选择参数（`--only`、`--type`、`--file`） |
 | `abap diff [file]` | 本地 ↔ SAP 只读对比（`--all`、`--remote`、`--local-only`） |
 | `abap status` | 看哪些对象与 SAP 有差异（`--remote-only`、`--local-only`、`--since`、`--all`） |
@@ -278,7 +278,7 @@ npm 包内含 6 个 skill 和 1 个 agent 定义：
 
 ## 安全与凭证
 
-- **只支持 basic 认证。** SAP 密码住在凭据存储——当系统 keychain 真正可用（`security` / `cmdkey.exe` / 可达的 `secret-tool`）时用原生后端，否则自动回退到 `~/.abap-cli/vault/` 下的 AES-256-GCM 加密文件 vault（0600，无原生依赖；无头 Linux 服务器默认走它）——按 profile 名索引；`keytar` 只能通过 `ABAP_CLI_KEYCHAIN_BACKEND=keytar` 显式启用。它不会出现在 `.abap.json`、`.env` 或日志里；只有显式 `abap profile export --with-passwords` 会输出它。容器 / CI / agent 宿主也可以通过进程环境提供连接信息（`SAP_URL` / `SAP_USER` / `SAP_PASSWORD`，以及 `SAP_CLIENT` / `SAP_LANGUAGE` / `SAP_INSECURE` / `SAP_CA`）——仅运行时有效、不落盘；`SAP_PASSWORD` 优先于凭据存储并完全跳过它。详见 [docs/configuration.md](docs/configuration.md#environment-provided-connections-sap_)。
+- **只支持 basic 认证。** SAP 密码住在凭据存储——当系统 keychain 真正可用（`security` / `cmdkey.exe` / 可达的 `secret-tool`）时用原生后端，否则自动回退到 `~/.abap-cli/vault/` 下的 AES-256-GCM 加密文件 vault（0600，无原生依赖；无头 Linux 服务器默认走它）——按 profile 名索引；`keytar` 只能通过 `ABAP_CLI_KEYCHAIN_BACKEND=keytar` 显式启用。它不会出现在 `.abap.json`、`.env` 或日志里；只有显式 `abap profile export --with-passwords` 会输出它。容器 / CI / agent 宿主也可以通过进程环境提供连接信息（`SAP_URL` / `SAP_USER` / `SAP_PASSWORD`，以及 `SAP_CLIENT` / `SAP_LANGUAGE` / `SAP_INSECURE` / `SAP_CA` / `SAP_TIER`）——仅运行时有效、不落盘；`SAP_PASSWORD` 优先于凭据存储并完全跳过它；`SAP_TIER` 覆盖安全挡位（`dev`/`qa`/`prod`）。详见 [docs/configuration.md](docs/configuration.md#environment-provided-connections-sap_)。
 - **仅元数据类命令惰性解析凭证**（`--help`、`types`、`init --show-config`）；密码路径（`profile add / set / show / delete / export`、`init --test-*`）会访问凭据存储。可用 `ABAP_CLI_KEYCHAIN_BACKEND=file`（加密 vault）、`native`、`keytar`、`none`、`fixture` 强制后端。环境变量的值不会被输出（`profile show` 只列覆盖变量名，`doctor` 的 `env.connection` 只列变量名）。
 - **TLS 信任**按 profile 管理：`--ca` 导入 PEM CA；`--insecure` 仅供开发期跳过校验。
 - `.abap.json` 与 `.env` 均在 `.gitignore` 中。`abap profile export` 只有在加 `--with-passwords` 时才导出密码，该输出需按密钥对待。

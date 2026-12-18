@@ -2,7 +2,7 @@
 name: abap-cli
 description: abap-cli 用户的 agent 路由层 — 根据用户意图分发到 4 个领域 skill（abap-cli-setup / -search / -edit / -data）与 1 个方法论 skill（abap-cli-performance）；并处理 agent 元任务：卡死用 `report-stuck` 本地留痕，CLI 反馈 / bug 直接提 GitHub issue（无内置命令）。use when asking "这个查询该看哪个 skill" 或 agent 收到模糊意图需要先做路由决策；agent 自身做完一轮任务想提交反馈或遇到不可恢复卡死想留痕。
 metadata:
-  version: "2.8.0"
+  version: "2.9.0"
   scope: meta
   commands: [report-stuck]
 ---
@@ -22,7 +22,7 @@ metadata:
 
 | 用户意图 | 唯一目标 skill | 触发命令 |
 |---|---|---|
-| 配置 / 接 SAP / 加 profile / 诊断 / 传输请求 / 部署 ICF / 看 session / 查类型映射 / 接入 MCP 宿主 / 安装可选技能包 | `abap-cli-setup` | `init` `profile` `doctor` `whoami` `transport` `deploy` `session` `types` `mcp` `pack` |
+| 配置 / 接 SAP / 加 profile / 安全挡位 tier / 只读门禁 / 诊断 / 传输请求 / 部署 ICF / 看 session / 查类型映射 / 接入 MCP 宿主 / 安装可选技能包 | `abap-cli-setup` | `init` `profile` `doctor` `whoami` `transport` `deploy` `session` `types` `mcp` `pack` |
 | 查对象元数据 / where-used / 业务码 / 对账 / ST22 dump / SAT trace / 屏幕清单 / 离线源码分析 | `abap-cli-search` | `search` `where-used` `inspect` `tcode` `diff` `status` `dumps` `traces` `screens` `analyze` |
 | 拉对象 / 改 / 推 / 语法检查 / 质量门禁 / 激活 / 创建 / 删除 / 列举 / MIME / AFF 校验 / 服务绑定发布 | `abap-cli-edit` | `pull` `push` `check` `project` `create` `activate` `publish` `unpublish` `delete` `list` `mime` `validate:aff` |
 | 跑类 / 查表（含掩码与抽样）/ 列表字段 / 跑报表 / 跑 ABAP Unit / 翻页 select | `abap-cli-data` | `select` `fields` `run` `run-report` `test` |
@@ -41,7 +41,7 @@ metadata:
 
 ```
 用户查询来了
-├── 关键词含 "配置 / 接 / profile / 诊断 / 部署 / transport / 扩展 / session / MCP" → abap-cli-setup
+├── 关键词含 "配置 / 接 / profile / 诊断 / 部署 / transport / 扩展 / session / MCP / tier / 挡位 / 只读门禁 / TIER_BLOCKED" → abap-cli-setup
 ├── 关键词含 "查询 / 哪些地方用 / 业务码 / 状态 / 差异 / dump / trace / SAT / 屏幕 / screens / 分析源码 / analyze" 且不含 "改 / 推 / 激活" → abap-cli-search
 ├── 关键词含 "拉 / 改 / 推 / 语法 / 激活 / 创建 / DDIC / MIME / AFF / 质量门禁 / gate / project" → abap-cli-edit
 ├── 关键词含 "跑 / 查表数据 / select / mask / 掩码 / sample / 抽样 / run / test / 单测 / ABAP Unit / 翻页" → abap-cli-data
@@ -113,6 +113,7 @@ meta 没有专属错误码：`report-stuck` 只用公共错误码。
 1. **永远先查路由表**：不要直接跳进领域 skill；模糊查询留在 meta
 2. **路由唯一**：同一用户意图只命中一个领域 skill，不并发加载多个
 3. **仓库本地技能不阻塞**：`.agents/skills/` 不存在时跳过，不影响分发版路由
+4. **写/执行被 `TIER_BLOCKED` (exit 7) 拦截时不要换命令绕过**：按 `error.nextSteps` 向用户确认是否要在该 profile 放宽 `tier`（`profile set <name> --tier dev`；execute 可用 `qa`）；这是本地防误触护栏，不是 SAP 权限错误
 
 ## references（按需加载）
 

@@ -88,6 +88,7 @@ const SUBCOMMAND_SCHEMAS: Record<string, CommandSchema> = {
       { description: 'Gate an explicit local file', command: 'abap project gate src/zcl_my_class.clas.abap --skip-unit --out .abap/reports' },
     ],
     errors: [
+      { code: 'TIER_BLOCKED', category: 'VALIDATION_ERROR', exitCode: 7 },
       { code: 'GATE_FAILED', category: 'VALIDATION_ERROR', exitCode: 7 },
       { code: 'SYNTAX_ERROR', category: 'VALIDATION_ERROR', exitCode: 7 },
       { code: 'TEST_FAILED', category: 'VALIDATION_ERROR', exitCode: 7 },

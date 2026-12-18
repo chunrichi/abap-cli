@@ -91,6 +91,7 @@ export const SCHEMA = {
     },
   ],
   errors: [
+    { code: 'TIER_BLOCKED', category: 'VALIDATION_ERROR', exitCode: 7 },
     { code: 'METHOD_FAILED', category: 'VALIDATION_ERROR', exitCode: 7 },
     { code: 'METHOD_NOT_SUPPORTED', category: 'VALIDATION_ERROR', exitCode: 7 },
     { code: 'CLASS_NOT_RUNNABLE', category: 'VALIDATION_ERROR', exitCode: 7 },

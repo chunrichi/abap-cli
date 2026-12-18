@@ -30,6 +30,7 @@ export const SCHEMA: CommandSchema = {
     { description: 'Inspect a subcommand schema', command: 'abap transport release --schema' },
   ],
   errors: [
+    { code: 'TIER_BLOCKED', category: 'VALIDATION_ERROR', exitCode: 7 },
     { code: 'TRANSPORT_CREATE_FAILED', category: 'VALIDATION_ERROR', exitCode: 7 },
     { code: 'TRANSPORT_NOT_FOUND', category: 'VALIDATION_ERROR', exitCode: 7 },
     { code: 'INVALID_ARGUMENT', category: 'USAGE', exitCode: 2 },
