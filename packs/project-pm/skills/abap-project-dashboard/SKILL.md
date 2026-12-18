@@ -2,7 +2,7 @@
 name: abap-project-dashboard
 description: SAP 项目仪表盘与周报 —— 计划（里程碑/团队/WRICEF/风险，人填）加上系统只读实绩（传输、包对象、未激活、dump），输出项目 HTML 页与每周状态 Markdown。use when asking 项目进度 / 项目仪表盘 / 每周状态报告 / 里程碑 / WRICEF 跟踪 / 上线切换就绪 / 团队交接。
 metadata:
-  version: "2.8.0"
+  version: "2.9.0"
   scope: pack
   pack: project-pm
 ---

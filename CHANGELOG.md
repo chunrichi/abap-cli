@@ -6,8 +6,12 @@
 
 ## [Unreleased]
 
+本版在第一批（`select` 掩码抽样、`project gate`、`traces`、`screens`、`analyze`）之上新增 profile 安全挡位与 `screens --detail`。内置 ICF 服务新增只读 `/screen` 路由，CLI 与 ICF 服务版本线统一到 **2.9.0**；升级后每个系统需执行一次 `abap deploy --yes` 才能使用 `screens --detail`（部署前 `abap deploy status` 会显示 outdated）。
+
 ### Added
 
+- **Profile 安全挡位与只读门禁（`profile --tier` / `SAP_TIER`）**：profile 支持 `tier: dev | qa | prod`（默认 `dev`）：`qa` 允许读取与测试/执行，但阻止全部写 SAP 命令；`prod` 只读（阻止写与 ABAP 执行）。门禁在任何 SAP 调用前检查，被挡时返回 `TIER_BLOCKED`（退出码 7，`details` 给出挡位与所需访问级别）。本地命令与 `--schema` 始终放行；文档承诺无写 SAP 调用的 `--dry-run` 预览与 `deploy --diff` 视为只读，`push --check-only` 仍按写拦截。`profile add/set --tier`、`list/show`、export/import 与 `SAP_TIER` 环境覆盖同步支持；非法挡位值报 `CONFIG_ERROR` 而不会静默放行。这是本地防误触护栏，不是权限系统（SAP 授权仍是真正边界）。
+- **Dynpro 单屏详情（`abap screens --detail --number <dynnr>`）**：在原有 D020S/D020T 屏幕清单与标题之上，指定单屏时可额外读取屏幕头摘要、D021S 字段列表（名称、行列坐标、长度、数据类型、类型码、颜色、标签）与 D022S 流逻辑行（保留缩进与行序）。由内置 ICF 服务 2.9.0 的只读 `GET /screen` 路由调用标准 `RPY_DYNPRO_READ` 实现；错误按 `NOT_FOUND`（屏幕不存在）、`AUTH_ERROR`（无权限）或 `SAP_ERROR` 返回。旧 ICF 服务上不带 `--detail` 的清单查询保持兼容。
 - **可选技能包（`abap pack`）**：新增 `abap pack list / add <packs...> [--agent <target>] / remove / status`（纯本地、离线）。核心安装仍只含 6 个开发向 skill 与 `abap-developer`；项目其它阶段的能力放在随包的 `packs/<id>/`，按需安装到工作区 agent 目录并记录到 `.abap/packs.json`。首批 5 个包：`project-ops`（`abap-transport-readiness` 源端就绪度、`abap-ops-report` 运维健康报告、`abap-symptom` 只读故障分析 + `abap-debugger`）、`project-quality`（`abap-review` 四视角评审与门禁回执脚本、`abap-uat` 场景集与导出 + `abap-reviewer`/`abap-qa`）、`project-pm`（`abap-project-dashboard` 仪表盘/周报、`abap-role-matrix` 角色权限矩阵与 SoD 检查）、`project-docs`（`abap-spec` 规格书、`abap-interface-spec` 接口映射校验、`abap-compare-programs` 对比 + `abap-analyst`/`abap-doc-writer`/`abap-critic`）、`project-consulting`（`abap-ask-consultant` 精简知识包 BC/SD/MM/FI + `abap-bc-consultant`）。每个包含 router skill、可编辑的离线渲染脚本与（部分）团队规则模板；`abap init --agent` 会记录目标目录树供后续 `pack add` 省略 `--agent`。
 
 - **输出掩码与确定性抽样（`abap select`）**：新增 `--mask <auto|FIELD,...>`、`--mask-mode redact|hash|partial`、`--sample <n>` 与 `--seed <text>`。掩码在 SAP 返回后的本地输出阶段执行（自动识别常见姓名/地址/联系方式/银行/税号证件/HR 字段，或显式指定字段；`redact` → `***`、`hash` → 稳定 `h:<12位>`、`partial` → 保留首尾），`--sample` 按 seed、行序号与行内容做确定性排序抽样并保持原始行序。样本从已取窗口（`--limit`/`--offset`）中抽取，不改写 SAP 查询；敏感表硬拒绝继续生效且不会被掩码绕过。`--mask` 可与 `--group-by` 同用；`--sample` 与 `--group-by`、`--count-only` 冲突；`--mask-mode` 需配合 `--mask`，`--seed` 需配合 `--sample`。

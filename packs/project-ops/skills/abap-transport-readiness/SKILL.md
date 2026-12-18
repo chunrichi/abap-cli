@@ -2,7 +2,7 @@
 name: abap-transport-readiness
 description: 发布前传输就绪度检查（源端，只读）—— 汇总传输请求里的未激活对象、锁、本地包对象、同对象在其它开放请求、未释放依赖，逐请求给 ready/check/blocked 并生成报告与 CAB 事实摘要。use when asking 这些请求能不能进 QA / 发布前检查 / 有没有未激活对象 / 传输就绪度 / CAB 变更说明。
 metadata:
-  version: "2.8.0"
+  version: "2.9.0"
   scope: pack
   pack: project-ops
 ---

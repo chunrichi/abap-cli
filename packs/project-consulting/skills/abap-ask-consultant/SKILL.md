@@ -2,7 +2,7 @@
 name: abap-ask-consultant
 description: 顾问式问答 —— 对配置、流程、TCode、传输、权限、性能等"怎么做/为什么"类问题，结合当前系统环境与随包精简知识库（BC/SD/MM/FI）作答，并用只读命令核对系统事实。use when asking 怎么配置 / 用什么事务码 / 这个流程怎么走 / 为什么这样 / 顾问意见 / 权限怎么设计 / 传输怎么走。
 metadata:
-  version: "2.8.0"
+  version: "2.9.0"
   scope: pack
   pack: project-consulting
 ---

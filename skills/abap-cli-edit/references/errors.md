@@ -23,6 +23,7 @@
 | `INVALID_FIELD` | VALIDATION_ERROR/7 | push（DDIC JSON 写） | DDIC 结构校验失败；看 `error.details` |
 | `VALIDATION_ERROR` | VALIDATION_ERROR/7 | validate:aff | AFF schema 校验失败或缺少必需 companion；看 `error.details.files[]`（cwd-relative POSIX，`status: "fail"` / `missingCompanions[]`） |
 | `INVALID_ARGUMENT` | USAGE/2 | 任意 | 看 `error.nextSteps` / `error.references` |
+| `TIER_BLOCKED` | VALIDATION_ERROR/7 | 写命令（push/create/activate/delete/publish/unpublish/mime 写/transport 写/deploy）被 profile tier 拦截：`qa` 禁止写，`prod` 只读 | 看 `error.details`（tier/requiredAccess/allowedTiers）；确需写则 `abap profile set <name> --tier dev`；文档化 `--dry-run` 按只读放行（`push --check-only` 仍算写） |
 | `USAGE` | USAGE/2 | 任意 | 缺必填参数；看 `error.nextSteps` |
 
 ## push 失败环节（`data.stage`）

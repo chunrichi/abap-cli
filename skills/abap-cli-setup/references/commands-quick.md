@@ -60,6 +60,7 @@ abap profile <command> [options]
 | `--client <client>` | SAP client number. |
 | `--username <user>` | SAP username. |
 | `--language <lang>` | SAP language. |
+| `--tier <dev|qa|prod>` | Environment safety tier: dev (full), qa (no SAP writes), prod (read-only). Default dev. |
 | `--password <password>` | Password (stored in the credential store). |
 | `--remove-password` | Drop the stored password from the credential store. |
 | `--insecure` | Skip SSL certificate verification (development only). |

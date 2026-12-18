@@ -2,7 +2,7 @@
 name: abap-pack-quality
 description: project-quality 技能包路由（评审与测试阶段）—— 四视角只读代码评审 + 门禁回执，UAT/SIT 场景集维护与导出。use when asking 评审一下这段代码 / code review / 推之前再检查一遍 / 有没有质量问题 / 帮我写 UAT 场景 / 整理测试结果 / 出测试报告。
 metadata:
-  version: "2.8.0"
+  version: "2.9.0"
   scope: pack
   pack: project-quality
 ---

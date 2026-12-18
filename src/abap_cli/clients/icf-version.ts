@@ -28,7 +28,7 @@ import { probeAdtRuntime, type AdtRuntime } from '../adc/runtime-probe.js';
  *         (UCONHTTPSERVHEAD handlers / description / ICF node link).
  *  2.8.0: ICF handler fixes so the merged class activates on S/4HANA
  *         (UCON HTTP API/SQL types, JOBD dynamic SQL escaping). */
-export const ICF_SERVICE_VERSION = '2.8.0';
+export const ICF_SERVICE_VERSION = '2.9.0';
 
 export type IcfDeploymentStatus = 'not_deployed' | 'current' | 'outdated' | 'unreachable';
 

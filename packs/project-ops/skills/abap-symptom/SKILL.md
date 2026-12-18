@@ -2,7 +2,7 @@
 name: abap-symptom
 description: 单个 SAP 故障的只读根因分析 —— 从 dump、错误消息、TCode、程序、作业、用户线索出发，8 类归因，给 2–3 个假设、确认路径与 SAP Note 关键词，并生成 incident facts 页。use when asking 排障 / 这个 dump 什么原因 / 程序报错 / 作业失败 / 传输后异常 / 这个功能不工作。
 metadata:
-  version: "2.8.0"
+  version: "2.9.0"
   scope: pack
   pack: project-ops
 ---

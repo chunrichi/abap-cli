@@ -65,6 +65,7 @@ export type ErrorCode =
   | 'READONLY_METADATA'     // a source object's AFF `.json` metadata was handed to push (VALIDATION_ERROR)
   | 'TEST_FAILED'           // ABAP Unit run reported failing tests (VALIDATION_ERROR)
   | 'GATE_FAILED'           // project gate verdict FAIL — receipt written, blocking findings present (VALIDATION_ERROR)
+  | 'TIER_BLOCKED'          // command blocked by the active profile's safety tier (qa/prod read-only gate) (VALIDATION_ERROR)
   | 'PULL_PARTIAL_FAILURE'  // some objects in a pull succeeded, others failed (VALIDATION_ERROR)
   | 'VALIDATION_ERROR'     // semantic rejection (exit 7)
   | 'OBJECT_EXISTS'        // normalized legacy code (USAGE/2), used by create.ts
@@ -449,6 +450,7 @@ const CATEGORY_OF_CODE: Record<ErrorCode, ErrorCategory> = {
   TABLE_NOT_FOUND: 'NOT_FOUND',
   SENSITIVE_TABLE: 'VALIDATION_ERROR',
   GATE_FAILED: 'VALIDATION_ERROR',
+  TIER_BLOCKED: 'VALIDATION_ERROR',
   REPORT_NOT_FOUND: 'NOT_FOUND',
   REPORT_NOT_EXECUTABLE: 'VALIDATION_ERROR',
   REPORT_RUN_FAILED: 'SAP_ERROR',

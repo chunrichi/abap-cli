@@ -66,8 +66,8 @@ cp agents/abap-developer.agent.md <your-project>/.claude/agents/
 | skill | scope | 覆盖命令 | 一句话职责 |
 |---|---|---|---|
 | **`abap-cli`** | meta | `report-stuck` | 入口路由层：按意图分发到 4 个领域 skill + 1 个方法论 skill；本地卡死留痕；CLI 反馈直接提 GitHub issue |
-| **`abap-cli-setup`** | workspace-and-sap | `init` `profile` `doctor` `whoami` `transport` `deploy` `session` `types` `mcp` `pack` | 环境就绪：工作区、凭证、诊断、传输请求、ICF 部署、session、MCP stdio server、TADIR 映射、可选技能包安装（`abap pack`） |
-| **`abap-cli-search`** | sap（只读）+ 本地分析 | `search` `where-used` `inspect` `tcode` `diff` `status` `dumps` `traces` `screens` `analyze` | 元数据与只读探查：不改对象、不加锁、不写 transport；`dumps` 列 ST22 dump，`traces` 看 SAT 跟踪，`screens` 列 Dynpro 屏幕，`analyze` 纯本地解析源码事实 |
+| **`abap-cli-setup`** | workspace-and-sap | `init` `profile` `doctor` `whoami` `transport` `deploy` `session` `types` `mcp` `pack` | 环境就绪：工作区、凭证、安全挡位 tier 与只读门禁（`TIER_BLOCKED`）、诊断、传输请求、ICF 部署（2.9.0）、session、MCP stdio server、TADIR 映射、可选技能包安装（`abap pack`） |
+| **`abap-cli-search`** | sap（只读）+ 本地分析 | `search` `where-used` `inspect` `tcode` `diff` `status` `dumps` `traces` `screens` `analyze` | 元数据与只读探查：不改对象、不加锁、不写 transport；`dumps` 列 ST22 dump，`traces` 看 SAT 跟踪，`screens` 列 Dynpro 屏幕（`--detail` 读 D021S 字段/D022S 流逻辑），`analyze` 纯本地解析源码事实 |
 | **`abap-cli-edit`** | sap（写 / 门禁） | `pull` `push` `check` `project` `create`（含 `create local`）`activate` `delete` `list` `mime` `validate:aff` | 写路径：源码/DDIC/MIME 的拉取、创建、修改、推送、激活、删除；`project gate` 聚合 content/syntax/可选 ATC/ABAP Unit 质量门禁并写回执；类型码以 `src/abap_cli/types/registry.ts` 为准（当前 52 个注册类型，`DEVC` / `SRVB` 有 create/pull/delete 但无 push，`SUCU` 只删除本地包授权组，`ENHO` / `ENHS` 只读仅 pull） |
 | **`abap-cli-data`** | sap（只读消费） | `select` `fields` `run` `run-report` `test` | 运行时消费：查表（`select` 支持脱敏掩码与确定性抽样）/字段、跑类、跑报表、跑 ABAP Unit；全程只读 |
 | **`abap-cli-performance`** | abap-performance-review | （方法论；触发只读命令 `search` / `inspect` / `pull` / `check` / `select`） | ABAP 性能 review：慢路径诊断、分平台建议、`check` / ATC 核验 |
@@ -116,7 +116,7 @@ skills/<name>/
 - `abap-cli-data`：`WRAPPER_NOT_DEPLOYED` / `WRAPPER_INPUT_UNAVAILABLE` / `METHOD_NOT_SUPPORTED` / `METHOD_FAILED` / `CLASS_NOT_RUNNABLE` / `LOCAL_CLASS_NOT_RUNNABLE` / `TABLE_NOT_FOUND` / `TABLE_TYPE_NOT_SUPPORTED` / `INVALID_FIELD` / `INVALID_WHERE` / `LIMIT_EXCEEDED` / `OFFSET_EXCEEDED` / `QUERY_FAILED` / `TIMEOUT` / `TEST_FAILED`
 - `abap-cli-edit`：`LOCK_FAILED` / `LOCKED` / `SYNTAX_ERROR` / `GATE_FAILED` / `OBJECT_NOT_ACTIVE` / `ACTIVATION_FAILED` / `DDIC_NOT_SUPPORTED` / `TYPE_NOT_SUPPORTED` / `CHANNEL_DETECTION_FAILED` / `DDLS_NOT_SUPPORTED_ON_ECC` / `PUSH_FAILED`
 - `abap-cli-search`：`OBJECT_NOT_FOUND` / `TCODE_NOT_FOUND` / `AUTH_ERROR` / `TCODE_NOT_AUTHORIZED` / `AMBIGUOUS_OBJECT`
-- `abap-cli-setup`：`CONFIG_ERROR` / `TLS_ERROR` / `NO_TRANSPORT` / `SESSION_INVALID` / `SESSION_JAR_DECRYPT_FAILED` / `ICF_IDENTITY_UNAVAILABLE`
+- `abap-cli-setup`：`CONFIG_ERROR` / `TLS_ERROR` / `NO_TRANSPORT` / `TIER_BLOCKED` / `SESSION_INVALID` / `SESSION_JAR_DECRYPT_FAILED` / `ICF_IDENTITY_UNAVAILABLE`
 - `abap-cli`（meta）：无专属错误码（`report-stuck` 只用公共 `USAGE`）
 - 公共错误（`INVALID_ARGUMENT` / `USAGE` / `VALIDATION_ERROR` / `SAP_ERROR` 等）在涉及它的每个 skill 中各自内联，不做 cross-reference
 
@@ -153,7 +153,7 @@ abap pack remove project-ops                          # 只删清单里记录的
 
 ## 版本
 
-- **CLI 版本**：`2.8.0`
+- **CLI 版本**：`2.9.0`
 - **类型注册表**：52 个类型码（`src/abap_cli/types/registry.ts`）
 - **agentskills.io 标准**：<https://agentskills.io/>
 

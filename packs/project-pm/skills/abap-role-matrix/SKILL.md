@@ -2,7 +2,7 @@
 name: abap-role-matrix
 description: 角色与权限矩阵工作簿 —— 角色×T-code（F/C/D）×用户分配×权限对象，读取 AGR_* 表或新设计草案，自动做 SoD 冲突与基础检查，导出 HTML/CSV；支持 SU53 权限报错 triage。use when asking 角色设计 / 权限矩阵 / T-code 权限 / SoD 冲突 / 权限审计 / SU53 报错 / PFCG 角色整理。
 metadata:
-  version: "2.8.0"
+  version: "2.9.0"
   scope: pack
   pack: project-pm
 ---

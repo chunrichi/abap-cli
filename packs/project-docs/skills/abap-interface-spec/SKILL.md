@@ -2,7 +2,7 @@
 name: abap-interface-spec
 description: 接口字段映射规格（可编辑 HTML/MD/CSV + 校验）—— SAP 侧字段从 DDIC/结构/函数模块元数据读（fields/inspect/pull），另一侧由顾问提议；校验必填、悬空映射、长度截断、类型族不匹配、重复字段。use when asking 接口映射 / 字段映射 / IF 规格 / 接口定义书 / source 到 target 映射。
 metadata:
-  version: "2.8.0"
+  version: "2.9.0"
   scope: pack
   pack: project-docs
 ---

@@ -2,7 +2,7 @@
 name: abap-review
 description: 只读代码评审与门禁回执 —— 汇总本地 content、SAP syntax、ATC、ABAP Unit 结果，按 Clean ABAP / 性能 / 安全 / 版本兼容四视角输出带 file:line 证据的分级 findings，并由脚本生成 gate 回执。use when asking 评审代码 / code review / 推之前检查 / 有没有质量问题 / 出评审报告。
 metadata:
-  version: "2.8.0"
+  version: "2.9.0"
   scope: pack
   pack: project-quality
 ---

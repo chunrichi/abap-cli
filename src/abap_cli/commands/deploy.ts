@@ -30,6 +30,7 @@ export const SCHEMA: CommandSchema = {
     { description: 'Read-only status probe', command: 'abap deploy status' },
   ],
   errors: [
+    { code: 'TIER_BLOCKED', category: 'VALIDATION_ERROR', exitCode: 7 },
     { code: 'NO_TRANSPORT', category: 'VALIDATION_ERROR', exitCode: 7 },
     { code: 'SAP_ERROR', category: 'SAP_ERROR', exitCode: 6 },
     { code: 'DEPLOY_MANIFEST_INVALID', category: 'VALIDATION_ERROR', exitCode: 7 },

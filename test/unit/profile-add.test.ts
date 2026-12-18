@@ -170,4 +170,23 @@ describe('abap profile add', () => {
     expect(parsed.data.arguments).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'name', required: true })]));
     expect(parsed.data.options).toEqual(expect.arrayContaining([expect.objectContaining({ name: '--url' })]));
   });
+
+  it('stores an explicit --tier on add and rejects an invalid tier', async () => {
+    const program = makeProgram();
+    registerProfileCommand(program);
+    const res = await runCommand(
+      program,
+      ['profile', 'add', 'prodbox', '--url', 'https://sap.example:44300', '--username', 'DEV', '--tier', 'prod', '--json'],
+      { cwd },
+    );
+    expect(res.exitCode).toBeUndefined();
+    expect(upsertSystem).toHaveBeenCalledWith('prodbox', expect.objectContaining({ tier: 'prod' }));
+    const bad = await runCommand(
+      program,
+      ['profile', 'add', 'badbox', '--url', 'https://sap.example:44300', '--username', 'DEV', '--tier', 'staging', '--json'],
+      { cwd },
+    );
+    expect(bad.exitCode).toBe(2);
+    expect(JSON.parse(bad.stderr).error.code).toBe('INVALID_ARGUMENT');
+  });
 });

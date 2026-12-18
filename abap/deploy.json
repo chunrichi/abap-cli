@@ -114,6 +114,10 @@
       "local": "lcl_suso"
     },
     {
+      "global": "ZCL_ABAP_VIBE_ICF_SCREEN",
+      "local": "lcl_screen"
+    },
+    {
       "global": "ZCL_ABAP_VIBE_ICF_AFF",
       "local": "lcl_aff"
     }

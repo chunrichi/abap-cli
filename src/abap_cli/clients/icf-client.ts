@@ -276,6 +276,12 @@ export class IcfClient {
     return this.post(`/textpool/${category}?${qs.toString()}`, body);
   }
 
+  /** GET /screen?program=...&screen=... — screen header, D021S fields and D022S flow logic (read-only). */
+  async getScreenDetail<T>(program: string, screen: string): Promise<IcfResponse<T>> {
+    const qs = new URLSearchParams({ program, screen });
+    return this.get(`/screen?${qs.toString()}`);
+  }
+
   /** GET /version-source — active (00000) source of an object as transported to a remote system. */
   async getRemoteSource<T>(objectType: string, objectName: string, destination: string): Promise<IcfResponse<T>> {
     const qs = new URLSearchParams({ objectType, objectName, destination });

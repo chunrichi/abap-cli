@@ -33,6 +33,8 @@ export interface SystemProfile {
   systemType?: 'on-prem' | 'cloud' | 'btp' | 'mock';
   /** session policy override at the profile level. */
   sessionPolicy?: 'reuse' | 'always-logout' | 'default';
+  /** Environment safety tier: dev (full), qa (no writes), prod (read-only). Absent = dev. */
+  tier?: import('./profile-tier.js').ProfileTier;
   /** ADT text-element capability recorded once at connect/init. */
   adtTextpool?: { read: boolean; write: boolean; checkedAt: string; method?: string };
   /** Cached ADT runtime tier from the last successful `probeAdtRuntime`

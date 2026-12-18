@@ -23,6 +23,7 @@ import { CONFIG_ERROR_REFERENCE } from './recovery.js';
 import { normalizeProfileUrl } from './validation.js';
 import { getSystem, type SystemProfile } from './user-config.js';
 import { getPassword } from './secrets.js';
+import { parseProfileTier, resolveStoredProfileTier, type ProfileTier } from './profile-tier.js';
 
 /** System name reported for a connection defined purely by environment variables. */
 export const ENV_SYSTEM_NAME = 'env';
@@ -37,6 +38,7 @@ export const ENV_VARS = {
   ca: 'SAP_CA',
   transport: 'SAP_TRANSPORT',
   package: 'SAP_PACKAGE',
+  tier: 'SAP_TIER',
 } as const;
 
 export interface EnvConnection {
@@ -47,6 +49,7 @@ export interface EnvConnection {
   language?: string;
   insecure?: boolean;
   ca?: string;
+  tier?: ProfileTier;
   /** Names of the connection variables that are set (never values). */
   present: string[];
 }
@@ -97,6 +100,12 @@ export function readEnvConnection(env: NodeJS.ProcessEnv = process.env): EnvConn
   const insecureRaw = trimmed(env, ENV_VARS.insecure);
   const insecure = parseInsecure(insecureRaw);
   const ca = trimmed(env, ENV_VARS.ca);
+  const tierRaw = trimmed(env, ENV_VARS.tier);
+  let tier: ProfileTier | undefined;
+  if (tierRaw !== undefined) {
+    tier = parseProfileTier(tierRaw);
+    if (!tier) throw envError(ENV_VARS.tier, `expected one of dev, qa, prod, got '${tierRaw}'`);
+  }
 
   const present: string[] = [];
   if (url !== undefined) present.push(ENV_VARS.url);
@@ -106,6 +115,7 @@ export function readEnvConnection(env: NodeJS.ProcessEnv = process.env): EnvConn
   if (language !== undefined) present.push(ENV_VARS.language);
   if (insecureRaw !== undefined) present.push(ENV_VARS.insecure);
   if (ca !== undefined) present.push(ENV_VARS.ca);
+  if (tierRaw !== undefined) present.push(ENV_VARS.tier);
 
   return {
     ...(url !== undefined ? { url } : {}),
@@ -115,6 +125,7 @@ export function readEnvConnection(env: NodeJS.ProcessEnv = process.env): EnvConn
     ...(language !== undefined ? { language } : {}),
     ...(insecure !== undefined ? { insecure } : {}),
     ...(ca !== undefined ? { ca } : {}),
+    ...(tier !== undefined ? { tier } : {}),
     present,
   };
 }
@@ -178,10 +189,13 @@ export function resolveEffectiveProfile(
       language: e.language !== undefined ? validatedLanguage(e.language) : 'EN',
       ...(e.insecure !== undefined ? { insecure: e.insecure } : {}),
       ...(e.ca !== undefined ? { ca: e.ca } : {}),
+      ...(e.tier !== undefined ? { tier: e.tier } : {}),
     };
     return { profile, envVars: [...e.present], envOnly: true };
   }
 
+  // Validate the stored tier even when no env override is supplied.
+  resolveStoredProfileTier(base.tier);
   const profile: SystemProfile = { ...base };
   const envVars: string[] = [];
   if (e.url !== undefined) {
@@ -208,6 +222,10 @@ export function resolveEffectiveProfile(
   if (e.ca !== undefined) {
     profile.ca = e.ca;
     envVars.push(ENV_VARS.ca);
+  }
+  if (e.tier !== undefined) {
+    profile.tier = e.tier;
+    envVars.push(ENV_VARS.tier);
   }
   return { profile, envVars, envOnly: false };
 }
@@ -272,6 +290,7 @@ export function envConnectionStamp(env: NodeJS.ProcessEnv = process.env): string
     ENV_VARS.ca,
     ENV_VARS.transport,
     ENV_VARS.package,
+    ENV_VARS.tier,
   ].map((name) => env[name] ?? '');
   return createHash('sha256').update(JSON.stringify(values)).digest('hex');
 }
@@ -287,5 +306,6 @@ export function envOverrideNamesForStored(env: NodeJS.ProcessEnv = process.env):
   if (e.language !== undefined) names.push(ENV_VARS.language);
   if (e.insecure !== undefined) names.push(ENV_VARS.insecure);
   if (e.ca !== undefined) names.push(ENV_VARS.ca);
+  if (e.tier !== undefined) names.push(ENV_VARS.tier);
   return names;
 }

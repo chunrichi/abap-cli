@@ -43,6 +43,12 @@
 | `USAGE` | USAGE/2 | test（缺 object 位置参数） | 传对象名，如 `abap test ZCL_FOO` |
 | `SAP_ERROR` | SAP_ERROR/6 | test（ADT ABAP Unit 端点不可用 / 系统未暴露） | `abap doctor` 排查连接；读 `error.nextSteps` |
 
+## 安全挡位门禁（跨 run / test）
+
+| code | cat/exit | 触发 | 修复 |
+|---|---|---|---|
+| `TIER_BLOCKED` | VALIDATION_ERROR/7 | 当前 profile 为 `qa`（阻止写）或 `prod`（阻止执行 ABAP 代码）；`run` / `run-report` / `test` 在 `prod` 被拦截 | 确需执行则 `abap profile set <name> --tier qa`（或 `dev`）；只读命令与 `--schema` 不受限；`run --dry-run` 按只读放行 |
+
 ## JSON 输出契约参考
 
 - `--json` 中的路径字段统一使用 `/` 分隔（POSIX 风格），不随运行平台变化；以 `abap <cmd> --schema` 为准。

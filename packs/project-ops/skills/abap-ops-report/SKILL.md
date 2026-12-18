@@ -2,7 +2,7 @@
 name: abap-ops-report
 description: 只读运维健康报告 —— 按时间窗汇总 ST22 dump（按错误/程序分组并与上期对比）、异常后台作业、更新错误、IDoc 错误、相关传输，输出正式 HTML/Markdown 报告。use when asking 运维报告 / 健康检查 / 周报 / dump 趋势 / 作业失败 / IDoc 错误 / 这个星期系统怎么样。
 metadata:
-  version: "2.8.0"
+  version: "2.9.0"
   scope: pack
   pack: project-ops
 ---

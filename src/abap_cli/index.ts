@@ -8,6 +8,7 @@ import { CliExit } from './output/exit.js';
 import { primeLazyCommands, registerLazyCommands } from './registry/lazy.js';
 import { COMMAND_SPECS } from './registry/commands.js';
 import { handleTopLevelError } from './top-error.js';
+import { enforceProfileTier } from './core/tier-policy.js';
 import { loadConfig } from './config/project-config.js';
 import { installSignalHandlers } from './session/signals.js';
 import { runEndOfCommandCleanup } from './session/end-of-command.js';
@@ -65,6 +66,13 @@ const configPromise = (async (): Promise<Awaited<ReturnType<typeof loadConfig>> 
     return null;
   }
 })();
+
+// Profile-tier safety gate: runs before every action and blocks write/execute
+// commands on qa/prod profiles before any SAP traffic (local commands and
+// read-only commands are always allowed; --schema is always allowed).
+program.hook('preAction', async (_thisCmd, actionCmd) => {
+  await enforceProfileTier(actionCmd);
+});
 
 // Install lifecycle hooks globally once. Load the remaining (non-command)
 // extensions on each dispatch so the user's real command always sees a

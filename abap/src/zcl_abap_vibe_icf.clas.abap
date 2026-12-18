@@ -103,6 +103,17 @@ CLASS zcl_abap_vibe_icf IMPLEMENTATION.
     ELSEIF lv_path CP '/xslt/*'.
       " Transformation (XSLT) programs: metadata + source in one route.
       zcl_abap_vibe_icf_xslt=>dispatch_xslt( io_server = server iv_path = lv_path iv_method = lv_method iv_body = lv_body ).
+    ELSEIF lv_path = '/screen' OR lv_path CP '/screen/*'.
+      " Dynpro screen detail (RPY_DYNPRO_READ): fields + flow logic.
+      TRY.
+          zcl_abap_vibe_icf_screen=>dispatch_screen( io_server = server iv_path = lv_path iv_method = lv_method ).
+        CATCH cx_root INTO DATA(lx_screen_dispatch).
+          zcl_abap_vibe_icf_response=>respond_error( io_server = server
+                                       iv_status = 500
+                                       iv_reason = 'Internal Server Error'
+                                       iv_code   = 'SCREEN_READ_FAILED'
+                                       iv_msg    = |dispatch_screen runtime error: { lx_screen_dispatch->get_text( ) }| ).
+      ENDTRY.
     ELSEIF lv_path CP '/version-source*'.
       zcl_abap_vibe_icf_version=>dispatch_version_management( io_server = server iv_path = lv_path iv_method = lv_method ).
     ELSEIF lv_path CP '/whoami*'.

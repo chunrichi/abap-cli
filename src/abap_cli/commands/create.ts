@@ -199,6 +199,9 @@ export function createSchema(type?: string): CreateCommandSchema {
     ],
     globalOptions: ['--json'],
     examples: ['abap create CLAS ZCL_MY_CLASS --package ZPKG --description "desc"'],
+    errors: [
+      { code: 'TIER_BLOCKED', category: 'VALIDATION_ERROR', exitCode: 7 },
+    ],
   };
 
   if (!t) return base;

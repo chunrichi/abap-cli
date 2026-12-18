@@ -2,7 +2,7 @@
 name: abap-cli-data
 description: abap-cli 对对象的运行时消费 — `select` 查表/视图数据 / `fields` 列字段（表/视图字段清单，含 `--find` 反查）/ `run` 跑类（classrun 或静态方法）/ `run-report` 跑报表（取经典 list 输出）/ `test` 跑 ABAP Unit 单测。use when asking how to query a table / how to list the fields of a table / how to run a class / how to run a report and read its list output / how to run ABAP Unit tests and read the result / how to see the output of a classrun / how to do read-only data analysis against SAP.
 metadata:
-  version: "2.8.0"
+  version: "2.9.0"
   scope: sap
   commands: [select, fields, run, run-report, test]
   tags: [read-only, no-lock, no-transport, no-data-mutation]
@@ -11,6 +11,8 @@ metadata:
 # abap-cli-data — 对象运行时消费
 
 `sap scope` — 5 个命令。**完全只读**：不修改表数据、不加锁、不写 transport。`tcode` 命令归 `abap-cli-search`（业务码是元数据而非运行时消费）。
+
+> 安全挡位：`prod` tier profile 上 `run` / `run-report` / `test`（会执行 ABAP 代码）被 `TIER_BLOCKED`（exit 7）拦截；`qa` 允许执行/测试但阻止写；`select` / `fields` 等只读命令在所有档位可用。`--dry-run`（run）按只读放行。
 
 ## 何时用
 

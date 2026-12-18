@@ -3,7 +3,7 @@
   "name": "评审与测试（质量）",
   "description": "四视角只读代码评审与门禁回执、UAT/SIT 场景集维护与导出",
   "stages": ["build", "test", "prerelease"],
-  "version": "2.8.0",
+  "version": "2.9.0",
   "router": "abap-pack-quality",
   "skills": ["abap-review", "abap-uat"],
   "agents": ["abap-reviewer.agent.md", "abap-qa.agent.md"],

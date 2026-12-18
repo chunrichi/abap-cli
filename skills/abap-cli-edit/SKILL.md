@@ -2,7 +2,7 @@
 name: abap-cli-edit
 description: abap-cli 写路径 — 拉（`pull`）/ 推（`push`）/ 语法检查（`check`）/ 质量门禁（`project gate`）/ 创建（`create` / `create local`）/ 激活（`activate`）/ 删除（`delete`）/ 列举（`list`）/ 服务绑定发布（`publish` / `unpublish`）/ MIME Repository CRUD（`mime create` / `mime delete` / `mime push`）/ AFF 校验（`validate:aff`），含 DDIC CRUD（DOMA / DTEL / TABL / STRU）与 ICF/SICF 服务节点（类型码 `HTTP`），经 `pull --type` / `create --file` / `push *.json`。use when asking how to change a SAP object / download an ABAP class / push a local file / run syntax check / run the project quality gate (content + syntax + ATC + ABAP Unit) / create or delete an object / activate inactive parts / publish or unpublish an OData service binding endpoint / audit a package for scratch work / edit a DDIC definition / create or edit an ICF SICF HTTP service node / upload or delete MIME resources in SE80 / validate an AFF canonical JSON before pushing / which object types the CLI supports.
 metadata:
-  version: "2.8.0"
+  version: "2.9.0"
   scope: sap
   commands: [pull, push, check, project, create, activate, publish, unpublish, "create local", mime, "validate:aff", delete, list]
   tags: [write, lock, transport, ddic, http, sicf, srvb, publish, mime, aff, cleanup, audit]
@@ -182,7 +182,7 @@ CLI 解析器（[tabl-artifact.ts:parseTablDdic](https://github.com/chunrichi/ab
 | `READONLY_METADATA` (exit 7) | 推的是源码对象的元数据 `.json`；改推 `.abap` / `.acds` 源码文件（`validate:aff` 只校验元数据） |
 | `HTTP_CREATE_FAILED` (exit 6) | HTTP 服务（SICF 节点）写失败；看 `error.details`，校对 handlerClass / servicePath / 父节点是否存在 |
 | `OBJECT_NOT_ACTIVE` (exit 6) | `inspect --activation`（[abap-cli-search]）诊断 → `activate --yes` 修复 |
-| `INVALID_ARGUMENT` (exit 2) | 看 `error.nextSteps` / `error.references` |
+| `INVALID_ARGUMENT` (exit 2) / `TIER_BLOCKED` (exit 7) | 看 `error.nextSteps` / `error.references`；`TIER_BLOCKED` 表示当前 profile tier 禁止写（qa/prod）或执行（prod），需用户确认是否放宽 `--tier` |
 
 ## push 失败环节（`data.stage`）
 

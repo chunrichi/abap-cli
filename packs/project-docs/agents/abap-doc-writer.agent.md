@@ -2,7 +2,7 @@
 name: abap-doc-writer
 description: 文档撰写代理（project-docs pack）— 根据已核实的事实撰写规格书/接口映射/对比报告正文与假设、待确认项；只写本地文档，不编造事实。
 metadata:
-  version: "2.8.0"
+  version: "2.9.0"
   pack: project-docs
   skills: [abap-pack-docs, abap-spec, abap-interface-spec, abap-compare-programs]
 ---

@@ -283,6 +283,9 @@
         },
         "GATE_FAILED": {
           "$ref": "#/definitions/category"
+        },
+        "TIER_BLOCKED": {
+          "$ref": "#/definitions/category"
         }
       },
       "required": [
@@ -350,7 +353,8 @@
         "CHANNEL_DETECTION_FAILED",
         "DDLS_NOT_SUPPORTED_ON_ECC",
         "SENSITIVE_TABLE",
-        "GATE_FAILED"
+        "GATE_FAILED",
+        "TIER_BLOCKED"
       ]
     }
   },

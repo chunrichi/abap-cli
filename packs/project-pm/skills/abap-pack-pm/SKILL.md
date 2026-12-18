@@ -2,7 +2,7 @@
 name: abap-pack-pm
 description: project-pm 技能包路由（项目管理与权限治理）—— 项目仪表盘/周报/上线就绪页，角色权限矩阵与 SoD 冲突检查。use when asking 项目进度 / 每周状态报告 / 上线就绪 / 里程碑 / WRICEF 跟踪 / 角色设计 / 权限矩阵 / SoD 冲突 / SU53 权限报错。
 metadata:
-  version: "2.8.0"
+  version: "2.9.0"
   scope: pack
   pack: project-pm
 ---

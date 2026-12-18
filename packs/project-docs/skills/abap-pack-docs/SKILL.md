@@ -2,7 +2,7 @@
 name: abap-pack-docs
 description: project-docs 技能包路由（文档与交接阶段）—— 程序反向规格书、接口字段映射规格、同类程序对比报告；只写文档事实、不编造。use when asking 写规格书 / FS / TS / 程序说明 / 接口映射 / 字段映射 / 两个程序对比 / 交接文档。
 metadata:
-  version: "2.8.0"
+  version: "2.9.0"
   scope: pack
   pack: project-docs
 ---

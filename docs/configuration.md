@@ -71,6 +71,7 @@ A template lives at [`.abap.json.example`](../.abap.json.example). This file is 
 |----------|---------|
 | `SAP_URL` / `SAP_USER` / `SAP_PASSWORD` / `SAP_CLIENT` / `SAP_LANGUAGE` / `SAP_INSECURE` / `SAP_CA` | Runtime connection overrides / env-only `env` connection (see below); `SAP_URL` / `SAP_USER` / `SAP_CLIENT` / `SAP_LANGUAGE` are also read by `abap init` when creating a profile |
 | `SAP_TRANSPORT` / `SAP_PACKAGE` | Workspace defaults when `.abap.json` leaves `transport` / `package` empty (also read by `abap init`) |
+| `SAP_TIER` | Runtime safety-tier override: `dev` (full access), `qa` (read + execute, no SAP writes) or `prod` (read-only). Overrides the profile's stored `tier`; enforced before any SAP call |
 | `NODE_TLS_REJECT_UNAUTHORIZED` | Set to `0` for self-signed certs (development only); `SAP_INSECURE` overrides it per process |
 | `ABAP_CLI_KEYCHAIN_BACKEND` | Force the credential store backend: `file` (encrypted vault), `native` (OS keychain helper), `keytar` (legacy optional dependency), `none` (CI/tests), `fixture` (tests only). Default: usable native helper first, then `file` |
 | `ABAP_CLI_SESSION_POLICY` | `reuse` (default) or `always-logout`; overrides `.abap.json#sap.sessionPolicy` |
@@ -91,6 +92,7 @@ Connection information can come from the process environment instead of a stored
 | `SAP_INSECURE` | `1` / `true` / `yes` skip TLS verification; `0` / `false` / `no` force verification on |
 | `SAP_CA` | Path to a PEM CA certificate for TLS verification |
 | `SAP_TRANSPORT` / `SAP_PACKAGE` | Workspace defaults used when `.abap.json` does not set `transport` / `package` |
+| `SAP_TIER` | Overrides the profile's safety tier (`dev` / `qa` / `prod`; default `dev`). Mixed-case values are normalized; an invalid value fails with `CONFIG_ERROR` (`details.env: SAP_TIER`). The gate runs before the command action: `qa` blocks SAP writes, `prod` blocks writes and ABAP execution with `TIER_BLOCKED` (exit 7) |
 
 Resolution rules:
 
@@ -101,6 +103,10 @@ Resolution rules:
 5. **Not persisted** — environment values are process-local; `profile add/set/export` still manage stored profiles and `profile export --with-passwords` exports only stored passwords. `profile show` lists active overrides (`envOverrides`) and reports `password: "env"` when `SAP_PASSWORD` is set; `doctor` reports `env.connection` (variable names only, never values).
 
 A workspace can explicitly bind the env connection with `{"system": "env"}` in `.abap.json`; `abap profile test env` probes the env connection. A workspace that names a missing stored profile keeps failing with `CONFIG_ERROR` even when env is complete — point it at `"env"` or fix the profile.
+
+### Profile safety tiers
+
+Stored profiles accept an optional `tier` (`dev` default, `qa`, `prod`) set with `abap profile add/set --tier`. Tiers are enforced by the root `preAction` gate before any SAP call: `dev` allows read/execute/write; `qa` allows read/execute and blocks writes; `prod` allows read-only commands and blocks writes plus ABAP execution (`run`, `run-report`, `test`, `project gate`). Local commands and `--schema` are always allowed; documented `--dry-run` previews and `deploy --diff`/`deploy status` count as read-only. A blocked command fails with `TIER_BLOCKED` (exit 7). The tier is a local accidental-write guard, not an access-control boundary — see [wiki/commands/profile.md](../wiki/commands/profile.md).
 
 ### Session store
 

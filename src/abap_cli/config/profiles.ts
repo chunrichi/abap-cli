@@ -3,6 +3,7 @@ import { getPassword, storePassword } from './secrets.js';
 import { CliError } from '../output/json.js';
 import { assertValidProfileName, normalizeProfileUrl } from './validation.js';
 import { collectWarning } from '../output/meta.js';
+import { validateProfileTier, type ProfileTier } from './profile-tier.js';
 
 /**
  * Portable profile bundle. Passwords are excluded by default; `--with-passwords`
@@ -23,6 +24,7 @@ export interface ProfileBundleEntry {
   language: string;
   insecure?: boolean;
   ca?: string;
+  tier?: ProfileTier;
   password?: string;
 }
 
@@ -68,6 +70,7 @@ export async function exportProfiles(opts: ExportOptions = {}): Promise<ProfileB
       language: p.language,
       ...(p.insecure !== undefined ? { insecure: p.insecure } : {}),
       ...(p.ca ? { ca: p.ca } : {}),
+      ...(p.tier ? { tier: p.tier } : {}),
     };
     if (opts.withPasswords) {
       const password = await getPassword(name);
@@ -107,6 +110,7 @@ export async function importProfiles(bundle: ProfileBundle, opts: ImportOptions 
       continue;
     }
     const normalized = normalizeProfileUrl(entry.url);
+    const tier = entry.tier !== undefined ? validateProfileTier(entry.tier) : undefined;
     if (normalized.dropped.length > 0) {
       collectWarning(
         'URL_NORMALIZED',
@@ -120,6 +124,7 @@ export async function importProfiles(bundle: ProfileBundle, opts: ImportOptions 
       language: entry.language,
       ...(entry.insecure !== undefined ? { insecure: entry.insecure } : {}),
       ...(entry.ca ? { ca: entry.ca } : {}),
+      ...(tier !== undefined ? { tier } : {}),
     };
     upsertSystem(entry.name, profile);
     if (entry.password) {

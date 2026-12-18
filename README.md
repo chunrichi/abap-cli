@@ -167,7 +167,7 @@ No type or object subdirectories, and namespaced objects use the AFF bracket tok
 | Command | What it does |
 |---|---|
 | `abap init` | Bind the workspace to a profile (writes `.abap.json`), set default transport / package / source dir, inspect (`--show-config`) or clear fields, scaffold agent context (`--agent agents / copilot / claude / cursor / generic`) |
-| `abap profile` | Manage global connection profiles: `list` / `show` / `add` / `set` / `test` / `delete` / `export` / `import` |
+| `abap profile` | Manage global connection profiles: `list` / `show` / `add` / `set` / `test` / `delete` / `export` / `import`; `--tier dev|qa|prod` sets the safety tier (`qa` blocks SAP writes, `prod` is read-only — enforced before any SAP call with `TIER_BLOCKED` on blocked commands) |
 | `abap doctor` | Diagnose environment and configuration (read-only and offline — use `abap profile test` for connectivity); `--fix` applies safe fixes |
 | `abap session` | Inspect the session cookie jar for the active profile (`session info`) |
 | `abap mcp` | MCP stdio server (JSON-RPC 2.0): exposes 19 curated tools to Claude Desktop / Claude Code / Cursor and other MCP hosts (12 read-only by default; `--allow-write` enables write/execute tools; `--workspace` selects the workspace) |
@@ -194,7 +194,7 @@ No type or object subdirectories, and namespaced objects use the AFF bracket tok
 | `abap list` | List objects in a package (`--package` required; `--type`, `--limit`) |
 | `abap dumps` | List recent ST22 runtime dumps (`--limit`, `--user`) |
 | `abap traces` | Read-only ABAP Profiler (SAT) traces: list runs (`list` / bare, `--user`) or `show <id> --view statements|db|hitlist [--limit N] [--with-system-events]` |
-| `abap screens <program>` | List Dynpro screens (D020S: number/type/next/group) with titles (D020T) for a program (`--number`, `--language`, `--limit`) |
+| `abap screens <program>` | List Dynpro screens (D020S: number/type/next/group) with titles (D020T) for a program (`--number`, `--language`, `--limit`); `--detail --number <dynnr>` additionally reads D021S fields and D022S flow logic via ICF `/screen` (requires 2.9.0) |
 | `abap analyze <file-or-object>` | Offline source facts with line evidence: structure, table reads/writes, calls, messages, AUTHORITY-CHECK, includes, selection parameters (`--only`, `--type`, `--file`) |
 | `abap diff [file]` | Read-only local ↔ SAP comparison (`--all`, `--remote`, `--local-only`) |
 | `abap status` | Show which objects differ from SAP (`--remote-only`, `--local-only`, `--since`, `--all`) |
@@ -278,7 +278,7 @@ The default catalog exposes 12 read-only tools (`abap_whoami`, `abap_search`, `a
 
 ## Security and credentials
 
-- **Basic auth only.** The SAP password lives in the credential store — native OS keychain (`security` / `cmdkey.exe` / a reachable `secret-tool`) when usable, otherwise an AES-256-GCM encrypted file vault under `~/.abap-cli/vault/` (0600, no native dependencies; automatic on headless Linux servers) — keyed by profile name. `keytar` is opt-in via `ABAP_CLI_KEYCHAIN_BACKEND=keytar`. It never lands in `.abap.json`, `.env` or logs, and only an explicit `abap profile export --with-passwords` echoes it. For containers, CI and agent hosts, `SAP_URL` / `SAP_USER` / `SAP_PASSWORD` (plus `SAP_CLIENT` / `SAP_LANGUAGE` / `SAP_INSECURE` / `SAP_CA`) can supply the connection from the process environment instead — runtime-only, never persisted; `SAP_PASSWORD` overrides the credential store and skips it entirely. See [docs/configuration.md](docs/configuration.md#environment-provided-connections-sap_).
+- **Basic auth only.** The SAP password lives in the credential store — native OS keychain (`security` / `cmdkey.exe` / a reachable `secret-tool`) when usable, otherwise an AES-256-GCM encrypted file vault under `~/.abap-cli/vault/` (0600, no native dependencies; automatic on headless Linux servers) — keyed by profile name. `keytar` is opt-in via `ABAP_CLI_KEYCHAIN_BACKEND=keytar`. It never lands in `.abap.json`, `.env` or logs, and only an explicit `abap profile export --with-passwords` echoes it. For containers, CI and agent hosts, `SAP_URL` / `SAP_USER` / `SAP_PASSWORD` (plus `SAP_CLIENT` / `SAP_LANGUAGE` / `SAP_INSECURE` / `SAP_CA` / `SAP_TIER`) can supply the connection from the process environment instead — runtime-only, never persisted; `SAP_PASSWORD` overrides the credential store and skips it entirely; `SAP_TIER` overrides the safety tier (`dev`/`qa`/`prod`). See [docs/configuration.md](docs/configuration.md#environment-provided-connections-sap_).
 - **Credential resolution is lazy for metadata-only commands** (`--help`, `types`, `init --show-config`); password paths (`profile add / set / show / delete / export`, `init --test-*`) do access the credential store. Force a backend with `ABAP_CLI_KEYCHAIN_BACKEND=file` (encrypted vault), `native`, `keytar`, `none`, or `fixture`. Environment values are never printed (`profile show` lists override names, `doctor` lists `env.connection` names only).
 - **TLS trust** is managed per profile: `--ca` imports a PEM CA; `--insecure` skips verification for development only.
 - `.abap.json` and `.env` are gitignored. `abap profile export` includes passwords only with `--with-passwords`; treat that output as a secret.

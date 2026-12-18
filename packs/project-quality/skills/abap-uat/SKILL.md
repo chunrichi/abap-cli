@@ -2,7 +2,7 @@
 name: abap-uat
 description: UAT/SIT 场景集维护与导出 —— 场景→任务→步骤（检查点/输入/期望/测试用户/各轮结果/缺陷）的 JSON 场景集，校验 TCode 与结果完整性，导出 HTML/Markdown/CSV。use when asking 写 UAT 场景 / 集成测试步骤 / 整理测试结果 / 二轮测试结果 / 导出测试用例。
 metadata:
-  version: "2.8.0"
+  version: "2.9.0"
   scope: pack
   pack: project-quality
 ---

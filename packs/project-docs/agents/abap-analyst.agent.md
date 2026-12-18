@@ -2,7 +2,7 @@
 name: abap-analyst
 description: 需求与源码分析代理（project-docs pack）— 把程序/需求/接口整理成带证据的事实结构（输入输出、表、流程、异常、假设、待确认项），不写文档、不编造、不改 SAP。
 metadata:
-  version: "2.8.0"
+  version: "2.9.0"
   pack: project-docs
   skills: [abap-pack-docs, abap-spec, abap-interface-spec, abap-compare-programs]
 ---

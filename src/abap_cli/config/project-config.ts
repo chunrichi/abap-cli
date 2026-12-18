@@ -12,6 +12,7 @@ import {
   type EffectiveProfile,
 } from './env-config.js';
 import { getSystem } from './user-config.js';
+import { DEFAULT_PROFILE_TIER, type ProfileTier } from './profile-tier.js';
 import { readCa } from './ca-store.js';
 import { assertSupportedAuth } from './validation.js';
 import { CliError } from '../output/json.js';
@@ -37,6 +38,8 @@ export interface SapConfig {
   /** Session policy override at the profile level. Equivalent to
    *  `.abap.json#sap.sessionPolicy` and overridden by env var. */
   sessionPolicy?: 'reuse' | 'always-logout' | 'default';
+  /** Effective environment safety tier (dev / qa / prod); absent means dev. */
+  tier?: ProfileTier;
 }
 
 export interface ProjectConfig {
@@ -278,6 +281,7 @@ async function loadFileConfig(configPath: string | null): Promise<LoadedConfig> 
       sourceDir: workspace.sourceDir || process.cwd(),
       systemType: profile.systemType,
       sessionPolicy: profile.sessionPolicy,
+      tier: profile.tier ?? DEFAULT_PROFILE_TIER,
     },
     transport: workspace.transport || envWorkspace.transport || '',
     package: workspace.package || envWorkspace.package || '',

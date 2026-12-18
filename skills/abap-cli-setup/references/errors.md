@@ -31,6 +31,7 @@
 | `USAGE` | USAGE/2 | 缺必填参数 | `error.nextSteps` / `error.references`（help 已不再含错误恢复表） |
 | `INVALID_ARGUMENT` | USAGE/2 | 参数不合法（如 `profile add` 缺 url） | 看 `error.nextSteps` |
 | `NOT_FOUND` | NOT_FOUND/8 | profile 不存在 | `profile list` 查名字 |
+| `TIER_BLOCKED` | VALIDATION_ERROR/7 | 写/执行命令被当前 profile 的 `tier` 拦截：`qa` 禁止写 SAP；`prod` 禁止写与执行 ABAP 代码 | `details` 含 `{ tier, profile, command, requiredAccess, allowedTiers }`；确需操作则 `profile set <name> --tier dev`（execute 可用 `qa`）；`--schema`/本地命令始终允许，文档化 `--dry-run` 按只读 |
 
 ### doctor
 

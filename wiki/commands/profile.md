@@ -1,10 +1,10 @@
 ---
 type: command
 title: abap profile
-description: 管理全局连接 profile — add / list / show / set / test / delete / export / import；绑定工作区用 abap init --profile。登录方式只有 basic auth
+description: 管理全局连接 profile — add / list / show / set / test / delete / export / import，并设置环境安全挡位（tier：dev / qa / prod）与只读门禁；绑定工作区用 abap init --profile。登录方式只有 basic auth
 tags: [abap-cli, command, profile, connection, keychain]
 created at: 2026-08-17 00:00:00
-changed at: 2026-12-01 22:40:00
+changed at: 2026-12-18 22:35:00
 ---
 
 # abap profile
@@ -24,8 +24,8 @@ abap profile <command> --schema --json   # 子命令级机器契约
 
 | 子命令 | 说明 |
 |---|---|
-| `list` | 列出所有 profile（name / username@url / client / language / 工作区绑定标记 `current` / 缓存的 runtime tier；历史遗留 auth 会标注） |
-| `show <name>` | 详情（无 secrets；历史遗留 auth 会带 `unsupportedAuth`） |
+| `list` | 列出所有 profile（name / username@url / client / language / `tier`（默认 dev）/ 工作区绑定标记 `current` / 缓存的 runtime tier；历史遗留 auth 会标注） |
+| `show <name>` | 详情（无 secrets；含 `tier` 与 `envOverrides`；历史遗留 auth 会带 `unsupportedAuth`） |
 | `add <name>` | 新建（`--url`+`--username` 必填；`--password` 写凭据存储）；**不连接、不验证**，输出 `verified:false` 与 `nextSteps` |
 | `set <name>` | 修改字段 / 密码（`--remove-password`、`--clear-ca`）；也是历史 profile 的迁移入口 |
 | `test <name>` | 分层探测 tls → auth → adt → icf |
@@ -67,6 +67,7 @@ abap profile add <name> --url <url> --username <user> --password '<pwd>'
 - `-c, --client <client>`: SAP 客户端号
 - `-u, --username <user>`: SAP 用户名
 - `-l, --language <lang>`: SAP 语言
+- `--tier <dev|qa|prod>`: 环境安全挡位，默认 `dev`。`dev` 全开；`qa` 允许读与执行/测试，阻止写 SAP；`prod` 只读（阻止写与执行 ABAP 代码）。合法值大小写不敏感，非法值报 `INVALID_ARGUMENT`
 - `-p, --password <password>`: 密码（写凭据存储：OS keychain 或加密 file vault；add 时建议必给）
 - `--insecure`: 跳过 SSL 证书校验（开发环境）
 - `--ca <path>`: PEM CA 证书路径（被导入到 `~/.abap-cli/certificates/<sha256>.pem`，profile 只保留规范路径，详见下文）
@@ -90,11 +91,27 @@ abap profile add <name> --url <url> --username <user> --password '<pwd>'
 - **ADT runtime cache（034）**：`profile test` 在 adt layer 成功时主动探测 ADT runtime tier + API capabilities 并缓存到 `systems[].runtime: { tier, icfSetupBlocked, source, apiCapabilities: { icf, httpService, steampunkMarkers? }, probedAt }`。`deploy` 优先读 cache，缺时再 `probeAdtRuntime`。`profile test --json` 本身不变（runtime 仍只在 adt 路径内部缓存）。
 - **`use` 已移除**：绑定工作区用 `abap init --profile <name>`
 
+## 安全挡位（profile tier）与只读门禁
+
+每个存储 profile 可带 `tier`（缺省 `dev`）。它由根命令的 `preAction` 钩子在**任何 SAP 调用之前**检查，属于本地防误触护栏（不是访问控制边界：能修改本地 profile 或环境变量的人也能改变它）。
+
+| tier | 允许的命令访问级别 | 典型用途 |
+|---|---|---|
+| `dev`（默认） | 全部（read / execute / write） | 开发、修复、推送、激活、创建/删除 |
+| `qa` | read + execute；**阻止 write** | 质量验证：可 `run` / `run-report` / `test` / `project gate`、查询与检查；`push` / `create` / `activate` / `delete` / `publish` / `mime create|delete|push` / `transport create|assign|release` / `deploy` 被拒绝 |
+| `prod` | 只读 read；**阻止 write 与 execute** | 生产探查：`search` / `inspect` / `where-used` / `select` / `pull` / `screens` / `traces` / `check` / `diff` / `status` / `dumps` 等；`run` / `run-report` / `test` / `project gate`（默认会跑 ABAP Unit）也被拒绝 |
+
+- 被拒绝时返回 `TIER_BLOCKED`（`VALIDATION_ERROR`，exit 7），`error.details` 给出 `{ tier, profile, command, requiredAccess, allowedTiers }`，并提示 `abap profile set <name> --tier dev`（execute 也可用 `qa`）。
+- **本地命令永远允许**（`init` / `profile` / `doctor` / `session` / `pack` / `validate:aff` / `analyze` / `types` / `report-stuck` / `mcp` 服务器本身 / `create local`）；`--schema` 永远放行（不连 SAP 的契约查询）。`mcp` 的子进程命令各自受同一门禁约束，`--allow-write` 不能绕过。
+- **只读预览放行**：`push --dry-run` / `deploy --dry-run` / `run --dry-run` / `mime ... --dry-run` / `transport create|assign|release --dry-run` 按只读处理（文档承诺不发起写 SAP 调用）；`deploy --diff` 与 `deploy status` 也按只读。`push --check-only` 仍会加锁/写源码，因此仍按 write 拦截。
+- 存储 profile 的非法 `tier` 或环境 `SAP_TIER` 非法时是 `CONFIG_ERROR`（exit 3），不会静默按 `dev` 放行；写/执行命令的 tier 门禁会先于命令自身的确认/参数检查报出该配置错误。
+- `profile export` / `import` 保留 `tier`（bundle v3 的可选字段；导入非法值报 `INVALID_ARGUMENT`）；`profile show` 显示存储的 tier，`envOverrides` 会列出生效的 `SAP_TIER`。
+
 ## 环境变量覆盖（`SAP_*`）
 
 连接信息可来自进程环境，不写 `systems.json` / `.abap.json` / 凭据存储：
 
-- `SAP_URL` / `SAP_USER` / `SAP_PASSWORD` / `SAP_CLIENT` / `SAP_LANGUAGE` / `SAP_INSECURE` / `SAP_CA` 在运行时覆盖已解析 profile 的同名字段（只覆盖实际设置的变量）；`SAP_PASSWORD` 优先于凭据存储并完全跳过它。
+- `SAP_URL` / `SAP_USER` / `SAP_PASSWORD` / `SAP_CLIENT` / `SAP_LANGUAGE` / `SAP_INSECURE` / `SAP_CA` 在运行时覆盖已解析 profile 的同名字段（只覆盖实际设置的变量）；`SAP_PASSWORD` 优先于凭据存储并完全跳过它。`SAP_TIER`（`dev|qa|prod`）覆盖安全挡位并参与门禁。
 - 没有绑定 profile（无 `.abap.json`，或 `system` 缺失 / 为 `"env"`）时，`SAP_URL` + `SAP_USER` 定义完整的 `env` 连接（client 默认 `100`、language 默认 `EN`）；`SAP_TRANSPORT` / `SAP_PACKAGE` 填补空的工作区默认值。
 - 环境值只存在于进程环境；`profile add/set/export` 仍只管理存储 profile，`export --with-passwords` 不导出环境密码。`profile show` 列出 `envOverrides`（仅变量名），`SAP_PASSWORD` 设置时 `password` 报 `env`；`doctor` 的 `env.connection` 只列变量名。
 - 非法值报 `CONFIG_ERROR` 并带 `details.env`（如 `Invalid SAP_CLIENT: expected a 3-digit client`）；只设 `SAP_URL` 不设 `SAP_USER` 报 `Incomplete environment connection` 并指明缺失变量。
@@ -131,6 +148,11 @@ abap profile test legacy
 # 迁移到另一台机器
 abap profile export dev qa --file profiles.json
 abap profile import profiles.json
+
+# 安全挡位：验证用 qa（可测试、不可写），生产用 prod（只读）
+abap profile set qa-box --tier qa
+abap profile set prod-box --tier prod
+abap profile add dev-box --url https://sap:44300 --username DEV --tier dev --password '***'
 ```
 
 ## Expected Output
@@ -139,7 +161,7 @@ abap profile import profiles.json
 {
   "status": "success",
   "data": {
-    "system": { "name": "dev", "url": "https://sap:44300", "client": "100", "username": "DEV", "language": "EN" },
+    "system": { "name": "dev", "url": "https://sap:44300", "client": "100", "username": "DEV", "language": "EN", "tier": "dev" },
     "passwordUpdated": true,
     "passwordRemoved": false,
     "verified": false,
@@ -168,6 +190,9 @@ abap profile import profiles.json
 
 ## gotcha
 
+- **tier 是本地护栏而非权限系统**：真正限制谁能写 SAP 的是 SAP 授权与传输请求；tier 防止 agent 在生产 profile 上误触发写/执行。`profile set <name> --tier dev` 或 `SAP_TIER=dev` 可显式降级保护，属于有意的人工决策；若由不受信任调用方控制环境，请勿把它们作为安全边界。
+- **本地 profile 管理仍可在 prod 上运行**：包括修改 tier、导出/导入 bundle；这是为了能解除误配置，不要把“prod 不能改 tier”当作安全要求。
+- **写命令的 `--dry-run`**：仅当该命令文档明确承诺不发起写 SAP 调用时按只读放行；`push --check-only` 仍会加锁并写源码（仅跳过激活），因此被当作写操作。`abap project gate` 默认跑 ABAP Unit，属于 execute，prod 上被拦截；需要只读检查时用 `check content|syntax|atc`。
 - **IP 地址 URL 不发 SNI**：`profile test` 的 TLS 层只对 DNS 主机名设置 `servername`；IPv4/IPv6 地址省略 SNI（RFC 6066），Node 22 的 `DEP0123` 警告与 Node 24/26 的 `options.servername ... IP address is not permitted` 错误均不再出现。
 
 ## 关联命令
@@ -178,7 +203,8 @@ abap profile import profiles.json
 
 # references
 
-- 实现: [src/abap_cli/commands/profile.ts](../../src/abap_cli/commands/profile.ts) · [src/abap_cli/flows/setup/profile.ts](../../src/abap_cli/flows/setup/profile.ts)
+- 实现: [src/abap_cli/commands/profile.ts](../../src/abap_cli/commands/profile.ts) · [src/abap_cli/flows/setup/profile.ts](../../src/abap_cli/flows/setup/profile.ts) · [src/abap_cli/core/tier-policy.ts](../../src/abap_cli/core/tier-policy.ts) · [src/abap_cli/config/profile-tier.ts](../../src/abap_cli/config/profile-tier.ts)
+- 设计决策：[025 — 第二批（tier 门禁 + 屏幕详情）](../design-decisions/025-phase2-core-capabilities-batch2.md)
 - 认证实现: [src/abap_cli/clients/basic-auth.ts](../../src/abap_cli/clients/basic-auth.ts)
 - 配置与证书: `src/abap_cli/config/user-config.ts`、`src/abap_cli/config/secrets.ts` + `secrets/file.ts`（凭据存储）、`src/abap_cli/config/ca-store.ts` + `src/abap_cli/config/profile-pems.ts`（CA store）
 - 文档: [docs/commands.md](../../docs/commands.md)、[docs/configuration.md](../../docs/configuration.md)

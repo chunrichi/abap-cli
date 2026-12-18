@@ -2,7 +2,7 @@
 name: abap-pack-ops
 description: project-ops 技能包路由（上线与运维阶段）—— 发布前传输就绪度、运维健康报告、单个故障的只读根因分析。use when asking 这些请求能不能进 QA / 发布前检查 / 有没有未激活对象 / 运维周报 / 系统健康 / dump 趋势 / 作业失败 / IDoc 错误 / 这个 dump 什么原因。
 metadata:
-  version: "2.8.0"
+  version: "2.9.0"
   scope: pack
   pack: project-ops
 ---

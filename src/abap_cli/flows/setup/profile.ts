@@ -11,6 +11,7 @@ import { probeSystem } from '../../clients/probe.js';
 import { toOutputPath } from '../../core/path-output.js';
 import { getOrProbeRuntime } from '../../config/runtime-cache.js';
 import { assertValidProfile, assertValidProfileName, normalizeProfileUrl } from '../../config/validation.js';
+import { validateProfileTier } from '../../config/profile-tier.js';
 import { fingerprint, collectOrphanPems } from '../../config/ca-store.js';
 import { applyPemsToProfileWithTimestamp, upsertProfileWithPems } from '../../config/profile-pems.js';
 
@@ -26,7 +27,7 @@ export function orCancel<T>(value: T | PromptCancel): T {
 /** True when any profile field option (incl. password / CA) is present. */
 function hasProfileOptions(opts: Record<string, string | boolean | string[]>): boolean {
   const has = (key: string) => opts[key] !== undefined;
-  return has('url') || has('client') || has('username') || has('language') ||
+  return has('url') || has('client') || has('username') || has('language') || has('tier') ||
     has('insecure') || has('ca') || has('clearCa') || has('password') || !!opts.removePassword;
 }
 
@@ -68,6 +69,7 @@ async function applyProfileOptions(
   if (has('client')) updated.client = opts.client as string;
   if (has('username')) updated.username = opts.username as string;
   if (has('language')) updated.language = opts.language as string;
+  if (has('tier')) updated.tier = validateProfileTier(String(opts.tier));
   if (has('insecure')) updated.insecure = !!opts.insecure;
   // `--ca` carries the user's source path here; `applyNormalizedPems` (called
   // below) imports it into the content-addressed store and rewrites
@@ -143,6 +145,7 @@ interface ProfileListRow {
   url: string;
   client: string;
   language: string;
+  tier: string;
   current?: true;
   systemVersion?: string;
   runtimeTier?: string;
@@ -165,6 +168,7 @@ export function runList(mode: OutputMode): void {
       url: p.url,
       client: p.client || '100',
       language: p.language || 'EN',
+      tier: p.tier ?? 'dev',
       ...(name === current ? { current: true as const } : {}),
       ...(p.systemVersion ? { systemVersion: p.systemVersion } : {}),
       ...(p.runtime?.tier ? { runtimeTier: p.runtime.tier } : {}),
@@ -174,7 +178,7 @@ export function runList(mode: OutputMode): void {
   const human = ['Connection profiles:', ...systems.map((p) => {
     const legacy = p.unsupportedAuth ? ` [legacy auth: ${p.unsupportedAuth} — run 'abap profile set ${p.name} --password <pwd>']` : '';
     const binding = p.current ? '* ' : '  ';
-    const details = [`client ${p.client}`, p.language, ...(p.runtimeTier ? [p.runtimeTier] : [])].join(', ');
+    const details = [`client ${p.client}`, p.language, `tier ${p.tier}`, ...(p.runtimeTier ? [p.runtimeTier] : [])].join(', ');
     return `${binding}${p.name} — ${p.username}@${p.url} (${details})${legacy}`;
   })].join('\n');
   printResult(mode, { systems }, human);
@@ -195,6 +199,7 @@ export async function runShow(name: string, mode: OutputMode): Promise<void> {
     client: profile.client || '100',
     username: profile.username,
     language: profile.language || 'EN',
+    tier: profile.tier ?? 'dev',
     password,
     insecure: profile.insecure ?? false,
     ca: profile.ca || '',
@@ -210,6 +215,7 @@ export async function runShow(name: string, mode: OutputMode): Promise<void> {
       `  client:        ${detail.client}`,
       `  username:      ${detail.username}`,
       `  language:      ${detail.language}`,
+      `  tier:          ${detail.tier}`,
       `  password:      ${detail.password === 'env' ? 'env (SAP_PASSWORD)' : detail.password}`,
     ];
     if (envOverrides.length > 0) {
@@ -353,7 +359,7 @@ export async function runAdd(
     throw new CliError(
       'USAGE',
       'Non-interactive environment detected. Provide field options:\n' +
-      '  abap profile add <name> --url <url> [--client <client>] [--username <user>] [--language <lang>] [--password <password>] [--insecure] [--ca <path>]',
+      '  abap profile add <name> --url <url> [--client <client>] [--username <user>] [--language <lang>] [--tier dev|qa|prod] [--password <password>] [--insecure] [--ca <path>]',
     );
   }
 
@@ -397,7 +403,7 @@ export async function runSet(
     throw new CliError(
       'USAGE',
       'Non-interactive environment detected. Provide field options:\n' +
-      '  abap profile set <name> --url <url> [--client <client>] [--username <user>] [--language <lang>] [--password <password>] [--insecure] [--ca <path>] [--clear-ca]',
+      '  abap profile set <name> --url <url> [--client <client>] [--username <user>] [--language <lang>] [--tier dev|qa|prod] [--password <password>] [--insecure] [--ca <path>] [--clear-ca]',
     );
   }
 
@@ -438,6 +444,8 @@ async function interactiveSet(
   if (username) updated.username = username;
   const language = orCancel(await text({ message: 'Language', initialValue: updated.language || 'EN' }));
   if (language) updated.language = language;
+  const tierRaw = orCancel(await text({ message: 'Tier (dev / qa / prod)', initialValue: updated.tier || 'dev' }));
+  if (tierRaw) updated.tier = validateProfileTier(tierRaw);
 
   // The wizard must produce the same contract as the flag path: an empty URL or
   // malformed field must fail here, before anything lands in systems.json.
