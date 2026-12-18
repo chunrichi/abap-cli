@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "updated": "2026-12-17",
+  "criticalActions": ["PFCG", "SU01", "SU10", "F110", "ME28", "ME29N", "FB01", "FB50", "MIGO", "OB52"],
+  "rules": [
+    {
+      "id": "SD-01",
+      "name": "Sales order create vs condition maintenance",
+      "severity": "high",
+      "a": ["VA01", "VA02"],
+      "b": ["V.23", "VK11", "VK12"],
+      "note": "A user who both creates orders and changes pricing conditions can manipulate revenue."
+    },
+    {
+      "id": "MM-01",
+      "name": "Purchase requisition create vs purchase order approval",
+      "severity": "high",
+      "a": ["ME51N", "ME53N"],
+      "b": ["ME28", "ME29N"],
+      "note": "Requester must not approve their own request."
+    },
+    {
+      "id": "MM-02",
+      "name": "Purchase order create vs goods receipt posting",
+      "severity": "high",
+      "a": ["ME21N", "ME22N"],
+      "b": ["MIGO", "MB01"],
+      "note": "Ordering and receiving must be separated."
+    },
+    {
+      "id": "FI-01",
+      "name": "Vendor master create vs vendor payment",
+      "severity": "high",
+      "a": ["FK01", "XK01", "FK02", "XK02"],
+      "b": ["F110", "F-53"],
+      "note": "Vendor master changes combined with payment release enable fraudulent payments."
+    },
+    {
+      "id": "FI-02",
+      "name": "Journal entry post vs period close",
+      "severity": "medium",
+      "a": ["FB50", "F-02", "FB01"],
+      "b": ["OB52", "FAGLB03"],
+      "note": "Posting rights combined with period control need review."
+    },
+    {
+      "id": "BASIS-01",
+      "name": "Role maintenance vs user administration",
+      "severity": "high",
+      "a": ["PFCG"],
+      "b": ["SU01", "SU10"],
+      "note": "Role designers should not also administer user accounts."
+    }
+  ]
+}

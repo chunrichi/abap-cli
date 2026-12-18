@@ -12,7 +12,8 @@
     "abap/src",
     "abap/deploy.json",
     "skills",
-    "agents"
+    "agents",
+    "packs"
   ],
   "repository": {
     "type": "git",

@@ -56,6 +56,7 @@ test/
 - `npm run test:integration` exercises process boundaries: it spawns `dist/index.js` and/or starts `test/integration/mock-adt/server.js` on localhost. Build-dependent tests skip themselves when `dist/index.js` is missing, so build first when running the suite standalone.
 - Integration tests run with a hermetic `fs.mkdtemp` HOME and workspace: they never read or write the checkout's `.abap.json`, `src/`, or the developer's `~/.abap-cli`.
 - `npm run test:coverage` reports unit coverage only.
+- Optional pack content lives under `packs/`: `test/unit/pack-scripts.test.ts` runs `node --check` on every shipped `.mjs` plus deterministic smoke tests, and `test/unit/pack-flow.test.ts` covers install / status / remove across every agent target.
 
 ## 文档生成
 
@@ -129,6 +130,9 @@ src/abap_cli/
 └── output/               # unified JSON output, error codes, meta, check-issue types — see output/README.md
 
 site/                     # GitHub Pages project page (static; deployed by .github/workflows/pages.yml)
+packs/                    # optional stage skill packs (not installed by default): <id>/pack.json + skills/ + agents/ + rules/
+skills/                   # core Agent layer: 6 development-oriented skills (shipped with npm)
+agents/                   # core agents/abap-developer.agent.md (shipped with npm)
 scripts/gen-site-data.mjs # docs/supported.md → site/assets/objects.js
 ```
 

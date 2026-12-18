@@ -1,0 +1,14 @@
+{
+  "id": "project-pm",
+  "name": "项目管理与权限治理",
+  "description": "项目仪表盘/周报/上线就绪（计划 + 系统只读实绩），角色权限矩阵与 SoD 冲突检查",
+  "stages": ["planning", "monitoring", "golive"],
+  "version": "2.8.0",
+  "router": "abap-pack-pm",
+  "skills": ["abap-project-dashboard", "abap-role-matrix"],
+  "agents": [],
+  "rules": [],
+  "requires": {
+    "commands": ["select", "dumps", "transport", "inspect", "pull"]
+  }
+}

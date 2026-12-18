@@ -277,6 +277,9 @@
         },
         "TABT_VALIDATION_FAILED": {
           "$ref": "#/definitions/category"
+        },
+        "SENSITIVE_TABLE": {
+          "$ref": "#/definitions/category"
         }
       },
       "required": [
@@ -342,7 +345,8 @@
         "SESSION_INVALID",
         "SESSION_REUSE_UNSUPPORTED",
         "CHANNEL_DETECTION_FAILED",
-        "DDLS_NOT_SUPPORTED_ON_ECC"
+        "DDLS_NOT_SUPPORTED_ON_ECC",
+        "SENSITIVE_TABLE"
       ]
     }
   },

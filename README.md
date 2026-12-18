@@ -171,6 +171,7 @@ No type or object subdirectories, and namespaced objects use the AFF bracket tok
 | `abap doctor` | Diagnose environment and configuration (read-only and offline — use `abap profile test` for connectivity); `--fix` applies safe fixes |
 | `abap session` | Inspect the session cookie jar for the active profile (`session info`) |
 | `abap mcp` | MCP stdio server (JSON-RPC 2.0): exposes 19 curated tools to Claude Desktop / Claude Code / Cursor and other MCP hosts (12 read-only by default; `--allow-write` enables write/execute tools; `--workspace` selects the workspace) |
+| `abap pack` | Manage optional skill packs (local and offline): `list` / `add <packs...> [--agent <target>]` / `remove` / `status`. Installs the non-development packs (`project-ops`, `project-quality`, `project-pm`, `project-docs`, `project-consulting`) into the workspace agent tree and records them in `.abap/packs.json` |
 | `abap whoami` | Print the identity reported by the SAP system itself — user, system/client, and application server / database / OS / ABAP release, plus the workspace profile and endpoint; requires the bundled ICF service |
 | `abap deploy` | Deploy the bundled ICF service (`status` probes the installed version; `--dev` installs the development form) |
 | `abap transport` | `list` (`--open`) / `create` / `show` / `resolve` / `assign` transport requests |

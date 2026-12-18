@@ -1,0 +1,14 @@
+{
+  "id": "project-docs",
+  "name": "文档与交接",
+  "description": "程序→规格书（源码级）、接口字段映射规格与校验、同类程序对比报告；配套分析/写作/评审三个文档代理",
+  "stages": ["design", "documentation", "handover"],
+  "version": "2.8.0",
+  "router": "abap-pack-docs",
+  "skills": ["abap-spec", "abap-interface-spec", "abap-compare-programs"],
+  "agents": ["abap-analyst.agent.md", "abap-doc-writer.agent.md", "abap-critic.agent.md"],
+  "rules": ["50-documentation.md"],
+  "requires": {
+    "commands": ["pull", "inspect", "where-used", "select", "fields"]
+  }
+}

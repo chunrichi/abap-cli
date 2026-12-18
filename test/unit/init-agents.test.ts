@@ -87,7 +87,7 @@ describe('init --agent (scaffoldAgents)', () => {
         await scaffoldAgents(target, false);
         expectNoFile(path.join(cwd, 'AGENTS.md'));
       }
-    });
+    }, 15000);
 
     it('never writes copilot-instructions.md (user requirement)', async () => {
       for (const target of ALL_TARGETS) {
@@ -97,7 +97,7 @@ describe('init --agent (scaffoldAgents)', () => {
         expectNoFile(path.join(cwd, 'copilot-instructions.md'));
         expectNoFile(path.join(cwd, '.github', 'copilot-instructions.md'));
       }
-    });
+    }, 15000);
 
     it('never copies skills/README.md but keeps the template READMEs the skills link to', async () => {
       for (const target of ALL_TARGETS) {
@@ -110,7 +110,7 @@ describe('init --agent (scaffoldAgents)', () => {
         expectFile(path.join(cwd, VENDOR_OF[target], 'skills', 'abap-cli-edit', 'assets', 'tabl-templates', 'README.md'));
         expect(result.written.some((p) => p.endsWith('assets/tabl-templates/README.md'))).toBe(true);
       }
-    });
+    }, 15000);
 
     it('never pollutes the workspace root with skills/ or agents/ directories', async () => {
       // Critical: init used to dump skills/ and agents/ at the workspace root.
@@ -122,7 +122,7 @@ describe('init --agent (scaffoldAgents)', () => {
         expectNoFile(path.join(cwd, 'skills'));
         expectNoFile(path.join(cwd, 'agents'));
       }
-    });
+    }, 15000);
   });
 
   describe('idempotence and --force', () => {

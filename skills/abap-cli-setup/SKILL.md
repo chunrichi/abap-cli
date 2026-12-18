@@ -1,15 +1,15 @@
 ---
 name: abap-cli-setup
-description: abap-cli 接入、诊断与基础设施就绪 — 配置工作区（`abap init` / `profile`）、诊断环境（`abap doctor`）、由 SAP 系统返回实际连接身份（`abap whoami`，需已部署新版 ICF 服务）、管理传输请求（`abap transport`）、部署/探测自带 ICF 服务（`abap deploy` / `abap deploy status`）、查看 / 重置 SAP 会话存储（`abap session info` / `abap session reset`）、查阅 CLI ↔ TADIR 类型映射（`abap types`）、运行 MCP stdio 服务器让 Claude Desktop / Claude Code / Cursor 等宿主调用 abap-cli 工具（`abap mcp`，默认只读）。use when asking how to connect to SAP / configure a workspace / add a system profile / diagnose the CLI environment / check which system, client and user the workspace is actually logged on as — reported by the SAP system itself, so it keeps working when SSO or other auth methods are added — / list / create / show / resolve / assign a transport request / install or upgrade the bundled ICF service / check whether the bundled ICF service is current / inspect or reset the SAP session store / debug a 400 "session timed out" auth error / what TADIR OBJECT a CLI type code maps to / connect an MCP client (Claude Desktop / Claude Code / Cursor) to abap-cli / pass SAP connection info or the password through environment variables (SAP_URL / SAP_USER / SAP_PASSWORD) instead of profile files.
+description: abap-cli 接入、诊断与基础设施就绪 — 配置工作区（`abap init` / `profile`）、诊断环境（`abap doctor`）、由 SAP 系统返回实际连接身份（`abap whoami`，需已部署新版 ICF 服务）、管理传输请求（`abap transport`）、部署/探测自带 ICF 服务（`abap deploy` / `abap deploy status`）、查看 / 重置 SAP 会话存储（`abap session info` / `abap session reset`）、查阅 CLI ↔ TADIR 类型映射（`abap types`）、运行 MCP stdio 服务器让 Claude Desktop / Claude Code / Cursor 等宿主调用 abap-cli 工具（`abap mcp`，默认只读）、按项目阶段安装可选技能包（`abap pack list/add/remove/status`，离线）。use when asking how to connect to SAP / configure a workspace / add a system profile / diagnose the CLI environment / check which system, client and user the workspace is actually logged on as — reported by the SAP system itself, so it keeps working when SSO or other auth methods are added — / list / create / show / resolve / assign a transport request / install or upgrade the bundled ICF service / check whether the bundled ICF service is current / inspect or reset the SAP session store / debug a 400 "session timed out" auth error / what TADIR OBJECT a CLI type code maps to / connect an MCP client (Claude Desktop / Claude Code / Cursor) to abap-cli / pass SAP connection info or the password through environment variables (SAP_URL / SAP_USER / SAP_PASSWORD) instead of profile files / install optional non-development skill packs (project-ops / project-quality / project-pm / project-docs / project-consulting) with `abap pack`.
 metadata:
   version: "2.8.0"
   scope: workspace-and-sap
-  commands: [init, profile, doctor, whoami, transport, deploy, session, types, mcp]
+  commands: [init, profile, doctor, whoami, transport, deploy, session, types, mcp, pack]
 ---
 
 # abap-cli-setup — 接入、诊断与基础设施就绪
 
-`workspace-and-sap` scope — 9 个命令管工作区配置、profile 凭证、本地诊断、系统侧连接身份确认、SAP 传输请求、ICF 服务部署、session 会话存储查看/重置、MCP stdio 服务器（`abap mcp`）。本 skill **不**管对象操作（拉 / 推 / 查 / 跑）—— 那走 `abap-cli-search` / `abap-cli-edit` / `abap-cli-data`。
+`workspace-and-sap` scope — 10 个命令管工作区配置、profile 凭证、本地诊断、系统侧连接身份确认、SAP 传输请求、ICF 服务部署、session 会话存储查看/重置、MCP stdio 服务器（`abap mcp`）与可选技能包（`abap pack`）。本 skill **不**管对象操作（拉 / 推 / 查 / 跑）—— 那走 `abap-cli-search` / `abap-cli-edit` / `abap-cli-data`。
 
 ## 接入前提
 
@@ -29,6 +29,7 @@ metadata:
 - 升级 CLI 后 ICF 服务版本过期（`deploy status` 报 `outdated`）
 - 看到 `400 Session Timed Out` 想确认本地 cookie jar 是否有效 → `session info`
 - 让 Claude Desktop / Claude Code / Cursor 等 MCP 宿主直接调用 abap-cli 工具 → `abap mcp --workspace <dir>`（默认只读；写 / 执行加 `--allow-write`；子进程继承 `SAP_*`，可在无 `.abap.json` 时用环境变量连接）
+- 项目需要**非开发阶段**能力（上线运维 / 评审测试 / 文档交接 / 项目 PM / 顾问）→ `abap pack list` 看可用包，`abap pack add <id...> --agent <target>` 安装（详见 `skills/README.md` 的 Skill Pack 一节）
 - 容器 / CI / 无 profile 环境想直接连接 → `SAP_URL=... SAP_USER=... SAP_PASSWORD=... abap whoami`（profile 显示 `env`；`profile show` 看 `envOverrides`；`abap profile test env` 分层探测；`doctor` 的 `env.connection` 只列变量名）
 - debug `AUTH_ERROR` 报"400 而非 401"（其实是 SAP 端 cookie 过期被踢，已修复自动分类）
 
@@ -58,6 +59,8 @@ metadata:
 ├── 不确定当前实际连的是哪个系统 / 客户端 / 用户？
 │   ├── ICF 服务 current？→ abap whoami    # 身份由 SAP 系统返回；打印 user / SID+client / 服务器信息
 │   └── not_deployed / outdated → abap deploy --yes → abap whoami
+├── 要装非开发技能包（上线运维 / 质量 / 文档 / PM / 顾问）？
+│   └── → abap pack list → abap pack add <pack...> [--agent <target>] → abap pack status    # 纯离线；写入 .abap/packs.json
 └── 要接入 MCP 宿主（Claude Desktop / Claude Code / Cursor）？
 │   └── → abap mcp --workspace <dir> [--allow-write]    # stdio JSON-RPC；默认 12 个只读工具，19 个含 7 个写/执行
 └── debug 400 "Session Timed Out" auth 错误？
@@ -92,7 +95,7 @@ metadata:
 
 ## references（按需加载）
 
-- [references/commands-quick.md](./references/commands-quick.md) — 9 命令完整速查
+- [references/commands-quick.md](./references/commands-quick.md) — 10 命令完整速查
 - [references/errors.md](./references/errors.md) — 本 skill 错误码全表
 
 ## scripts / assets

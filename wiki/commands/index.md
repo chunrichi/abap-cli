@@ -5,6 +5,7 @@ Per-command knowledge pages (prerequisites, gotchas, real-system evidence) live 
 | Command | Page | Summary |
 | --- | --- | --- |
 | `abap init` | [init.md](init.md) | Initialize the workspace (bind a profile, write .abap.json) and/or scaffold AI agent context |
+| `abap pack` | [pack.md](pack.md) | Manage optional skill packs (install non-development skills/agents per project stage; local and offline) |
 | `abap pull` | [pull.md](pull.md) | Download ABAP objects from SAP to local files |
 | `abap run` | [run.md](run.md) | Execute ABAP class (classrun) or PUBLIC STATIC method; returns stdout + exit code |
 | `abap select` | [select.md](select.md) | Query table data read-only (SE16N equivalent) via the bundled ICF /data endpoint |

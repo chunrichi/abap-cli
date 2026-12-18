@@ -19,6 +19,7 @@ Every command supports `--json` (compact envelope, default for agents) and `--pr
 | Command | Scope | Summary |
 | --- | --- | --- |
 | `abap init` | local | Initialize the workspace (bind a profile, write .abap.json) and/or scaffold AI agent context |
+| `abap pack` | local | Manage optional skill packs (install non-development skills/agents per project stage; local and offline) |
 | `abap pull` | sap | Download ABAP objects from SAP to local files |
 | `abap run` | sap | Execute ABAP class (classrun) or PUBLIC STATIC method; returns stdout + exit code |
 | `abap select` | sap | Query table data read-only (SE16N equivalent) via the bundled ICF /data endpoint |
@@ -103,6 +104,46 @@ abap init [options]
 
   ```bash
   abap init --agent agents
+  ```
+
+## `abap pack`
+
+Manage optional skill packs — install non-development skills/agents (project-ops, project-quality, project-pm, project-docs, project-consulting) into the workspace agent target. Local and offline.
+
+```bash
+abap pack <list|add|remove|status> [options]
+```
+
+### Options
+
+
+
+### Examples
+
+- List available packs
+
+  ```bash
+  abap pack list
+  ```
+- Install packs into the Claude Code tree
+
+  ```bash
+  abap pack add project-ops project-quality --agent claude
+  ```
+- Check installed packs
+
+  ```bash
+  abap pack status
+  ```
+- Remove a pack
+
+  ```bash
+  abap pack remove project-ops
+  ```
+- Inspect a subcommand schema
+
+  ```bash
+  abap pack add --schema
   ```
 
 ## `abap pull`
@@ -1396,6 +1437,7 @@ Aggregated from the per-command schemas. The authoritative TypeScript source is 
 | `METHOD_NOT_SUPPORTED` | VALIDATION_ERROR | 7 |
 | `MISSING_TRANSPORT` | USAGE | 2 |
 | `NO_TRANSPORT` | VALIDATION_ERROR | 7 |
+| `NOT_FOUND` | NOT_FOUND | 8 |
 | `OBJECT_NOT_ACTIVE` | SAP_ERROR | 6 |
 | `OBJECT_NOT_FOUND` | NOT_FOUND | 8 |
 | `OFFSET_EXCEEDED` | VALIDATION_ERROR | 7 |
@@ -1409,6 +1451,7 @@ Aggregated from the per-command schemas. The authoritative TypeScript source is 
 | `REPORT_NOT_FOUND` | NOT_FOUND | 8 |
 | `REPORT_RUN_FAILED` | SAP_ERROR | 6 |
 | `SAP_ERROR` | SAP_ERROR | 6 |
+| `SENSITIVE_TABLE` | VALIDATION_ERROR | 7 |
 | `SESSION_JAR_DECRYPT_FAILED` | VALIDATION_ERROR | 7 |
 | `SYNTAX_ERROR` | VALIDATION_ERROR | 7 |
 | `TABLE_NOT_FOUND` | NOT_FOUND | 8 |

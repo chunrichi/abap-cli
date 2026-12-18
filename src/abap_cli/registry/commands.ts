@@ -11,6 +11,12 @@ export const COMMAND_SPECS: LazyCommandSpec[] = [
     load: () => import('../commands/init.js').then((m) => ({ register: m.registerInitCommand })),
   },
   {
+    name: 'pack',
+    scope: 'local',
+    description: 'Manage optional skill packs (install non-development skills/agents per project stage; local and offline)',
+    load: () => import('../commands/pack.js').then((m) => ({ register: m.registerPackCommand })),
+  },
+  {
     name: 'pull',
     description: 'Download ABAP objects from SAP to local files',
     load: () => import('../commands/pull.js').then((m) => ({ register: m.registerPullCommand })),

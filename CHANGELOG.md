@@ -6,6 +6,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- **可选技能包（`abap pack`）**：新增 `abap pack list / add <packs...> [--agent <target>] / remove / status`（纯本地、离线）。核心安装仍只含 6 个开发向 skill 与 `abap-developer`；项目其它阶段的能力放在随包的 `packs/<id>/`，按需安装到工作区 agent 目录并记录到 `.abap/packs.json`。首批 5 个包：`project-ops`（`abap-transport-readiness` 源端就绪度、`abap-ops-report` 运维健康报告、`abap-symptom` 只读故障分析 + `abap-debugger`）、`project-quality`（`abap-review` 四视角评审与门禁回执脚本、`abap-uat` 场景集与导出 + `abap-reviewer`/`abap-qa`）、`project-pm`（`abap-project-dashboard` 仪表盘/周报、`abap-role-matrix` 角色权限矩阵与 SoD 检查）、`project-docs`（`abap-spec` 规格书、`abap-interface-spec` 接口映射校验、`abap-compare-programs` 对比 + `abap-analyst`/`abap-doc-writer`/`abap-critic`）、`project-consulting`（`abap-ask-consultant` 精简知识包 BC/SD/MM/FI + `abap-bc-consultant`）。每个包含 router skill、可编辑的离线渲染脚本与（部分）团队规则模板；`abap init --agent` 会记录目标目录树供后续 `pack add` 省略 `--agent`。
+
+### Removed (breaking)
+
+- **`abap select` 拒绝敏感表**：查询用户主数据（`USR*`）、HR 个人/薪酬/计划数据（`PA*`/`PCL*`/`HRP*`）与银行明细（`LFBK`/`KNBK`/`BUT0BK`/`BUT0ID`）现在会在任何 SAP 调用之前直接失败（错误码 `SENSITIVE_TABLE`，退出码 7，无绕过开关）；此前这些查询可以执行。
+
+**Migration**：脚本 / agent 不要再查询上述敏感表——改查非敏感业务表，或按企业授权流程使用 SAP GUI；`AGR_*` 授权表仍可读（`abap pack` 的 PM 技能只取角色 / T-code / 用户 ID），其余表的 `abap select` 行为不变。
+
 ### Changed
 
 - **更快的命令启动**：CLI 构建产物改为按命令分包打包，本地命令（`profile`、`init`、`doctor`、`validate:aff`、`session`、`mcp` 等）不再加载 SAP 协议层与交互提示依赖；SAP 连接相关的库（`abap-adt-api`、`axios`、`ajv` 等）只在真正使用时加载。命令行为、输出与 `--schema` 契约保持不变。
