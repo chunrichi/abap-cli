@@ -52,6 +52,10 @@ Every command supports `--json` (compact envelope, default for agents) and `--pr
 | `abap session` | local | Inspect / manage session cookie reuse state |
 | `abap mcp` | local | Run an MCP (Model Context Protocol) stdio server exposing abap-cli tools to AI agents |
 | `abap whoami` | sap | Show the identity the SAP system reports for the current connection (user / system / client) |
+| `abap project` | sap | Workspace project quality gates (aggregate content, syntax, ATC and ABAP Unit into a deterministic receipt) |
+| `abap traces` | sap | Inspect ABAP Profiler (SAT) traces (list runs / show statements, DB accesses, hit list; read-only) |
+| `abap screens` | sap | List Dynpro screens of an ABAP program (read-only D020S/D020T inventory) |
+| `abap analyze` | local | Analyse local ABAP source offline (structure, tables, calls, messages, authority checks, includes, parameters) |
 
 ## `abap init`
 
@@ -251,7 +255,7 @@ abap run [options] <class-name>
 
 ## `abap select`
 
-Query table data read-only via the bundled ICF /data endpoint (SE16N equivalent): --table ZTAB [--fields ...] [--where ...] [--limit N] [--offset N] [--order-by ...] [--count-only]
+Query table data read-only via the bundled ICF /data endpoint (SE16N equivalent): --table ZTAB [--fields ...] [--where ...] [--limit N] [--offset N] [--order-by ...] [--group-by ...] [--mask ...] [--sample N] [--count-only]
 
 ```bash
 abap select --table <name> [options]
@@ -269,6 +273,10 @@ abap select --table <name> [options]
 | `--order-by` `<csv>` | no |  |  | Comma-separated FIELD:ASC\|DESC pairs, e.g. "ID:ASC,AMOUNT:DESC". |
 | `--group-by` `<field>` | no |  |  | Aggregate: return one row per distinct value of <field> plus CNT (COUNT(*)), ordered by CNT descending. Mutually exclusive with --fields / --order-by / --offset / --count-only. |
 | `--count-only` | no | `false` |  | Return only the matching row count (data.count); rows/fields omitted. |
+| `--mask` `<auto|FIELD,...>` | no |  |  | CLI-side masking after SAP returns rows, before output: auto matches PII-like field names (name/address/contact/bank/tax/HR), or list explicit fields (may combine auto,NAME1). Raw values never reach stdout. Not allowed with --count-only. |
+| `--mask-mode` `<mode>` | no | `"redact"` | redact, hash, partial | Mask replacement: redact (***), hash (h:<12 hex> stable digest), partial (first/last char kept for length ≥ 4). Requires --mask. |
+| `--sample` `<n>` | no |  |  | Deterministic CLI-side row sample of n rows from the fetched result (SHA-256 ranked by seed + row), preserving order. Not allowed with --count-only or --group-by. |
+| `--seed` `<text>` | no |  |  | Seed for deterministic --sample selection (default abap). Requires --sample. |
 | `--dry-run` | no | `false` |  | Plan only — print the query envelope without invoking the ICF endpoint. |
 | `--json` | no | `false` |  | Emit the unified JSON envelope on stdout; --pretty-json indents. |
 
@@ -298,6 +306,16 @@ abap select --table <name> [options]
 
   ```bash
   abap select --table ZTAB_FIXTURE --where "STATUS = 'X'" --dry-run
+  ```
+- Mask PII-like fields before output
+
+  ```bash
+  abap select --table ZTAB_FIXTURE --fields ID,NAME1,EMAIL --mask auto --json
+  ```
+- Deterministic sample with hash masking
+
+  ```bash
+  abap select --table ZTAB_FIXTURE --limit 200 --sample 20 --seed qa --mask NAME1,EMAIL --mask-mode hash --json
   ```
 
 ## `abap fields`
@@ -1400,6 +1418,143 @@ abap whoami
   abap deploy --yes
   ```
 
+## `abap project`
+
+Workspace project quality gates — aggregate local content, SAP syntax, optional ATC and ABAP Unit results into a deterministic receipt under .abap/reports/.
+
+```bash
+abap project <gate> <object> [options]
+```
+
+### Options
+
+
+
+### Examples
+
+- Run the quality gate for a pulled object
+
+  ```bash
+  abap project gate ZCL_MY_CLASS
+  ```
+- Gate with ATC variant and strict warnings
+
+  ```bash
+  abap project gate ZCL_MY_CLASS --variant Z_ATC_VAR --strict --json
+  ```
+- Inspect the subcommand schema
+
+  ```bash
+  abap project gate --schema
+  ```
+
+## `abap traces`
+
+Inspect ABAP Profiler (SAT) trace runs (read-only): list runs for a user, or show one trace as aggregated statements, DB accesses or hit list.
+
+```bash
+abap traces [list] [--user <name>] | abap traces show <id> [--view statements|db|hitlist] [--limit <n>]
+```
+
+### Options
+
+| Option | Required | Default | Values | Description |
+| --- | --- | --- | --- | --- |
+| `--user` `<name>` | no |  |  | List trace runs for this SAP user (default: the configured connection user). |
+
+### Examples
+
+- List your ABAP Profiler traces
+
+  ```bash
+  abap traces --json
+  ```
+- Show aggregated statements of one trace
+
+  ```bash
+  abap traces show <id> --view statements --limit 30 --json
+  ```
+- Inspect DB accesses of one trace
+
+  ```bash
+  abap traces show <id> --view db --json
+  ```
+
+## `abap screens`
+
+List Dynpro screens of an ABAP program (read-only): screen number, type, next screen, group and titles from D020S/D020T via the bundled ICF data endpoint.
+
+```bash
+abap screens <program> [--number <dynnr>] [--language <lang>] [--limit <n>]
+```
+
+### Arguments
+
+| Argument | Required | Values | Description |
+| --- | --- | --- | --- |
+| `program` | yes |  | ABAP program / module pool name (e.g. SAPLMGMM or a Z program). |
+
+### Options
+
+| Option | Required | Default | Values | Description |
+| --- | --- | --- | --- | --- |
+| `--number` `<dynnr>` | no |  |  | Only return this Dynpro screen number (1–4 digits, normalized to 4 digits). Fetches all headers (up to 10000) before filtering, so --limit does not hide the requested screen. |
+| `--language` `<lang>` | no |  |  | SAP language code for screen titles (default: profile language, then EN fallback). |
+| `--limit` | no | `1000` |  | Maximum screens fetched from D020S (default 1000). Titles are fetched in a separate batch. |
+
+### Examples
+
+- List screens of a module pool
+
+  ```bash
+  abap screens SAPLMGMM --json
+  ```
+- Inspect screen 0100 in English titles
+
+  ```bash
+  abap screens SAPLMGMM --number 100 --language EN
+  ```
+
+## `abap analyze`
+
+Analyse local ABAP source offline (no SAP call): structure (class/interface/method/FORM/FUNCTION/MODULE), table reads/writes, calls, messages, AUTHORITY-CHECK, includes and selection parameters, each with evidence line numbers.
+
+```bash
+abap analyze <file-or-object> [--file <path>] [--type <tadir>] [--only <sections>]
+```
+
+### Arguments
+
+| Argument | Required | Values | Description |
+| --- | --- | --- | --- |
+| `target` | yes |  | Local ABAP source file path (e.g. src/zcl_demo.clas.abap) or object name found under the local source tree. |
+
+### Options
+
+| Option | Required | Default | Values | Description |
+| --- | --- | --- | --- | --- |
+| `--file` `<path>` | no |  |  | Explicit local source file (overrides object-name lookup). |
+| `--type` `<tadir>` | no |  |  | Object type filter/override (e.g. CLAS, PROG) when resolving an object name. |
+| `--only` `<sections>` | no |  |  | Comma-separated subset of sections to include: structure\|tables\|calls\|messages\|authorityChecks\|includes\|parameters. Omit for all. |
+
+### Examples
+
+- Analyse a pulled class file
+
+  ```bash
+  abap analyze src/zcl_demo.clas.abap --json
+  ```
+- Only tables and authority checks
+
+  ```bash
+  abap analyze src/zcl_demo.clas.abap --only tables,authorityChecks
+  ```
+- Resolve an object name in the workspace
+
+  ```bash
+  abap analyze ZCL_DEMO --json
+  ```
+
 ## Error codes
 
 Aggregated from the per-command schemas. The authoritative TypeScript source is `src/abap_cli/output/error-codes.ts`; unknown/unmapped failures use `UNKNOWN`.
@@ -1420,6 +1575,7 @@ Aggregated from the per-command schemas. The authoritative TypeScript source is 
 | `DEPLOY_MERGE_FAILED` | VALIDATION_ERROR | 7 |
 | `FILE_EXISTS` | USAGE | 2 |
 | `FILE_PARSE_ERROR` | USAGE | 2 |
+| `GATE_FAILED` | VALIDATION_ERROR | 7 |
 | `HTTP_DELETE_FAILED` | SAP_ERROR | 6 |
 | `HTTP_DELETE_UNSUPPORTED` | VALIDATION_ERROR | 7 |
 | `HTTP_SERVICE_HAS_CHILDREN` | VALIDATION_ERROR | 7 |

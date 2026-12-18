@@ -97,6 +97,27 @@ abap check [syntax|content|atc] [options]
   abap check content src/zcl_demo.clas.abap
   ```
 
+## `abap project`
+
+Workspace project quality gates — aggregate local content, SAP syntax, optional ATC and ABAP Unit results into a deterministic receipt under .abap/reports/.
+
+```bash
+abap project <gate> <object> [options]
+```
+
+
+
+- Run the quality gate for a pulled object
+
+  ```bash
+  abap project gate ZCL_MY_CLASS
+  ```
+- Gate with ATC variant and strict warnings
+
+  ```bash
+  abap project gate ZCL_MY_CLASS --variant Z_ATC_VAR --strict --json
+  ```
+
 ## `abap create`
 
 Create a new ABAP source object (CLAS, INTF, PROG, FUGR) and activate it

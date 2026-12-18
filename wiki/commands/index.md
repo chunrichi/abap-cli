@@ -38,5 +38,9 @@ Per-command knowledge pages (prerequisites, gotchas, real-system evidence) live 
 | `abap session` | [session.md](session.md) | Inspect / manage session cookie reuse state |
 | `abap mcp` | [mcp.md](mcp.md) | Run an MCP (Model Context Protocol) stdio server exposing abap-cli tools to AI agents |
 | `abap whoami` | [whoami.md](whoami.md) | Show the identity the SAP system reports for the current connection (user / system / client) |
+| `abap project` | [project.md](project.md) | Workspace project quality gates (aggregate content, syntax, ATC and ABAP Unit into a deterministic receipt) |
+| `abap traces` | [traces.md](traces.md) | Inspect ABAP Profiler (SAT) traces (list runs / show statements, DB accesses, hit list; read-only) |
+| `abap screens` | [screens.md](screens.md) | List Dynpro screens of an ABAP program (read-only D020S/D020T inventory) |
+| `abap analyze` | [analyze.md](analyze.md) | Analyse local ABAP source offline (structure, tables, calls, messages, authority checks, includes, parameters) |
 
 Non-command contracts in this directory: [path-output.md](path-output.md).

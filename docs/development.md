@@ -118,13 +118,13 @@ src/abap_cli/
 ├── top-error.ts          # top-level commander error routing (--json safe)
 ├── registry/             # commands.ts (single command list) + lazy.ts (lazy command stubs)
 ├── commands/             # one file per command — thin: commander declaration + SCHEMA + print
-├── flows/                # business logic (edit / setup / search / data / mime / core)
+├── flows/                # business logic (edit / setup / search / data / project / analyze / mime / core)
 ├── formats/              # AFF file resolver + pull strategies + artifact contract; ddic/{types,io,wire,validate,examples}
 ├── types/                # TYPE_REGISTRY (object-type metadata single source of truth)
 ├── clients/              # AdtClientWrapper (abap-adt-api), ICF client + version check, probe, basic auth
 ├── config/               # project + user config, credential store (secrets.ts + file vault), profile export/import, validation
 ├── session/              # session reuse / cookie policy
-├── core/                 # cross-layer utilities: resolve/transport, limits, path output, confirmation
+├── core/                 # cross-layer utilities: resolve/transport, sensitive-table guard, row masking/sampling, limits, path output, confirmation
 ├── aff/ adc/             # AFF schema validation; ADT Deployment Channel (probe + ICF register)
 ├── schema/               # vendored abap-file-format JSON schemas
 └── output/               # unified JSON output, error codes, meta, check-issue types — see output/README.md

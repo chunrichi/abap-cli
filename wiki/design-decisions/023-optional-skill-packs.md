@@ -18,7 +18,7 @@ changed at: 2026-12-18 20:35:00
 - 安装/卸载语义向安全侧倾斜：`add` 先预检所有 pack id 与源文件再落盘，已存在文件默认跳过（`--force` 才覆盖）；规则模板写到 `.abap/rules/`，默认不覆盖已有文件，且只有由 pack 写入的才记为包文件；`remove` 只删除清单里记录的文件并清理空目录；`status` 报告版本差异、缺失文件、每个 `SKILL.md` 行数（预算 250 行）与 `requires.commands` 是否都在当前 CLI 命令表里。
 - 首批 5 个包：`project-ops`（`abap-transport-readiness` / `abap-ops-report` / `abap-symptom` + `abap-debugger`）、`project-quality`（`abap-review` / `abap-uat` + `abap-reviewer` / `abap-qa`）、`project-pm`（`abap-project-dashboard` / `abap-role-matrix`）、`project-docs`（`abap-spec` / `abap-interface-spec` / `abap-compare-programs` + 3 个文档 agent）、`project-consulting`（`abap-ask-consultant` 起步 KB + `abap-bc-consultant`）。随包 11 个 `.mjs` 脚本全部离线，只消费 `collect.json` / `review.json` / `uat.json` / `project.json` / `roles.json` / `spec.json` 等输入并渲染 md / html / json / csv；判定（verdict、回执、SoD 匹配、退出码）由脚本确定性完成，叙述与假设留给 agent。
 - 隐私安全兜底下沉到核心 CLI：`abap select` 在任何 SAP 调用前硬拒 `USR*`、`PA*`、`PCL*`、`HRP*`、`LFBK`、`KNBK`、`BUT0BK`、`BUT0ID`，返回 `SENSITIVE_TABLE`（`VALIDATION_ERROR`，exit 7），没有绕过开关。`AGR_*` 授权表仍可读（角色矩阵只取 ID / T-code / 分配关系）。
-- 边界明确：屏幕/GUI Status、AST/语义分析、ST03N 使用度、SM59 远端比对、掩码取样、`$TMP` harness、SAT trace 等核心 CLI 能力目前没有实现，也不在 pack 脚本里伪造。
+- 边界明确：屏幕/GUI Status、AST/语义分析、ST03N 使用度、SM59 远端比对、掩码取样、`$TMP` harness、SAT trace 等核心 CLI 能力当时没有实现，也不在 pack 脚本里伪造（后续进展见 [024](024-phase2-core-capabilities.md)：核心新增了掩码取样、SAT traces、屏幕清单、源码分析与质量门禁；ST03N 使用度、SM59 远端比对、GUI Status、字段流水与 `$TMP` harness 仍不在核心范围）。
 
 ## 上下文
 

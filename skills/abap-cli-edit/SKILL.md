@@ -1,27 +1,26 @@
 ---
 name: abap-cli-edit
-description: abap-cli 写路径 — 拉（`pull`）/ 推（`push`）/ 语法检查（`check`）/ 创建（`create` / `create local`）/ 激活（`activate`）/ 删除（`delete`）/ 列举（`list`）/ 服务绑定发布（`publish` / `unpublish`）/ MIME Repository CRUD（`mime create` / `mime delete` / `mime push`）/ AFF 校验（`validate:aff`），含 DDIC CRUD（DOMA / DTEL / TABL / STRU）与 ICF/SICF 服务节点（类型码 `HTTP`），经 `pull --type` / `create --file` / `push *.json`。use when asking how to change a SAP object / download an ABAP class / push a local file / run syntax check / create or delete an object / activate inactive parts / publish or unpublish an OData service binding endpoint / audit a package for scratch work / edit a DDIC definition / create or edit an ICF SICF HTTP service node / upload or delete MIME resources in SE80 / validate an AFF canonical JSON before pushing / which object types the CLI supports.
+description: abap-cli 写路径 — 拉（`pull`）/ 推（`push`）/ 语法检查（`check`）/ 质量门禁（`project gate`）/ 创建（`create` / `create local`）/ 激活（`activate`）/ 删除（`delete`）/ 列举（`list`）/ 服务绑定发布（`publish` / `unpublish`）/ MIME Repository CRUD（`mime create` / `mime delete` / `mime push`）/ AFF 校验（`validate:aff`），含 DDIC CRUD（DOMA / DTEL / TABL / STRU）与 ICF/SICF 服务节点（类型码 `HTTP`），经 `pull --type` / `create --file` / `push *.json`。use when asking how to change a SAP object / download an ABAP class / push a local file / run syntax check / run the project quality gate (content + syntax + ATC + ABAP Unit) / create or delete an object / activate inactive parts / publish or unpublish an OData service binding endpoint / audit a package for scratch work / edit a DDIC definition / create or edit an ICF SICF HTTP service node / upload or delete MIME resources in SE80 / validate an AFF canonical JSON before pushing / which object types the CLI supports.
 metadata:
   version: "2.8.0"
   scope: sap
-  commands: [pull, push, check, create, activate, publish, unpublish, "create local", mime, "validate:aff", delete, list]
+  commands: [pull, push, check, project, create, activate, publish, unpublish, "create local", mime, "validate:aff", delete, list]
   tags: [write, lock, transport, ddic, http, sicf, srvb, publish, mime, aff, cleanup, audit]
 ---
 
 # abap-cli-edit — 写路径（含 DDIC + MIME + AFF 校验）
 
-`sap scope` — 6 个写命令集合 + 2 个写辅助。`mime` 走自建 ICF handler `dispatch_mime`（依赖 `deploy`），`validate:aff` 是纯本地（ajv + Draft 2020-12）写盘前 gate（**不进 SAP**）。DDIC 定义（DOMA / DTEL / TABL / STRU）的 CRUD 与源码 CLAS/INTF/PROG 共用同一组 `pull` / `create` / `push` 命令（DDIC 走 ICF 旁路而非 ADT），归此 skill 的同一棵决策树。
+`sap scope` — 写路径 + 检查 / 质量门禁 / 本地校验命令集合（共 12 个命令）。`mime` 走自建 ICF handler `dispatch_mime`（依赖 `deploy`），`validate:aff` 是纯本地（ajv + Draft 2020-12）写盘前 gate（**不进 SAP**）；`project gate` 聚合本地内容检查 + SAP syntax/可选 ATC/ABAP Unit，写出 `.abap/reports/gate-*.{json,md}` 回执。DDIC 定义（DOMA / DTEL / TABL / STRU）的 CRUD 与源码 CLAS/INTF/PROG 共用同一组 `pull` / `create` / `push` 命令（DDIC 走 ICF 旁路而非 ADT），归此 skill 的同一棵决策树。
 
 ## 代码质量
-
 本 skill 只覆盖 CLI 写路径；写代码前的领域规范与推送前自审由仓库本地技能与用户规则决定。仓库开发时可按需加载 `.agents/skills/abap-style`；用户机器上不存在则跳过。
 
 ## 何时用
-
 - 首次进入项目，把已有对象（CLAS / PROG / INTF / FUGR / TABL）拉到本地编辑
 - 创建新 ABAP 对象（class / interface / program / function group / table / structure / domain / data element）
 - 编辑本地 `.abap` / `.json` 文件后推回 SAP（带 transport / 锁 / 激活）
 - 推送前做语法检查 / 内容检查 / ATC 检查
+- 需要一条命令给出确定性质量门禁回执：`abap project gate <object> [--variant <atc>] [--strict]`（content + syntax + ATC + ABAP Unit；省略 `--variant` 或 `--skip-unit` / 无测试类记 gap → `PASS_WITH_GAPS`，失败 exit 7 `GATE_FAILED` 且先写回执）
 - 对象激活状态对不上（`push` 报 activated 但实际未激活）时用 `inspect --activation` 诊断 + `activate` 修复
 - 比较本地与 SAP 差异（`diff` / `status`）后再决定 pull 或 push——`diff` / `status` 在 `abap-cli-search`，本 skill 关注"差异确定后的拉/推动作"
 - 显式编排 status → pull → push——CI 友好
@@ -37,6 +36,7 @@ metadata:
 ```
 动一个 SAP 对象？
 ├── 已有 → [abap-cli-search] search → 必要时 where-used 评估冲击 → pull → 编辑 → check syntax → push
+│         └── 需要合并门禁（content + syntax + ATC + Unit 回执）？→ project gate <object> [--variant <atc>] [--strict]
 │         ├── push 报 activated 但未真激活？→ inspect --activation（[abap-cli-search]）→ activate --yes
 │         └── 多文件？→ push --atomic
 ├── 新建 → [abap-cli-search] search 确认不存在 → create <type> <name> --package ... --tr ...
@@ -173,6 +173,7 @@ CLI 解析器（[tabl-artifact.ts:parseTablDdic](https://github.com/chunrichi/ab
 | `LOCK_FAILED` (exit 9) | `inspect <obj> --locks`（[abap-cli-search]）查持有者；SE03 手动释放 |
 | `ACTIVATION_FAILED` (exit 7) | `data.errors` 含行号；修复后重推。HTTP 200 + `activationExecuted=false`（silent no-op）也报此码，看 `details.silentNoop` |
 | `SYNTAX_ERROR` (exit 7) | `data.errors[]` 含 `{line, offset, severity, text}` |
+| `GATE_FAILED` (exit 7) | `project gate` 判定 FAIL；先读 `details.receipt.markdown` / `.json`（`.abap/reports/gate-<object>-<stamp>.md`），修 blocking findings 后重跑。ATC 未给 `--variant`、`--skip-unit` 或无测试类只会得到 `PASS_WITH_GAPS`，不是失败 |
 | `NO_TRANSPORT` (exit 7) | 跳 `abap-cli-setup`：`transport list` / `transport create` → `--tr` 重试 |
 | `DDIC_NOT_SUPPORTED` (exit 7) | 类型不在白名单（DOMA/DTEL/TABL/STRU 之外）；看上方类型表 |
 | `FILE_EXISTS` (exit 2) | `pull --overwrite` 或 `--skip-existing` |
@@ -206,7 +207,6 @@ CLI 解析器（[tabl-artifact.ts:parseTablDdic](https://github.com/chunrichi/ab
 3. **值绑定**：值经解析后声明为 ABAP 变量，**值永远不进 SQL / 写入文本**
 
 ## 通用规则
-
 1. **默认不加 `--json`**：读文本输出，失败时 stderr 首行是 `Error [<code>]: ...`；脚本 / 管道需要字段时才加 `--json`
 2. **`check syntax` 默认对 SAP**：无副作用，可反复跑
 3. **`--atomic` 防雪崩**：多文件必加
@@ -215,6 +215,6 @@ CLI 解析器（[tabl-artifact.ts:parseTablDdic](https://github.com/chunrichi/ab
 
 ## references（按需加载）
 
-- [references/commands-quick.md](./references/commands-quick.md) — 10 命令完整速查（含 `create local` 子命令）
+- [references/commands-quick.md](./references/commands-quick.md) — 12 命令完整速查（含 `project gate` 与 `create local` 子命令）
 - [references/errors.md](./references/errors.md) — 本 skill 错误码全表
 - [references/workflow.md](./references/workflow.md) — DDIC / FUGR / textpool / stale 激活详细变体

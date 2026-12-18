@@ -178,6 +178,7 @@ No type or object subdirectories, and namespaced objects use the AFF bracket tok
 | `abap pull <object>` | Download an object, a package or a transport to AFF files (`--type`, `--package`, `--tr`, `--remote`, `--textpool`, `--active`, `--dir`, `--overwrite`, `--include-tests`) |
 | `abap push <files...>` | Push local files back: lock → write → activate → unlock (`--tr`, `--all`, `--atomic`, `--check-only`, `--dry-run`, `--no-activate`, `--fail-fast`) |
 | `abap check` | `syntax` (against SAP) / `content` (local only) / `atc` (`--variant`, `--out`), each with `--all`, `--changed`, `--strict` |
+| `abap project` | `gate <object>`: deterministic quality gate — local content + SAP syntax + optional ATC (`--variant`) + ABAP Unit (`--skip-unit`, `--strict`); writes `.abap/reports/gate-<object>-<stamp>.{json,md}`; FAIL exits 7 (`GATE_FAILED`), skipped optional stages give `PASS_WITH_GAPS` |
 | `abap create <type> <name>` | Create and activate an object (`--package`, `--description`, `--tr`, `--file`, `--template`, `--check-only`, `--audit`); `--func <name>` adds a function module to an existing function group |
 | `abap create local <type> <name>` | Generate an offline AFF draft skeleton for CLAS / INTF / PROG / FUGR, no SAP connection |
 | `abap activate <object>` | Activate all inactive items of an object (repairs stale activation) |
@@ -192,12 +193,15 @@ No type or object subdirectories, and namespaced objects use the AFF bracket tok
 | `abap tcode <code>` | Resolve a transaction code to its entry program and screen (TSTC → TSTCT) |
 | `abap list` | List objects in a package (`--package` required; `--type`, `--limit`) |
 | `abap dumps` | List recent ST22 runtime dumps (`--limit`, `--user`) |
+| `abap traces` | Read-only ABAP Profiler (SAT) traces: list runs (`list` / bare, `--user`) or `show <id> --view statements|db|hitlist [--limit N] [--with-system-events]` |
+| `abap screens <program>` | List Dynpro screens (D020S: number/type/next/group) with titles (D020T) for a program (`--number`, `--language`, `--limit`) |
+| `abap analyze <file-or-object>` | Offline source facts with line evidence: structure, table reads/writes, calls, messages, AUTHORITY-CHECK, includes, selection parameters (`--only`, `--type`, `--file`) |
 | `abap diff [file]` | Read-only local ↔ SAP comparison (`--all`, `--remote`, `--local-only`) |
 | `abap status` | Show which objects differ from SAP (`--remote-only`, `--local-only`, `--since`, `--all`) |
 | `abap run <class>` | Execute a class via classrun or a PUBLIC STATIC method (`--method`, `--args`, `--timeout`, `--dry-run`) |
 | `abap run-report <report>` | Run an activated report and return its list output (`--variant`, `--param NAME=VALUE`, `--format raw / tsv / csv`) |
 | `abap test <object>` | Run ABAP Unit tests and report the summary plus failing tests (`--type`, `--risk`, `--duration`, `--all`, `--strict`) |
-| `abap select --table <name>` | Read-only table query, the SE16N equivalent (`--fields`, `--where`, `--limit`, `--offset`, `--order-by`, `--group-by`, `--count-only`) |
+| `abap select --table <name>` | Read-only table query, the SE16N equivalent (`--fields`, `--where`, `--limit`, `--offset`, `--order-by`, `--group-by`, `--count-only`, `--mask`/`--mask-mode`, `--sample`/`--seed`) |
 | `abap fields <table>` | List table / view fields from DD03L, or reverse-lookup with `--find` (`--with-text`, `--as4local`, `--limit`) |
 | `abap types` | Print the CLI type ↔ TADIR / DDIC mapping, locally (`<type>`, `--tadir-object`) |
 | `abap report-stuck` | Record a stuck-agent report locally for triage (`--goal`, `--tried`, `--where`) |

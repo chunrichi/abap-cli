@@ -3,6 +3,7 @@ import { matchSensitiveTable } from '../core/sensitive-tables.js';
 import { printError, printResult, printSchema, jsonFromCommand, CliError } from '../output/json.js';
 import {
   buildDryRun,
+  buildPostProcess,
   runSelect,
   validateLimit,
   validateOffset,
@@ -17,7 +18,7 @@ export const SCHEMA = {
   schemaVersion: 1,
   command: 'select',
   description:
-    'Query table data read-only via the bundled ICF /data endpoint (SE16N equivalent): --table ZTAB [--fields ...] [--where ...] [--limit N] [--offset N] [--order-by ...] [--count-only]',
+    'Query table data read-only via the bundled ICF /data endpoint (SE16N equivalent): --table ZTAB [--fields ...] [--where ...] [--limit N] [--offset N] [--order-by ...] [--group-by ...] [--mask ...] [--sample N] [--count-only]',
   usage: 'abap select --table <name> [options]',
   scope: 'sap',
   arguments: [],
@@ -91,6 +92,39 @@ export const SCHEMA = {
       description: 'Return only the matching row count (data.count); rows/fields omitted.',
     },
     {
+      name: '--mask',
+      type: 'string',
+      required: false,
+      valuePlaceholder: '<auto|FIELD,...>',
+      description:
+        'CLI-side masking after SAP returns rows, before output: auto matches PII-like field names (name/address/contact/bank/tax/HR), or list explicit fields (may combine auto,NAME1). Raw values never reach stdout. Not allowed with --count-only.',
+    },
+    {
+      name: '--mask-mode',
+      type: 'string',
+      required: false,
+      valuePlaceholder: '<mode>',
+      allowedValues: ['redact', 'hash', 'partial'],
+      default: 'redact',
+      description: 'Mask replacement: redact (***), hash (h:<12 hex> stable digest), partial (first/last char kept for length ≥ 4). Requires --mask.',
+    },
+    {
+      name: '--sample',
+      type: 'int',
+      required: false,
+      valuePlaceholder: '<n>',
+      minimum: 1,
+      maximum: 10000,
+      description: 'Deterministic CLI-side row sample of n rows from the fetched result (SHA-256 ranked by seed + row), preserving order. Not allowed with --count-only or --group-by.',
+    },
+    {
+      name: '--seed',
+      type: 'string',
+      required: false,
+      valuePlaceholder: '<text>',
+      description: 'Seed for deterministic --sample selection (default abap). Requires --sample.',
+    },
+    {
       name: '--dry-run',
       type: 'boolean',
       required: false,
@@ -136,6 +170,14 @@ export const SCHEMA = {
       description: 'Dry-run: zero SAP calls',
       command: 'abap select --table ZTAB_FIXTURE --where "STATUS = \'X\'" --dry-run',
     },
+    {
+      description: 'Mask PII-like fields before output',
+      command: 'abap select --table ZTAB_FIXTURE --fields ID,NAME1,EMAIL --mask auto --json',
+    },
+    {
+      description: 'Deterministic sample with hash masking',
+      command: 'abap select --table ZTAB_FIXTURE --limit 200 --sample 20 --seed qa --mask NAME1,EMAIL --mask-mode hash --json',
+    },
   ],
   errors: [
     { code: 'TABLE_NOT_FOUND', category: 'NOT_FOUND', exitCode: 8 },
@@ -163,6 +205,10 @@ export function registerSelectCommand(program: Command): void {
     .option('--offset <n>', 'Row offset for pagination (0–100000, default 0)', '0')
     .option('--order-by <csv>', 'Comma-separated FIELD:ASC|DESC pairs')
     .option('--group-by <field>', 'Aggregate: one row per distinct value of <field> plus CNT (COUNT(*)), ordered by CNT')
+    .option('--mask <spec>', 'Mask PII-like fields (auto) or explicit FIELD,... after SAP returns rows')
+    .option('--mask-mode <mode>', 'Mask mode: redact (default) | hash | partial')
+    .option('--sample <n>', 'Deterministic sample of n rows from the fetched result (CLI-side)')
+    .option('--seed <text>', 'Seed for deterministic --sample (default abap)')
     .option('--count-only', 'Return only the matching row count')
     .option('--dry-run', 'Print request envelope without invoking ICF endpoint')
     .option('--schema', 'Print the command parameter schema as JSON and exit (no SAP call)')
@@ -179,6 +225,10 @@ export function registerSelectCommand(program: Command): void {
           countOnly?: boolean;
           dryRun?: boolean;
           groupBy?: string;
+          mask?: string;
+          maskMode?: string;
+          sample?: string;
+          seed?: string;
         },
         cmd: Command,
       ) => {
@@ -216,6 +266,14 @@ export function registerSelectCommand(program: Command): void {
           validateFields(opts.fields);
           validateOrderBy(opts.orderBy);
           validateGroupBy(opts.groupBy);
+          const post = {
+            mask: opts.mask,
+            maskMode: opts.maskMode,
+            sample: opts.sample,
+            seed: opts.seed,
+          };
+          // Validate --mask/--mask-mode/--sample/--seed before dry-run/SAP.
+          buildPostProcess(post);
 
           if (opts.dryRun) {
             const dry = buildDryRun(table, {
@@ -226,6 +284,7 @@ export function registerSelectCommand(program: Command): void {
               orderBy: opts.orderBy,
               countOnly: opts.countOnly,
               groupBy: opts.groupBy,
+              ...post,
               dryRun: true,
             });
             printResult(mode, dry, formatHuman(dry));
@@ -238,9 +297,10 @@ export function registerSelectCommand(program: Command): void {
             limit: opts.limit,
             offset: opts.offset,
             orderBy: opts.orderBy,
-            countOnly: opts.countOnly,
-            groupBy: opts.groupBy,
-          });
+              countOnly: opts.countOnly,
+              groupBy: opts.groupBy,
+              ...post,
+            });
           printResult(mode, result, formatHuman(result));
         } catch (error: unknown) {
           printError(mode, error);
@@ -276,6 +336,13 @@ export function formatHuman(result: SelectResult): string {
     if (result.countOnly) {
       lines.push(`  countOnly: true`);
     }
+    if (result.mask) {
+      const fields = result.mask.fields.length > 0 ? result.mask.fields.join(', ') : '(auto — resolved after SAP returns fields)';
+      lines.push(`  mask: ${fields} (${result.mask.mode})`);
+    }
+    if (result.sample) {
+      lines.push(`  sample: ${result.sample.requested} row(s) (seed=${result.sample.seed})`);
+    }
     return lines.join('\n');
   }
   if (result.countOnly) {
@@ -296,6 +363,7 @@ export function formatHuman(result: SelectResult): string {
       lines.push(`${String(g[groupField] ?? '').padEnd(w1)}  ${String(g['CNT'] ?? '')}`);
     }
     lines.push(`${groups.length} group(s)  (${result.durationMs}ms)`);
+    lines.push(...postNotes(result));
     return lines.join('\n');
   }
 
@@ -337,6 +405,20 @@ export function formatHuman(result: SelectResult): string {
       `excluded: ${result.excludedFields.join(', ')} (large-object fields; not projected)`,
     );
   }
+  lines.push(...postNotes(result));
   lines.push(`time: ${result.durationMs}ms`);
   return lines.join('\n');
+}
+
+/** Human-readable notes for applied CLI-side post-processing. */
+function postNotes(result: SelectResult): string[] {
+  const notes: string[] = [];
+  if (result.sample) {
+    notes.push(`sample: ${result.sample.returned} of ${result.sample.from} row(s) (seed=${result.sample.seed})`);
+  }
+  if (result.mask) {
+    const fields = result.mask.fields.length > 0 ? result.mask.fields.join(', ') : '(none matched)';
+    notes.push(`masked: ${fields} (${result.mask.mode})`);
+  }
+  return notes;
 }

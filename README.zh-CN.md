@@ -178,6 +178,7 @@ src/(ui2)cl_json.clas.abap                # 命名空间对象 /UI2/CL_JSON
 | `abap pull <object>` | 把对象、包或整个 transport 拉成本地 AFF 文件（`--type`、`--package`、`--tr`、`--remote`、`--textpool`、`--active`、`--dir`、`--overwrite`、`--include-tests`） |
 | `abap push <files...>` | 把本地改动写回 SAP：锁 → 写 → 激活 → 解锁（`--tr`、`--all`、`--atomic`、`--check-only`、`--dry-run`、`--no-activate`、`--fail-fast`） |
 | `abap check` | `syntax`（走 SAP）/ `content`（纯本地）/ `atc`（`--variant`、`--out`），三者都支持 `--all`、`--changed`、`--strict` |
+| `abap project` | `gate <object>`：确定性质量门禁——本地 content + SAP syntax + 可选 ATC（`--variant`）+ ABAP Unit（`--skip-unit`、`--strict`）；写 `.abap/reports/gate-<object>-<stamp>.{json,md}`；FAIL 退出码 7（`GATE_FAILED`），可选阶段跳过为 `PASS_WITH_GAPS` |
 | `abap create <type> <name>` | 在 SAP 创建并激活对象（`--package`、`--description`、`--tr`、`--file`、`--template`、`--check-only`、`--audit`）；`--func <name>` 在已有函数组里加函数模块 |
 | `abap create local <type> <name>` | 离线生成 AFF 草稿骨架，仅支持 CLAS / INTF / PROG / FUGR，不连 SAP |
 | `abap activate <object>` | 激活对象的所有 inactive items（修复陈旧未激活） |
@@ -192,12 +193,15 @@ src/(ui2)cl_json.clas.abap                # 命名空间对象 /UI2/CL_JSON
 | `abap tcode <code>` | 事务码 → 入口程序与屏幕（TSTC → TSTCT） |
 | `abap list` | 按包列对象（`--package` 必填；`--type`、`--limit`） |
 | `abap dumps` | 列最近的 ST22 运行时 dump（`--limit`、`--user`） |
+| `abap traces` | 只读 ABAP Profiler (SAT) 跟踪：列当前用户运行（`list` 或裸命令，`--user`）或 `show <id> --view statements|db|hitlist [--limit N] [--with-system-events]` 看聚合语句 / DB 访问 / 命中列表 |
+| `abap screens <program>` | 列程序的 Dynpro 屏幕（D020S：号/类型/下一屏幕/组）与标题（D020T）（`--number`、`--language`、`--limit`） |
+| `abap analyze <file-or-object>` | 离线源码事实（带行号证据）：结构、表读写、调用、消息、AUTHORITY-CHECK、INCLUDE、选择参数（`--only`、`--type`、`--file`） |
 | `abap diff [file]` | 本地 ↔ SAP 只读对比（`--all`、`--remote`、`--local-only`） |
 | `abap status` | 看哪些对象与 SAP 有差异（`--remote-only`、`--local-only`、`--since`、`--all`） |
 | `abap run <class>` | 通过 classrun 或 PUBLIC STATIC 方法执行类（`--method`、`--args`、`--timeout`、`--dry-run`） |
 | `abap run-report <report>` | 执行已激活报表并返回列表输出（`--variant`、`--param NAME=VALUE`、`--format raw / tsv / csv`） |
 | `abap test <object>` | 跑 ABAP Unit 单测，返回摘要与失败用例（`--type`、`--risk`、`--duration`、`--all`、`--strict`） |
-| `abap select --table <name>` | 只读查表，SE16N 等价物（`--fields`、`--where`、`--limit`、`--offset`、`--order-by`、`--group-by`、`--count-only`） |
+| `abap select --table <name>` | 只读查表，SE16N 等价物（`--fields`、`--where`、`--limit`、`--offset`、`--order-by`、`--group-by`、`--count-only`、`--mask`/`--mask-mode`、`--sample`/`--seed`） |
 | `abap fields <table>` | 从 DD03L 列表 / 视图字段，`--find` 反查（`--with-text`、`--as4local`、`--limit`） |
 | `abap types` | 打印 CLI 类型 ↔ TADIR / DDIC 映射，纯本地（`<type>`、`--tadir-object`） |
 | `abap report-stuck` | 在本地记录 agent 卡死报告用于 triage（`--goal`、`--tried`、`--where`） |
