@@ -28,6 +28,7 @@
 ### Changed
 
 - **更快的命令启动**：CLI 构建产物改为按命令分包打包，本地命令（`profile`、`init`、`doctor`、`validate:aff`、`session`、`mcp` 等）不再加载 SAP 协议层与交互提示依赖；SAP 连接相关的库（`abap-adt-api`、`axios`、`ajv` 等）只在真正使用时加载。命令行为、输出与 `--schema` 契约保持不变。
+- **重新支持 Node.js 22 LTS**：运行时要求从仅 Node 24 LTS 放宽为 Node 22 LTS（22.23.4+）或 Node 24 LTS（24.22.1+）；`abap doctor` 同步接受两条版本线。两者都要求包含 2026-10-21 的 Brotli 安全修复，低于 22.23.4 / 24.22.1 的版本仍会提示升级；Node 20 及更早已停止维护，不在支持范围。Node 24 LTS 仍是推荐运行时。
 
 ## [2.8.0] - 2026-12-17
 

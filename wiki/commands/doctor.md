@@ -4,7 +4,7 @@ title: abap doctor
 description: 诊断 CLI 环境 — environment / config 两段检查，data.ok 布尔 gate、--strict 退出码、--fix 结构化修复摘要
 tags: [abap-cli, command, doctor, diagnose, setup, gate, strict]
 created at: 2026-08-06 23:10:00
-changed at: 2026-12-01 22:40:00
+changed at: 2026-12-21 15:40:00
 ---
 
 # abap doctor
@@ -38,7 +38,7 @@ abap doctor [--verbose] [--strict] [--fix [--yes]]
 
 ### environment
 
-- `env.node`: Node 为受支持的 Node 24 LTS 版本（24.22.1+）
+- `env.node`: Node 为受支持的 Node 22 LTS（22.23.4+）或 Node 24 LTS（24.22.1+）版本
 - `env.tls`: OpenSSL 运行时存在
 - `env.install`: 当前进程加载的 CLI 版本与安装布局（npm install / source checkout / linked checkout；纯诊断，永不失败）
 - `env.connection`: 出现 `SAP_*` 连接环境变量时列出变量名（绝不输出值）；完整且有效时为 `ok`（`SAP_URL`+`SAP_USER` 定义 `env` 连接），非法值（如 `SAP_INSECURE=maybe`、非法 URL/client）报 `err` 并指明变量
