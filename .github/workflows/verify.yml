@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  verify:
+  verify-matrix:
     name: verify (Node ${{ matrix.node }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -42,3 +42,19 @@ jobs:
 
       - name: Check publish surface
         run: npm pack --dry-run
+
+  # Branch protection requires a check named `verify`; aggregate the matrix
+  # results behind that single stable context.
+  verify:
+    name: verify
+    needs: verify-matrix
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every matrix job to pass
+        run: |
+          if [ "${{ needs.verify-matrix.result }}" != "success" ]; then
+            echo "::error::verify matrix result: ${{ needs.verify-matrix.result }}"
+            exit 1
+          fi
