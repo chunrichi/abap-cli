@@ -70,7 +70,7 @@
     "keytar": "^7.9.0"
   },
   "devDependencies": {
-    "@types/node": "^24.19.2",
+    "@types/node": "^26.6.6",
     "@vitest/coverage-v8": "^5.1.0",
     "esbuild": "^0.28.2",
     "playwright": "^1.62.1",
