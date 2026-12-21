@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/chunrichi/abap-cli/actions/workflows/verify.yml"><img alt="verify" src="https://github.com/chunrichi/abap-cli/actions/workflows/verify.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
-  <a href="https://nodejs.org"><img alt="Node.js 24.22.1+" src="https://img.shields.io/badge/node-%3E%3D24.22.1-brightgreen.svg"></a>
+  <a href="https://nodejs.org"><img alt="Node.js 22.23.4+ or 24.22.1+" src="https://img.shields.io/badge/node-22.23.4%2B%20%7C%2024.22.1%2B-brightgreen.svg"></a>
 </p>
 
 `abap-cli` turns SAP's ADT REST API — plus a bundled ABAP service for the endpoints ADT does not cover — into one command chain: pull → edit → check → push → run → verify. Every command publishes a `--schema` contract and prints text an agent can branch on (failures carry `Error [<CODE>]:` plus a categorized exit code), with `--json` when a script needs fields; the package ships skills plus an agent definition, so an AI agent can drive SAP end-to-end without the GUI.
@@ -64,7 +64,7 @@ If you would otherwise script the ADT REST API yourself, `abap-cli` packages the
 
 ## Install
 
-Requirements: **Node.js 24 LTS** — 24.22.1+ (see [SECURITY.md](SECURITY.md)); an SAP system with the **ADT service** enabled; a user with developer authorizations (create / change / activate repository objects).
+Requirements: **Node.js 22 LTS** — 22.23.4+ (maintenance) or **Node.js 24 LTS** — 24.22.1+ (recommended) (see [SECURITY.md](SECURITY.md)); an SAP system with the **ADT service** enabled; a user with developer authorizations (create / change / activate repository objects).
 
 ```bash
 npm install -g abap-cli

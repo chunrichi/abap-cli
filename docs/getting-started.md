@@ -4,7 +4,7 @@ This guide walks through installing `abap-cli`, configuring a connection to an S
 
 ## Requirements
 
-- **Node.js 24 LTS** — 24.22.1+ (ESM project, `"type": "module"`); see [SECURITY.md](../SECURITY.md)
+- **Node.js 22 LTS** — 22.23.4+ (maintenance) or **Node.js 24 LTS** — 24.22.1+ (recommended) (ESM project, `"type": "module"`); see [SECURITY.md](../SECURITY.md)
 - An SAP system with the **ADT (ABAP Development Tools)** service enabled (ADT is part of the standard ABAP application server)
 - A user with developer authorizations (create/change/activate repository objects)
 

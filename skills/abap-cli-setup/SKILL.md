@@ -2,7 +2,7 @@
 name: abap-cli-setup
 description: abap-cli 接入、诊断与基础设施就绪 — 配置工作区（`abap init` / `profile`）、诊断环境（`abap doctor`）、由 SAP 系统返回实际连接身份（`abap whoami`，需已部署新版 ICF 服务）、管理传输请求（`abap transport`）、部署/探测自带 ICF 服务（`abap deploy` / `abap deploy status`）、查看 / 重置 SAP 会话存储（`abap session info` / `abap session reset`）、查阅 CLI ↔ TADIR 类型映射（`abap types`）、运行 MCP stdio 服务器让 Claude Desktop / Claude Code / Cursor 等宿主调用 abap-cli 工具（`abap mcp`，默认只读）。use when asking how to connect to SAP / configure a workspace / add a system profile / diagnose the CLI environment / check which system, client and user the workspace is actually logged on as — reported by the SAP system itself, so it keeps working when SSO or other auth methods are added — / list / create / show / resolve / assign a transport request / install or upgrade the bundled ICF service / check whether the bundled ICF service is current / inspect or reset the SAP session store / debug a 400 "session timed out" auth error / what TADIR OBJECT a CLI type code maps to / connect an MCP client (Claude Desktop / Claude Code / Cursor) to abap-cli / pass SAP connection info or the password through environment variables (SAP_URL / SAP_USER / SAP_PASSWORD) instead of profile files.
 metadata:
-  version: "2.8.0"
+  version: "2.8.1"
   scope: workspace-and-sap
   commands: [init, profile, doctor, whoami, transport, deploy, session, types, mcp]
 ---
@@ -97,7 +97,7 @@ metadata:
 
 ## scripts / assets
 
-- [scripts/diagnose.mjs](./scripts/diagnose.mjs) — 一次性跑 `doctor` + `profile test`（Node 24.22.1+ 跨平台）
+- [scripts/diagnose.mjs](./scripts/diagnose.mjs) — 一次性跑 `doctor` + `profile test`（Node 22.23.4+ / 24.22.1+ 跨平台）
 - [scripts/resolve-transport.mjs](./scripts/resolve-transport.mjs) — 自动 list → create → 输出新请求号
 - [scripts/deploy-if-outdated.mjs](./scripts/deploy-if-outdated.mjs) — 仅在 ICF 服务版本过期时才部署
 - [assets/.abap.json.template](./assets/.abap.json.template) — 工作区配置样板

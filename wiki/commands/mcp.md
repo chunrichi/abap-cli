@@ -124,7 +124,7 @@ printf '%s\n' \
 `initialize` 的响应（单行 JSON-RPC）：
 
 ```json
-{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{"listChanged":false}},"serverInfo":{"name":"abap-cli","version":"2.8.0"},"instructions":"ABAP development tools backed by the abap-cli CLI, running in the workspace directory. ..."}}
+{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{"listChanged":false}},"serverInfo":{"name":"abap-cli","version":"2.8.1"},"instructions":"ABAP development tools backed by the abap-cli CLI, running in the workspace directory. ..."}}
 ```
 
 `tools/call` 的成功与失败结果：

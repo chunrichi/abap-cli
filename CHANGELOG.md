@@ -6,6 +6,14 @@
 
 ## [Unreleased]
 
+## [2.8.1] - 2026-12-21
+
+本版重新支持 Node.js 22 LTS，并同步运行时检查、CI 与文档。没有 breaking 变更；内置 ICF 服务版本随本版统一为 2.8.1（无路由或行为变化，升级后执行一次 `abap deploy --yes` 对齐版本号）。
+
+### Changed
+
+- **重新支持 Node.js 22 LTS**：运行时要求从仅 Node 24 LTS 放宽为 Node 22 LTS（22.23.4+）或 Node 24 LTS（24.22.1+）；`abap doctor` 同步接受两条版本线。两者都要求包含 2026-10-21 的 Brotli 安全修复，低于 22.23.4 / 24.22.1 的版本仍会提示升级；Node 20 及更早已停止维护，不在支持范围。Node 24 LTS 仍是推荐运行时。
+
 ## [2.8.0] - 2026-12-17
 
 本版新增 MCP stdio 服务器（`abap mcp`）、`SAP_*` 环境变量连接与 Linux 无 keychain 环境的加密凭据 vault，并修复内置 ICF 服务在 S/4HANA 上无法激活、Linux `secret-tool` 探测与错误处理，以及通过 IP 地址连接时的 TLS 探测失败。没有 breaking 变更。内置 ICF 服务版本随本版统一为 2.8.0（包含真机部署修复），升级后在每个系统执行一次 `abap deploy --yes`。
