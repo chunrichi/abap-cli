@@ -263,8 +263,8 @@ export async function runDoctorChecks(opts: DoctorOptions = {}): Promise<DoctorR
       ? okItem('env.node', verbose ? `node ${nodeVersion}` : undefined)
       : errItem(
           'env.node',
-          `Node ${nodeVersion} is outside the supported Node 24 LTS range.`,
-          'Install Node.js 24.22.1+ (Node 24 LTS).',
+          `Node ${nodeVersion} is outside the supported Node.js range (Node 22 LTS 22.23.4+ or Node 24 LTS 24.22.1+).`,
+          'Install Node.js 22.23.4+ (Node 22 LTS) or 24.22.1+ (Node 24 LTS).',
         ),
   );
 

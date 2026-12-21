@@ -1,17 +1,19 @@
 /**
- * Supported Node.js runtime range: the Node.js 24 LTS line.
+ * Supported Node.js runtime range: Node.js 22 LTS (22.23.4+) and Node.js 24
+ * LTS (24.22.1+).
  *
  * The CLI decompresses SAP HTTP responses in-process (axios auto-decodes a
  * `Content-Encoding: br` response), so a vulnerable Node.js Brotli decoder can
- * be corrupted by a crafted response. The floor therefore tracks the Node.js
- * security release of 2026-10-21 (24.22.1) rather than an API-compatibility
- * minimum. Node 22 is in maintenance and out of the support matrix: only the
- * Node 24 LTS line is tested and shipped against.
+ * be corrupted by a crafted response. Each supported line therefore starts at
+ * the Node.js security release of 2026-10-21 (22.23.4 / 24.22.1) rather than an
+ * API-compatibility minimum. Node 22 is in maintenance LTS (security fixes
+ * only) and leaves the matrix at end-of-life; Node 24 is the recommended line.
+ * Node 20 and older are already EOL and out of the support matrix.
  *
  * Keep this string identical to `engines.node` in package.json — a unit test
  * enforces the pair.
  */
-export const SUPPORTED_NODE_RANGE = '^24.22.1';
+export const SUPPORTED_NODE_RANGE = '^22.23.4 || ^24.22.1';
 
 type Version = [number, number, number];
 

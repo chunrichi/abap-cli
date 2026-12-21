@@ -24,7 +24,7 @@
     "url": "https://github.com/chunrichi/abap-cli/issues"
   },
   "engines": {
-    "node": "^24.22.1"
+    "node": "^22.23.4 || ^24.22.1"
   },
   "scripts": {
     "build": "npm run clean && npm run typecheck && node scripts/build.mjs && node scripts/copy-bundled-schema.mjs",
