@@ -1,6 +1,7 @@
 /**
  * Pull HTTP service definitions via ICF GET /http/<name> and write
- * the abap-file-format HTTP Service v1 JSON to the local <rootDir>/http/ folder.
+ * the abap-file-format HTTP Service v1 JSON flat under the output directory
+ * (`<dir>/<token>.http.json`).
  */
 import * as path from 'path';
 import { IcfClient } from '../../clients/icf-client.js';

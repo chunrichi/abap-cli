@@ -59,7 +59,7 @@ DDIC 定义？
 └── DOMA/DTEL 推 → push <name>.<type>.json --tr <tr>
 
 ICF / SICF 服务节点？→ 类型码是 HTTP，不是 SICF
-├── 拉 → pull <name> --type HTTP                               # 落 http/<name>.http.json
+├── 拉 → pull <name> --type HTTP                               # 落 <name>.http.json（平铺在 --dir，默认 src/）
 ├── 建 → 写 .http.json → create HTTP <name> --file <path> --package ... --tr ...
 └── 推 → push <name>.http.json --tr <tr>
 

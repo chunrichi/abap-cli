@@ -1,11 +1,12 @@
 /**
  * SRVD (service definition) pull.
  *
- * Output:
- *   <rootDir>/srvd/<lower>/<lower>.srvd.json   ← AFF metadata
- *                                                 (generalInformation.sourceOrigin + sourceType)
- *   <rootDir>/srvd/<lower>/<lower>.srvd.acds   ← DDL-like service body
- *                                                 (define service …)
+ * Output, flat under the output directory (`--dir`, default `src/`):
+ *   <dir>/<token>.srvd.json   ← AFF metadata
+ *                               (generalInformation.sourceOrigin + sourceType)
+ *   <dir>/<token>.srvd.acds   ← DDL-like service body
+ *                               (define service …)
+ * (<token> is `affObjectToken(name)`.)
  *
  * Reuses the shared `pullObject` flow in `pull-source.ts` via the
  * `sourceObjectStrategy()` (SRVD lives in SOURCE_OBJECT_TYPES). The
