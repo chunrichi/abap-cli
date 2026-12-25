@@ -1,9 +1,10 @@
 /**
  * DDLS (CDS view) pull.
  *
- * Three-piece output:
- *   <rootDir>/ddls/<lower>/<lower>.ddls.json   ← AFF nested metadata
- *   <rootDir>/ddls/<lower>/<lower>.ddls.acds   ← CDS source string (plain)
+ * Two-piece output, flat under the output directory (`--dir`, default `src/`):
+ *   <dir>/<token>.ddls.json   ← AFF metadata
+ *   <dir>/<token>.ddls.acds   ← CDS source string (plain)
+ * (<token> is `affObjectToken(name)`.)
  *
  * Channel-detect runs first; ECC throws DDLS_NOT_SUPPORTED_ON_ECC.
  */

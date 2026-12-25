@@ -1,7 +1,8 @@
 /**
- * — `runPullSrvd` end-to-end: SRVD pull writes
- *   <root>/srvd/<lower>/<lower>.srvd.json
- *   <root>/srvd/<lower>/<lower>.srvd.acds
+ * — `runPullSrvd` end-to-end: SRVD pull writes both artifacts flat under the
+ *   output directory:
+ *   <root>/<token>.srvd.json
+ *   <root>/<token>.srvd.acds
  *
  * The .srvd.json file is schema-validated against srvd-v1.json inside
  * writePullFile (the `affTypeFromFilename('*.srvd.json')` mapping now

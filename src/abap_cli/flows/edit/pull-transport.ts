@@ -1,6 +1,7 @@
 /**
  * Pull transaction codes (SE93) via ICF GET /tran/<code> and write
- * the abap-file-format TRAN JSON to <rootDir>/tran/<name>.tran.json.
+ * the abap-file-format TRAN JSON flat under the output directory
+ * (`<dir>/<token>.tran.json`).
  */
 import * as path from 'path';
 import { IcfClient } from '../../clients/icf-client.js';
