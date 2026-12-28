@@ -68,6 +68,12 @@ export const COMMAND_SPECS: LazyCommandSpec[] = [
     load: () => import('../commands/check.js').then((m) => ({ register: m.registerCheckCommand })),
   },
   {
+    name: 'atc',
+    scope: 'sap',
+    description: 'Read one ATC finding documentation page by its ADT URI (read-only)',
+    load: () => import('../commands/atc.js').then((m) => ({ register: m.registerAtcCommand })),
+  },
+  {
     name: 'test',
     scope: 'sap',
     description: 'Run ABAP Unit tests for an object (read-only)',

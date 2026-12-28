@@ -177,7 +177,8 @@ src/(ui2)cl_json.clas.abap                # 命名空间对象 /UI2/CL_JSON
 | `abap transport` | `list`（`--open`）/ `create` / `show` / `resolve` / `assign` 传输请求 |
 | `abap pull <object>` | 把对象、包或整个 transport 拉成本地 AFF 文件（`--type`、`--package`、`--tr`、`--remote`、`--textpool`、`--active`、`--dir`、`--overwrite`、`--include-tests`） |
 | `abap push <files...>` | 把本地改动写回 SAP：锁 → 写 → 激活 → 解锁（`--tr`、`--all`、`--atomic`、`--check-only`、`--dry-run`、`--no-activate`、`--fail-fast`） |
-| `abap check` | `syntax`（走 SAP）/ `content`（纯本地）/ `atc`（`--variant`、`--out`），三者都支持 `--all`、`--changed`、`--strict` |
+| `abap check` | `syntax`（走 SAP）/ `content`（纯本地）/ `atc`（`--variant`、`--out`；finding 带 `documentationUri`），三者都支持 `--all`、`--changed`、`--strict` |
+| `abap atc` | `doc <documentation-uri>`：按需读取一条 ATC finding 的 ADT 说明文档（URI 来自 `abap check atc`；纯文本输出，`--json` 返回 `{ uri, text }`） |
 | `abap project` | `gate <object>`：确定性质量门禁——本地 content + SAP syntax + 可选 ATC（`--variant`）+ ABAP Unit（`--skip-unit`、`--strict`）；写 `.abap/reports/gate-<object>-<stamp>.{json,md}`；FAIL 退出码 7（`GATE_FAILED`），可选阶段跳过为 `PASS_WITH_GAPS` |
 | `abap create <type> <name>` | 在 SAP 创建并激活对象（`--package`、`--description`、`--tr`、`--file`、`--template`、`--check-only`、`--audit`）；`--func <name>` 在已有函数组里加函数模块 |
 | `abap create local <type> <name>` | 离线生成 AFF 草稿骨架，仅支持 CLAS / INTF / PROG / FUGR，不连 SAP |

@@ -29,6 +29,7 @@ Every command supports `--json` (compact envelope, default for agents) and `--pr
 | `abap delete` | sap | Delete an ABAP object from SAP (lock → delete → unlock) |
 | `abap push` | sap | Push local ABAP files to SAP |
 | `abap check` | sap | Validate ABAP source code (syntax / content / atc) |
+| `abap atc` | sap | Read one ATC finding documentation page by its ADT URI (read-only) |
 | `abap test` | sap | Run ABAP Unit tests for an object (read-only) |
 | `abap search` | sap | Search for ABAP objects in SAP system |
 | `abap create` | sap | Create a new ABAP object (CLAS, INTF, PROG, FUGR, DEVC, DDIC, HTTP, TRAN, VIEW, SHLP, XSLT, CDS, AFF) |
@@ -545,7 +546,6 @@ abap check [syntax|content|atc] [options]
 | `--changed` | no |  |  | Check only files changed since the SAP version. |
 | `--strict` | no |  |  | Treat warnings as failures. |
 | `--out` `[file]` | no |  |  | Persist raw ATC worklist to a file (only with `check atc`); defaults to .abap/atc/<variant>-<timestamp>.json. |
-| `--docs` | no |  |  | Include each ATC finding's documentation text (only with check atc; extra ADT requests). |
 | `--files` `<files...>` | no |  |  | Shortcut: run syntax mode on the given files (equivalent to `abap check syntax <files...>`). |
 
 ### Examples
@@ -565,10 +565,25 @@ abap check [syntax|content|atc] [options]
   ```bash
   abap check atc src/zcl_demo.clas.abap --variant Z_ATC_VAR --out
   ```
-- ATC check with finding documentation
+
+## `abap atc`
+
+Read ATC finding documentation (read-only).
+
+```bash
+abap atc doc <documentation-uri>
+```
+
+### Options
+
+
+
+### Examples
+
+- Show ATC finding documentation by the URI from check atc output
 
   ```bash
-  abap check atc src/zcl_demo.clas.abap --variant Z_ATC_VAR --docs
+  abap atc doc /sap/bc/adt/documentation/atc/documents/itemid/<id>/index/<n>
   ```
 
 ## `abap test`

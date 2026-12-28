@@ -1,15 +1,13 @@
 import type { AtcWorkList } from 'abap-adt-api';
-import type { AdtClientWrapper } from '../../clients/adt-client.js';
+import { AdtClientWrapper } from '../../clients/adt-client.js';
+import { CliError } from '../../output/json.js';
 import type { CheckIssue } from '../../output/issues.js';
-import { collectWarning } from '../../output/meta.js';
 
 export interface AtcRunOptions {
   variant: string;
   mainUrl: string;
   /** Local file path attached to every issue (file field). */
   file: string;
-  /** Attach each finding's documentation page as readable plain text. */
-  docs?: boolean;
 }
 
 export interface AtcCheckResult {
@@ -97,39 +95,12 @@ function documentationHref(finding: { link?: { href?: string } }): string | unde
   return href ? href : undefined;
 }
 
-async function loadDocumentation(client: AdtClientWrapper, worklist: AtcWorkList): Promise<Map<string, string>> {
-  const byHref = new Map<string, string>();
-  const hrefs = new Set<string>();
-  for (const object of worklist.objects) {
-    for (const finding of object.findings) {
-      const href = documentationHref(finding);
-      if (href) hrefs.add(href);
-    }
-  }
-  for (const href of hrefs) {
-    try {
-      const text = atcHtmlToText(await client.atcDocumentation(href));
-      if (text) {
-        byHref.set(href, text);
-      } else {
-        collectWarning('ATC_DOC_UNAVAILABLE', 'ATC documentation page is empty: ' + href, { uri: href });
-      }
-    } catch (error: unknown) {
-      const reason = error instanceof Error ? error.message : String(error);
-      collectWarning('ATC_DOC_UNAVAILABLE', 'Cannot load ATC documentation for ' + href + ': ' + reason, {
-        uri: href,
-        reason,
-      });
-    }
-  }
-  return byHref;
-}
-
 /**
  * Run an ATC check for one object and map findings to the unified CheckIssue
  * shape. The raw worklist is returned alongside so the caller can persist the
- * full findings when the volume is large. With docs, each finding's ADT
- * documentation page is fetched once per unique URI and attached as text.
+ * full findings when the volume is large. Each issue keeps only the finding's
+ * documentation URI; fetching the documentation itself is a separate,
+ * opt-in command (abap atc doc <uri>).
  */
 export async function runAtcCheck(
   client: AdtClientWrapper,
@@ -138,23 +109,85 @@ export async function runAtcCheck(
   await client.atcCheckVariant(opts.variant);
   const run = await client.createAtcRun(opts.variant, opts.mainUrl);
   const worklist = await client.atcWorklists(run.id, run.timestamp, undefined, true);
-  const documentation = opts.docs ? await loadDocumentation(client, worklist) : new Map<string, string>();
   const issues: CheckIssue[] = [];
   for (const object of worklist.objects) {
     for (const finding of object.findings) {
       const href = documentationHref(finding);
-      const docText = href ? documentation.get(href) : undefined;
       issues.push({
         file: opts.file,
         line: finding.location.range.start.line,
         severity: priorityToSeverity(finding.priority),
         code: finding.checkId,
         message: finding.messageTitle,
-        ...(href && docText ? { documentation: { uri: href, text: docText } } : {}),
+        ...(href ? { documentationUri: href } : {}),
       });
     }
   }
   return { issues, worklist };
+}
+
+const ATC_DOC_URI_PREFIX = '/sap/bc/adt/documentation/atc/';
+
+function validateAtcDocUri(raw: string): string {
+  const uri = raw.trim();
+  if (
+    !uri ||
+    !uri.startsWith(ATC_DOC_URI_PREFIX) ||
+    /[\\\s]/.test(uri) ||
+    uri.includes('..') ||
+    uri.slice(1).includes('//')
+  ) {
+    throw new CliError('INVALID_ARGUMENT', 'Not an ATC finding documentation URI', {
+      details: { uri: raw },
+      nextSteps: ['Pass the documentationUri value from abap check atc output.'],
+      example: 'abap atc doc /sap/bc/adt/documentation/atc/documents/itemid/<id>/index/<n>',
+    });
+  }
+  return uri;
+}
+
+export interface AtcDocResult {
+  data: { uri: string; text: string };
+  human: string;
+}
+
+function atcDocNotFound(uri: string, extra: Record<string, unknown> = {}): CliError {
+  return new CliError('NOT_FOUND', 'ATC documentation not found', {
+    details: { uri, ...extra },
+    nextSteps: ['Re-run abap check atc to get a current documentationUri; ATC result pages can expire.'],
+    example: 'abap check atc <file> --variant <variant>',
+  });
+}
+
+/**
+ * Fetch one ATC finding's documentation page and return it as plain text.
+ * The URI comes from CheckIssue.documentationUri (worklist finding link).
+ */
+export async function runAtcDoc(docUri: string): Promise<AtcDocResult> {
+  const uri = validateAtcDocUri(docUri);
+  const client = await AdtClientWrapper.create();
+  try {
+    const raw = await client.atcDocumentation(uri);
+    const text = atcHtmlToText(raw);
+    // ADT answers an unknown/expired itemid with HTTP 200 and this sentinel
+    // (<p>No documentation available.</p>) rather than a 404, so map it to the
+    // same NOT_FOUND outcome.
+    if (/^no documentation available\.?$/i.test(text)) {
+      throw atcDocNotFound(uri, { reason: 'no-documentation' });
+    }
+    if (!text) {
+      throw new CliError('SAP_ERROR', 'ATC documentation page is empty', {
+        details: { uri },
+        nextSteps: ['Re-run abap check atc to get a fresh documentationUri; the ATC result page may have expired.'],
+      });
+    }
+    return { data: { uri, text }, human: text };
+  } catch (error: unknown) {
+    if (error instanceof CliError && error.details?.httpStatus === 404) {
+      throw atcDocNotFound(uri, { httpStatus: 404 });
+    }
+    throw error;
+  }
 }
 
 function priorityToSeverity(priority: number): 'info' | 'warning' | 'error' {
