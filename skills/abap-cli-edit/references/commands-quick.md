@@ -84,6 +84,7 @@ abap check [syntax|content|atc] [options]
 | `--changed` | Check only files changed since the SAP version. |
 | `--strict` | Treat warnings as failures. |
 | `--out [file]` | Persist raw ATC worklist to a file (only with `check atc`); defaults to .abap/atc/<variant>-<timestamp>.json. |
+| `--docs` | Include each ATC finding's documentation text (only with check atc; extra ADT requests). |
 | `--files <files...>` | Shortcut: run syntax mode on the given files (equivalent to `abap check syntax <files...>`). |
 
 - Syntax check

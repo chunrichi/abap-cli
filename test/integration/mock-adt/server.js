@@ -1044,6 +1044,9 @@ let transportSeq = 1;
 const ATC_VARIANTS = new Map([['Z_ATC_VAR', 'Mock ATC variant']]);
 const atcRuns = new Map(); // runId -> { variant, timestamp }
 let atcSeq = 0;
+const ATC_DOC_HREF = '/sap/bc/adt/documentation/atc/documents/itemid/MOCK/index/1';
+const ATC_DOC_HTML =
+  '<h2>Mock rule</h2><p>Use <CODE>ORDER BY</CODE> &amp; retry.</p><ul><li>one</li><li>two</li></ul>';
 
 // ---------- transport detail / assign fixtures (US5) ----------
 // `transport show <req>` / `transport resolve <obj>` / `transport assign <obj> --tr <req>`.
@@ -1170,7 +1173,10 @@ function atcRunXml(runId, variant) {
     `  <atc:worklistId>${runId}</atc:worklistId>\n` +
     `  <atc:worklistTimestamp>${NOW}</atc:worklistTimestamp>\n` +
     '  <atc:infos>\n' +
-    `    <atc:info atc:type="INFO" atc:description="Mock run for ${esc(variant)}"/>\n` +
+    '    <atc:info>\n' +
+    '      <atc:type>INFO</atc:type>\n' +
+    `      <atc:description>Mock run for ${esc(variant)}</atc:description>\n` +
+    '    </atc:info>\n' +
     '  </atc:infos>\n' +
     '</atc:worklistRun>\n'
   );
@@ -1191,7 +1197,7 @@ function atcWorklistXml(run) {
       exemptionKind: '',
       checksum: '123456',
       quickfixInfo: '',
-      linkHref: '/sap/bc/adt/atc/findings/1',
+      linkHref: ATC_DOC_HREF,
     },
   ];
   const findingXml = findings
@@ -1201,7 +1207,7 @@ function atcWorklistXml(run) {
         `atc:checkId="${f.checkId}" atc:checkTitle="${f.checkTitle}" atc:messageId="${f.messageId}" ` +
         `atc:messageTitle="${esc(f.messageTitle)}" atc:exemptionApproval="${f.exemptionApproval}" ` +
         `atc:exemptionKind="${f.exemptionKind}" atc:checksum="${f.checksum}" atc:quickfixInfo="${f.quickfixInfo}">\n` +
-        `          <atom:link href="${f.linkHref}" rel="self" type="application/xml"/>\n` +
+        `          <atom:link href="${f.linkHref}" rel="http://www.sap.com/adt/relations/documentation" type="text/html"/>\n` +
         '        </atc:finding>\n',
     )
     .join('');
@@ -3937,6 +3943,11 @@ const server = http.createServer(async (req, res) => {
       const run = atcRuns.get(runId);
       if (!run) return adtError(res, 404, `Unknown ATC run: ${runId}`);
       return ok(res, atcWorklistXml(run), 'application/atc.worklist.v1+xml');
+    }
+
+    // ATC finding documentation (GET the finding's worklist link)
+    if (path === ATC_DOC_HREF && req.method === 'GET') {
+      return ok(res, ATC_DOC_HTML, 'text/html');
     }
 
     // validateNewObject (POST /sap/bc/adt/oo/validation/objectname)

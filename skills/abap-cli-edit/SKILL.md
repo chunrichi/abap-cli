@@ -19,7 +19,7 @@ metadata:
 - 首次进入项目，把已有对象（CLAS / PROG / INTF / FUGR / TABL）拉到本地编辑
 - 创建新 ABAP 对象（class / interface / program / function group / table / structure / domain / data element）
 - 编辑本地 `.abap` / `.json` 文件后推回 SAP（带 transport / 锁 / 激活）
-- 推送前做语法检查 / 内容检查 / ATC 检查
+- 推送前做语法检查 / 内容检查 / ATC 检查（`check atc --docs` 可按需带出每条 finding 的 ADT 说明文档）
 - 需要一条命令给出确定性质量门禁回执：`abap project gate <object> [--variant <atc>] [--strict]`（content + syntax + ATC + ABAP Unit；省略 `--variant` 或 `--skip-unit` / 无测试类记 gap → `PASS_WITH_GAPS`，失败 exit 7 `GATE_FAILED` 且先写回执）
 - 对象激活状态对不上（`push` 报 activated 但实际未激活）时用 `inspect --activation` 诊断 + `activate` 修复
 - 比较本地与 SAP 差异（`diff` / `status`）后再决定 pull 或 push——`diff` / `status` 在 `abap-cli-search`，本 skill 关注"差异确定后的拉/推动作"

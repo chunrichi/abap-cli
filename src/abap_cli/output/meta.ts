@@ -53,6 +53,8 @@ export type WarningCode =
   // pull DOMA/DTEL --overwrite — the remote object has no long text and the
   // stale local companion file was removed.
   | 'DOCU_LOCAL_STALE_REMOVED'
+  // check atc --docs — a finding's ADT documentation page could not be fetched
+  | 'ATC_DOC_UNAVAILABLE'
   // stuck-reports writer
   | 'STUCK_REPORT_DEGRADED' // writeStuckReport encountered non-fatal issues
   | 'STEAMPUNK_ICF_MANUAL'  // deploy on Steampunk: ICF node must be wired via CF route
