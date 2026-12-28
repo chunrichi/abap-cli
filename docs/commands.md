@@ -545,6 +545,7 @@ abap check [syntax|content|atc] [options]
 | `--changed` | no |  |  | Check only files changed since the SAP version. |
 | `--strict` | no |  |  | Treat warnings as failures. |
 | `--out` `[file]` | no |  |  | Persist raw ATC worklist to a file (only with `check atc`); defaults to .abap/atc/<variant>-<timestamp>.json. |
+| `--docs` | no |  |  | Include each ATC finding's documentation text (only with check atc; extra ADT requests). |
 | `--files` `<files...>` | no |  |  | Shortcut: run syntax mode on the given files (equivalent to `abap check syntax <files...>`). |
 
 ### Examples
@@ -563,6 +564,11 @@ abap check [syntax|content|atc] [options]
 
   ```bash
   abap check atc src/zcl_demo.clas.abap --variant Z_ATC_VAR --out
+  ```
+- ATC check with finding documentation
+
+  ```bash
+  abap check atc src/zcl_demo.clas.abap --variant Z_ATC_VAR --docs
   ```
 
 ## `abap test`

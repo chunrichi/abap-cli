@@ -1698,6 +1698,18 @@ export class AdtClientWrapper {
     );
   }
 
+  /**
+   * Fetch one ATC finding's documentation page. `docUri` is the finding's
+   * `link.href` from the raw worklist (`/sap/bc/adt/documentation/atc/...`).
+   * Returns the documentation HTML fragment as served by ADT.
+   */
+  atcDocumentation(docUri: string): Promise<string> {
+    return this._call(async () => {
+      const response = await this.client.atcDocumentation(docUri);
+      return response.body;
+    });
+  }
+
   // --- ABAP Unit (test) ---
 
   /**

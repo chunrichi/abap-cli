@@ -3,7 +3,12 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { registerCheckCommand } from '../../src/abap_cli/commands/check.js';
+import { resetWarnings } from '../../src/abap_cli/output/meta.js';
 import { makeProgram, runCommand } from './cli-helper.js';
+
+const ATC_DOC_URI = '/sap/bc/adt/documentation/atc/documents/itemid/MOCK/index/1';
+const ATC_DOC_HTML = '<h2>Mock rule</h2><p>Use <CODE>ORDER BY</CODE> &amp; retry.</p><ul><li>one</li><li>two</li></ul>';
+const ATC_DOC_TEXT = '## Mock rule\n\nUse ORDER BY & retry.\n- one\n- two';
 
 function issuesFor(content: string) {
   const issues: { line: number; offset: number; severity: string; text: string }[] = [];
@@ -34,6 +39,7 @@ const objectStructure = vi.fn(async (objectUrl: string) => ({
 const syntaxCheckContent = vi.fn(async (_url: string, _mainUrl: string, content: string) => issuesFor(content));
 const atcCheckVariant = vi.fn(async (variant: string) => variant);
 const createAtcRun = vi.fn(async (_variant: string, _mainUrl: string) => ({ id: 'RUN001', timestamp: 1722650000, infos: [] }));
+const atcDocumentation = vi.fn(async (_docUri: string) => ATC_DOC_HTML);
 const atcWorklists = vi.fn(async () => ({
   id: 'WL001',
   timestamp: 1722650000,
@@ -58,7 +64,7 @@ const atcWorklists = vi.fn(async () => ({
           messageTitle: 'Method is too long',
           exemptionApproval: '',
           exemptionKind: '',
-          link: { href: '/x', rel: 'self', type: 'application/xml' },
+          link: { href: ATC_DOC_URI, rel: 'http://www.sap.com/adt/relations/documentation', type: 'text/html' },
         },
       ],
     },
@@ -74,6 +80,7 @@ vi.mock('../../src/abap_cli/clients/adt-client.js', () => ({
       atcCheckVariant,
       createAtcRun,
       atcWorklists,
+      atcDocumentation,
     }),
   },
 }));
@@ -81,6 +88,7 @@ vi.mock('../../src/abap_cli/clients/adt-client.js', () => ({
 let cwd: string;
 beforeEach(() => {
   vi.clearAllMocks();
+  resetWarnings();
   // clearAllMocks keeps implementations, so restore the default explicitly.
   searchObject.mockImplementation(defaultSearchObject);
   cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'chkmode-'));
@@ -231,8 +239,81 @@ describe('abap check modes (021: subcommands — syntax / content / atc)', () =>
     const { json } = parseError(res);
     expect(atcCheckVariant).toHaveBeenCalledWith('Z_ATC_VAR');
     expect(json.error.details.issues[0]).toMatchObject({ code: 'check_style', severity: 'warning', line: 3 });
+    // Without --docs no documentation is fetched or attached.
+    expect(atcDocumentation).not.toHaveBeenCalled();
+    expect(json.error.details.issues[0].documentation).toBeUndefined();
     // P0: without --out, nothing is persisted and no `out` field is reported.
     expect(json.error.details.out).toBeUndefined();
+  });
+
+  it('check atc --docs attaches the converted finding documentation', async () => {
+    const program = makeProgram();
+    registerCheckCommand(program);
+    const res = await runCommand(program, ['check', 'atc', 'src/zcl_ok.clas.abap', '--variant', 'Z_ATC_VAR', '--docs', '--json'], { cwd });
+    expect(res.exitCode).toBeUndefined();
+    const json = JSON.parse(res.stdout);
+    expect(atcDocumentation).toHaveBeenCalledWith(ATC_DOC_URI);
+    expect(json.data.issues[0]).toMatchObject({
+      code: 'check_style',
+      message: 'Method is too long',
+      documentation: { uri: ATC_DOC_URI, text: ATC_DOC_TEXT },
+    });
+    expect(json.meta).toBeUndefined();
+
+    // The same documentation is part of the failure envelope when --strict fails the check.
+    const strictRes = await runCommand(program, ['check', 'atc', 'src/zcl_ok.clas.abap', '--variant', 'Z_ATC_VAR', '--docs', '--strict', '--json'], { cwd });
+    expect(strictRes.exitCode).toBe(7);
+    const { json: errJson } = parseError(strictRes);
+    expect(errJson.error.details.issues[0].documentation).toEqual({ uri: ATC_DOC_URI, text: ATC_DOC_TEXT });
+  });
+
+  it('check atc --docs fetches a shared documentation URI once', async () => {
+    const base = await atcWorklists();
+    const finding = base.objects[0]!.findings[0]!;
+    atcWorklists.mockResolvedValueOnce({
+      ...base,
+      objects: [
+        {
+          ...base.objects[0],
+          findings: [finding, { ...finding, uri: '/sap/bc/adt/atc/findings/2' }],
+        },
+      ],
+    } as never);
+    const program = makeProgram();
+    registerCheckCommand(program);
+    const res = await runCommand(program, ['check', 'atc', 'src/zcl_ok.clas.abap', '--variant', 'Z_ATC_VAR', '--docs', '--json'], { cwd });
+    expect(res.exitCode).toBeUndefined();
+    const json = JSON.parse(res.stdout);
+    expect(atcDocumentation).toHaveBeenCalledTimes(1);
+    expect(json.data.issues).toHaveLength(2);
+    for (const issue of json.data.issues) {
+      expect(issue.documentation).toEqual({ uri: ATC_DOC_URI, text: ATC_DOC_TEXT });
+    }
+  });
+
+  it('check atc --docs keeps findings when a documentation fetch fails', async () => {
+    atcDocumentation.mockRejectedValueOnce(new Error('doc page unavailable'));
+    const program = makeProgram();
+    registerCheckCommand(program);
+    const res = await runCommand(program, ['check', 'atc', 'src/zcl_ok.clas.abap', '--variant', 'Z_ATC_VAR', '--docs', '--json'], { cwd });
+    expect(res.exitCode).toBeUndefined();
+    const json = JSON.parse(res.stdout);
+    expect(json.data.issues[0]).toMatchObject({ code: 'check_style', severity: 'warning', line: 3 });
+    expect(json.data.issues[0].documentation).toBeUndefined();
+    const warning = json.meta.warnings.find((w: { code: string }) => w.code === 'ATC_DOC_UNAVAILABLE');
+    expect(warning).toBeDefined();
+    expect(warning.message).toContain('doc page unavailable');
+    expect(warning.details.uri).toBe(ATC_DOC_URI);
+  });
+
+  it('check atc --docs prints documentation in human output', async () => {
+    const program = makeProgram();
+    registerCheckCommand(program);
+    const res = await runCommand(program, ['check', 'atc', 'src/zcl_ok.clas.abap', '--variant', 'Z_ATC_VAR', '--docs'], { cwd });
+    expect(res.exitCode).toBeUndefined();
+    expect(res.stdout).toContain(`Documentation (${ATC_DOC_URI}):`);
+    expect(res.stdout).toContain('    ## Mock rule');
+    expect(res.stdout).toContain('    Use ORDER BY & retry.');
   });
 
   it('`check atc --out <file>` persists the raw ATC worklist', async () => {
