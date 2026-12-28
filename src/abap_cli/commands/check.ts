@@ -13,7 +13,6 @@ export const SCHEMA: CommandSchema = {
     { name: '--changed', type: 'boolean', description: 'Check only files changed since the SAP version.' },
     { name: '--strict', type: 'boolean', description: 'Treat warnings as failures.' },
     { name: '--out', type: 'string', valuePlaceholder: '[file]', description: 'Persist raw ATC worklist to a file (only with `check atc`); defaults to .abap/atc/<variant>-<timestamp>.json.' },
-    { name: '--docs', type: 'boolean', description: "Include each ATC finding's documentation text (only with check atc; extra ADT requests)." },
     { name: '--files', type: 'string', valuePlaceholder: '<files...>', description: 'Shortcut: run syntax mode on the given files (equivalent to `abap check syntax <files...>`).' },
     schemaOption(),
   ],
@@ -21,7 +20,6 @@ export const SCHEMA: CommandSchema = {
     { description: 'Syntax check', command: 'abap check syntax src/zcl_demo.clas.abap' },
     { description: 'Local-only validation', command: 'abap check content src/zcl_demo.clas.abap' },
     { description: 'ATC check with persisted worklist', command: 'abap check atc src/zcl_demo.clas.abap --variant Z_ATC_VAR --out' },
-    { description: 'ATC check with finding documentation', command: 'abap check atc src/zcl_demo.clas.abap --variant Z_ATC_VAR --docs' },
   ],
   errors: [
     { code: 'SYNTAX_ERROR', category: 'VALIDATION_ERROR', exitCode: 7 },
@@ -95,7 +93,6 @@ export function registerCheckCommand(program: Command): void {
     .option('--changed', 'Check only files changed since the SAP version')
     .option('--strict', 'Treat warnings as failures')
     .option('--out [file]', 'Persist raw ATC worklist to a file (only with --atc); defaults to .abap/atc/<variant>-<timestamp>.json')
-    .option('--docs', 'Include each ATC finding\'s documentation text (extra ADT requests)')
     .action(async (files: string[], opts: CheckCommandOptions, cmd) => {
       await execute(files, opts, 'atc', cmd);
     });

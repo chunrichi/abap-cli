@@ -1,16 +1,16 @@
 ---
 name: abap-cli-edit
-description: abap-cli 写路径 — 拉（`pull`）/ 推（`push`）/ 语法检查（`check`）/ 质量门禁（`project gate`）/ 创建（`create` / `create local`）/ 激活（`activate`）/ 删除（`delete`）/ 列举（`list`）/ 服务绑定发布（`publish` / `unpublish`）/ MIME Repository CRUD（`mime create` / `mime delete` / `mime push`）/ AFF 校验（`validate:aff`），含 DDIC CRUD（DOMA / DTEL / TABL / STRU）与 ICF/SICF 服务节点（类型码 `HTTP`），经 `pull --type` / `create --file` / `push *.json`。use when asking how to change a SAP object / download an ABAP class / push a local file / run syntax check / run the project quality gate (content + syntax + ATC + ABAP Unit) / create or delete an object / activate inactive parts / publish or unpublish an OData service binding endpoint / audit a package for scratch work / edit a DDIC definition / create or edit an ICF SICF HTTP service node / upload or delete MIME resources in SE80 / validate an AFF canonical JSON before pushing / which object types the CLI supports.
+description: abap-cli 写路径 — 拉（`pull`）/ 推（`push`）/ 语法检查（`check`）/ ATC 文档（`atc doc`）/ 质量门禁（`project gate`）/ 创建（`create` / `create local`）/ 激活（`activate`）/ 删除（`delete`）/ 列举（`list`）/ 服务绑定发布（`publish` / `unpublish`）/ MIME Repository CRUD（`mime create` / `mime delete` / `mime push`）/ AFF 校验（`validate:aff`），含 DDIC CRUD（DOMA / DTEL / TABL / STRU）与 ICF/SICF 服务节点（类型码 `HTTP`），经 `pull --type` / `create --file` / `push *.json`。use when asking how to change a SAP object / download an ABAP class / push a local file / run syntax check / run the project quality gate (content + syntax + ATC + ABAP Unit) / read ATC finding documentation / create or delete an object / activate inactive parts / publish or unpublish an OData service binding endpoint / audit a package for scratch work / edit a DDIC definition / create or edit an ICF SICF HTTP service node / upload or delete MIME resources in SE80 / validate an AFF canonical JSON before pushing / which object types the CLI supports.
 metadata:
   version: "2.9.0"
   scope: sap
-  commands: [pull, push, check, project, create, activate, publish, unpublish, "create local", mime, "validate:aff", delete, list]
+  commands: [pull, push, check, atc, project, create, activate, publish, unpublish, "create local", mime, "validate:aff", delete, list]
   tags: [write, lock, transport, ddic, http, sicf, srvb, publish, mime, aff, cleanup, audit]
 ---
 
 # abap-cli-edit — 写路径（含 DDIC + MIME + AFF 校验）
 
-`sap scope` — 写路径 + 检查 / 质量门禁 / 本地校验命令集合（共 12 个命令）。`mime` 走自建 ICF handler `dispatch_mime`（依赖 `deploy`），`validate:aff` 是纯本地（ajv + Draft 2020-12）写盘前 gate（**不进 SAP**）；`project gate` 聚合本地内容检查 + SAP syntax/可选 ATC/ABAP Unit，写出 `.abap/reports/gate-*.{json,md}` 回执。DDIC 定义（DOMA / DTEL / TABL / STRU）的 CRUD 与源码 CLAS/INTF/PROG 共用同一组 `pull` / `create` / `push` 命令（DDIC 走 ICF 旁路而非 ADT），归此 skill 的同一棵决策树。
+`sap scope` — 写路径 + 检查 / 质量门禁 / 本地校验命令集合（共 13 个命令）。`atc doc <uri>` 按需读取一条 ATC finding 的 ADT 说明文档；`mime` 走自建 ICF handler `dispatch_mime`（依赖 `deploy`），`validate:aff` 是纯本地（ajv + Draft 2020-12）写盘前 gate（**不进 SAP**）；`project gate` 聚合本地内容检查 + SAP syntax/可选 ATC/ABAP Unit，写出 `.abap/reports/gate-*.{json,md}` 回执。DDIC 定义（DOMA / DTEL / TABL / STRU）的 CRUD 与源码 CLAS/INTF/PROG 共用同一组 `pull` / `create` / `push` 命令（DDIC 走 ICF 旁路而非 ADT），归此 skill 的同一棵决策树。
 
 ## 代码质量
 本 skill 只覆盖 CLI 写路径；写代码前的领域规范与推送前自审由仓库本地技能与用户规则决定。仓库开发时可按需加载 `.agents/skills/abap-style`；用户机器上不存在则跳过。
@@ -19,7 +19,7 @@ metadata:
 - 首次进入项目，把已有对象（CLAS / PROG / INTF / FUGR / TABL）拉到本地编辑
 - 创建新 ABAP 对象（class / interface / program / function group / table / structure / domain / data element）
 - 编辑本地 `.abap` / `.json` 文件后推回 SAP（带 transport / 锁 / 激活）
-- 推送前做语法检查 / 内容检查 / ATC 检查（`check atc --docs` 可按需带出每条 finding 的 ADT 说明文档）
+- 推送前做语法检查 / 内容检查 / ATC 检查；`check atc` 的 issue 带 `documentationUri`，用 `abap atc doc <uri>` 按需读取该条 finding 的 ADT 说明文档
 - 需要一条命令给出确定性质量门禁回执：`abap project gate <object> [--variant <atc>] [--strict]`（content + syntax + ATC + ABAP Unit；省略 `--variant` 或 `--skip-unit` / 无测试类记 gap → `PASS_WITH_GAPS`，失败 exit 7 `GATE_FAILED` 且先写回执）
 - 对象激活状态对不上（`push` 报 activated 但实际未激活）时用 `inspect --activation` 诊断 + `activate` 修复
 - 比较本地与 SAP 差异（`diff` / `status`）后再决定 pull 或 push——`diff` / `status` 在 `abap-cli-search`，本 skill 关注"差异确定后的拉/推动作"

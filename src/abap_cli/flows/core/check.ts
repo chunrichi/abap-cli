@@ -31,8 +31,6 @@ export interface CheckRunOptions {
   strict?: boolean;
   /** ATC raw worklist output file (`--atc` only). Empty string = default path. */
   out?: string;
-  /** Attach each ATC finding's documentation page (`check atc` only). */
-  docs?: boolean;
 }
 
 /** Flow outcome: JSON envelope data + human summary, printed by the command layer. */
@@ -58,13 +56,6 @@ export async function runCheck(
       example: 'abap check atc src/zcl_ok.clas.abap --variant Z_ATC_VAR --out',
     });
   }
-  if (checkMode !== 'atc' && opts.docs) {
-    throw new CliError('INVALID_ARGUMENT', '--docs only applies to check atc', {
-      nextSteps: ['Use --docs with check atc: abap check atc <file> --variant Z_VARIANT --docs'],
-      example: 'abap check atc src/zcl_ok.clas.abap --variant Z_ATC_VAR --docs',
-    });
-  }
-
   const fileList = await collectFiles(files, opts);
   if (fileList.length === 0) {
     throw new CliError('USAGE', 'No files to check', {
@@ -286,7 +277,6 @@ async function checkFile(
       variant: opts.variant!,
       mainUrl: mainPart.sourceUrl,
       file,
-      docs: opts.docs === true,
     });
     return { issues: result.issues, worklist: { file, worklist: result.worklist } };
   }
@@ -444,11 +434,8 @@ function humanSummary(issues: CheckIssue[]): string {
   const lines = [`${issues.length} issue(s) found:`];
   for (const i of issues) {
     lines.push(`  ${i.file}:${i.line} [${i.severity}] ${i.code} — ${i.message}`);
-    if (i.documentation) {
-      lines.push(`    Documentation (${i.documentation.uri}):`);
-      for (const docLine of i.documentation.text.split('\n')) {
-        lines.push(docLine ? `    ${docLine}` : '');
-      }
+    if (i.documentationUri) {
+      lines.push(`    Documentation: ${i.documentationUri}`);
     }
   }
   return lines.join('\n');

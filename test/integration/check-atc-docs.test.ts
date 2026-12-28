@@ -1,9 +1,10 @@
 /**
- * End-to-end abap check atc --docs contract against the mock ADT server.
+ * End-to-end ATC finding documentation contract against the mock ADT server.
  *
- * The mock worklist links each finding to an ATC documentation page. Without
- * --docs, check atc never fetches it; with --docs the CLI fetches the page
- * once and attaches the converted text to the issue.
+ * check atc issues carry only the documentationUri from the finding's worklist
+ * link (no doc fetch). abap atc doc <uri> fetches one page on demand and prints
+ * its plain-text conversion; invalid URIs are rejected, and a missing page
+ * maps to NOT_FOUND.
  */
 import { describe, expect, it, afterAll } from 'vitest';
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -35,7 +36,7 @@ function writeSystemsConfig(port: number): void {
     JSON.stringify({
       systems: {
         mock: {
-          url: `http://localhost:${port}`,
+          url: 'http://localhost:' + port,
           client: '100',
           username: 'MOCKUSER',
           language: 'EN',
@@ -110,43 +111,47 @@ async function withMock<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-function parseEnvelope(result: { stdout: string; stderr: string }): Record<string, unknown> {
+function parseEnvelope(result: { stdout: string; stderr: string }): Record<string, any> {
   const text = result.stdout.trim() ? result.stdout : result.stderr;
-  return JSON.parse(text.slice(text.indexOf('{'))) as Record<string, unknown>;
+  return JSON.parse(text.slice(text.indexOf('{'))) as Record<string, any>;
 }
 
 afterAll(() => {
   for (const dir of [TMP_HOME, TMP_PROJECT]) rmSync(dir, { recursive: true, force: true });
 });
 
-describe('abap check atc --docs (mock ADT)', () => {
-  it.skipIf(!hasBuiltCli)('does not fetch documentation unless --docs is passed', async () => {
+describe('ATC finding documentation flow (mock ADT)', () => {
+  it.skipIf(!hasBuiltCli)('check atc attaches only documentationUri, without inline documentation text', async () => {
     await withMock(async () => {
       const res = await runCli(['check', 'atc', 'src/zcl_demo.clas.abap', '--variant', 'Z_ATC_VAR', '--json']);
       expect(res.exit, res.stdout + res.stderr).toBe(0);
       const envelope = parseEnvelope(res);
       expect(envelope.status).toBe('success');
-      const issues = (envelope.data as { issues: Array<Record<string, unknown>> }).issues;
-      expect(issues[0]).toMatchObject({ code: 'check_style', message: 'Method is too long' });
+      const issues = envelope.data.issues as Array<Record<string, unknown>>;
+      expect(issues[0]).toMatchObject({ code: 'check_style', documentationUri: ATC_DOC_URI });
       expect(issues[0]).not.toHaveProperty('documentation');
     });
   });
 
-  it.skipIf(!hasBuiltCli)('attaches converted finding documentation with --docs', async () => {
+  it.skipIf(!hasBuiltCli)('atc doc fetches one finding page and prints converted text', async () => {
     await withMock(async () => {
-      const res = await runCli([
-        'check', 'atc', 'src/zcl_demo.clas.abap', '--variant', 'Z_ATC_VAR', '--docs', '--json',
-      ]);
+      const res = await runCli(['atc', 'doc', ATC_DOC_URI, '--json']);
       expect(res.exit, res.stdout + res.stderr).toBe(0);
       const envelope = parseEnvelope(res);
       expect(envelope.status).toBe('success');
-      const issues = (envelope.data as { issues: Array<Record<string, unknown>> }).issues;
-      expect(issues[0]).toMatchObject({
-        code: 'check_style',
-        severity: 'warning',
-        message: 'Method is too long',
-        documentation: { uri: ATC_DOC_URI, text: ATC_DOC_TEXT },
-      });
+      expect(envelope.data).toEqual({ uri: ATC_DOC_URI, text: ATC_DOC_TEXT });
+    });
+  });
+
+  it.skipIf(!hasBuiltCli)('atc doc maps a missing page to NOT_FOUND (exit 8)', async () => {
+    await withMock(async () => {
+      const res = await runCli([
+        'atc', 'doc', '/sap/bc/adt/documentation/atc/documents/itemid/MISSING/index/1', '--json',
+      ]);
+      expect(res.exit).toBe(8);
+      const envelope = parseEnvelope(res);
+      expect(envelope.error.code).toBe('NOT_FOUND');
+      expect(envelope.error.details.httpStatus).toBe(404);
     });
   });
 });

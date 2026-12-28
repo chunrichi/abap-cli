@@ -201,7 +201,6 @@ describe('MCP tool catalog — argv mapping', () => {
         strict: true,
         variant: 'Z_ATC',
         out: '.abap/atc.json',
-        docs: true,
       }),
     ).toEqual([
       'check',
@@ -214,7 +213,6 @@ describe('MCP tool catalog — argv mapping', () => {
       'Z_ATC',
       '--out',
       '.abap/atc.json',
-      '--docs',
     ]);
     expect(argsFor('abap_check', {})).toEqual(['check', 'syntax']);
     expect(argsFor('abap_test', { object: 'ZCL_DEMO', risk: 'harmless,dangerous', duration: 'short', all: true, strict: true })).toEqual([

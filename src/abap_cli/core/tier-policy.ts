@@ -77,6 +77,8 @@ export const TIER_POLICY: Record<string, RequiredAccess> = {
   'check syntax': 'read',
   'check content': 'read',
   'check atc': 'read',
+  atc: 'read',
+  'atc doc': 'read',
   transport: 'read',
   'transport list': 'read',
   'transport show': 'read',

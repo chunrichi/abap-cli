@@ -39,7 +39,7 @@ changed at: 2026-12-28 21:20:00
 | [023](023-optional-skill-packs.md) | 可选 Skill Pack：核心保持开发向，非开发阶段能力按需安装 | 核心默认只装 6 个开发向 skill + `abap-developer`；非开发阶段能力放在 `packs/<id>/`，由离线 `abap pack` 按需装入工作区；`select` 硬拒敏感表（exit 7） |
 | [024](024-phase2-core-capabilities.md) | 二期核心能力（第一批）：掩码抽样、质量门禁、SAT traces、Dynpro screens 与源码分析 | 新增 `project`（gate 回执 + `GATE_FAILED`）、`traces`、`screens`、`analyze`（本地 token 扫描）；`select` 增加本地 `--mask`/`--sample` 后处理；不做 ST03N/SM59 远端/字段流水/GUI Status |
 | [025](025-phase2-core-capabilities-batch2.md) | 二期核心能力（第二批）：profile tier 只读门禁与 screens --detail（D021S/D022S） | profile 增加 `dev/qa/prod` tier 与根 `preAction` 门禁（`TIER_BLOCKED`、`SAP_TIER`）；ICF 2.9.0 新增 `GET /screen`（`RPY_DYNPRO_READ`），`screens --detail --number` 返回字段/流逻辑；ST03N、SM59 远端、GUI Status、`$TMP` harness 延期并记录真机依据 |
-| [026](026-atc-finding-docs.md) | ATC finding 文档按需附带（`check atc --docs`） | 仅在 `--docs` 时按 finding 的 ADT worklist link 取回 HTML 文档并转成纯文本，挂到 `CheckIssue.documentation`；默认不取、同一 URI 去重、失败只发 `ATC_DOC_UNAVAILABLE` warning |
+| [026](026-atc-finding-docs.md) | ATC finding 文档按需读取（`documentationUri` + `atc doc`） | `check atc` 的 issue 只带 worklist link 的 `documentationUri`（不抓正文）；新增只读 `abap atc doc <uri>` 一次取一条 ADT 文档并转纯文本，非法 URI 拒绝、缺失映射 `NOT_FOUND` |
 
 ## 阅读顺序建议
 
@@ -64,7 +64,7 @@ changed at: 2026-12-28 21:20:00
 - 改可选技能包 / `abap pack` / `packs/` 内容 / 敏感表护栏：先读 [023](023-optional-skill-packs.md)
 - 改 `select` 掩码/抽样、`project gate`、`traces`、`screens` 或 `analyze`：先读 [024](024-phase2-core-capabilities.md)
 - 改 profile tier / 只读门禁 / `SAP_TIER` / `TIER_BLOCKED`，或 `screens --detail` / ICF `/screen` / 版本线 2.9.0：先读 [025](025-phase2-core-capabilities-batch2.md)
-- 改 `check atc --docs` / ATC finding 文档输出：先读 [026](026-atc-finding-docs.md)
+- 改 `check atc` 的 `documentationUri` / `abap atc doc`：先读 [026](026-atc-finding-docs.md)
 
 # references
 

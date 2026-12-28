@@ -441,7 +441,6 @@ export const MCP_TOOLS: readonly McpTool[] = [
         strict: bool('Treat warnings as failures'),
         variant: str('ATC check variant (required for mode atc)'),
         out: str('With mode atc: persist raw ATC worklist to this file'),
-        docs: bool('With mode atc: include each finding\'s documentation text'),
       },
       additionalProperties: false,
     },
@@ -455,7 +454,6 @@ export const MCP_TOOLS: readonly McpTool[] = [
       addBool(argv, '--strict', input.strict);
       addOpt(argv, '--variant', input.variant);
       addOpt(argv, '--out', input.out);
-      addBool(argv, '--docs', input.docs);
       return argv;
     },
   },

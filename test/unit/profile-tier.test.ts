@@ -99,6 +99,8 @@ describe('tier access policy', () => {
     expect(requiredAccess(['screens'])).toBe('read');
     expect(requiredAccess(['traces', 'show'])).toBe('read');
     expect(requiredAccess(['check', 'atc'])).toBe('read');
+    expect(requiredAccess(['atc'])).toBe('read');
+    expect(requiredAccess(['atc', 'doc'])).toBe('read');
     expect(requiredAccess(['transport', 'list'])).toBe('read');
     expect(requiredAccess(['deploy', 'status'])).toBe('read');
     expect(requiredAccess(['project', 'gate'])).toBe('execute');

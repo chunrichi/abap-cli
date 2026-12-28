@@ -177,7 +177,8 @@ No type or object subdirectories, and namespaced objects use the AFF bracket tok
 | `abap transport` | `list` (`--open`) / `create` / `show` / `resolve` / `assign` transport requests |
 | `abap pull <object>` | Download an object, a package or a transport to AFF files (`--type`, `--package`, `--tr`, `--remote`, `--textpool`, `--active`, `--dir`, `--overwrite`, `--include-tests`) |
 | `abap push <files...>` | Push local files back: lock → write → activate → unlock (`--tr`, `--all`, `--atomic`, `--check-only`, `--dry-run`, `--no-activate`, `--fail-fast`) |
-| `abap check` | `syntax` (against SAP) / `content` (local only) / `atc` (`--variant`, `--out`), each with `--all`, `--changed`, `--strict` |
+| `abap check` | `syntax` (against SAP) / `content` (local only) / `atc` (`--variant`, `--out`; issues carry `documentationUri`), each with `--all`, `--changed`, `--strict` |
+| `abap atc` | `doc <documentation-uri>`: read one ATC finding's ADT documentation page on demand (URI comes from `abap check atc`; plain-text output, `--json` returns `{ uri, text }`) |
 | `abap project` | `gate <object>`: deterministic quality gate — local content + SAP syntax + optional ATC (`--variant`) + ABAP Unit (`--skip-unit`, `--strict`); writes `.abap/reports/gate-<object>-<stamp>.{json,md}`; FAIL exits 7 (`GATE_FAILED`), skipped optional stages give `PASS_WITH_GAPS` |
 | `abap create <type> <name>` | Create and activate an object (`--package`, `--description`, `--tr`, `--file`, `--template`, `--check-only`, `--audit`); `--func <name>` adds a function module to an existing function group |
 | `abap create local <type> <name>` | Generate an offline AFF draft skeleton for CLAS / INTF / PROG / FUGR, no SAP connection |
