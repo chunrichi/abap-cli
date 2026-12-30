@@ -69,9 +69,9 @@
     'loop.metricCommands': '命令',
     'loop.metricGui': 'GUI 界面',
     'loop.metricTransport': '传输请求',
-    'features.eyebrow': '功能短片',
-    'features.title': '看它跑起来。<br>少读一点。',
-    'features.lede': '四个短片串起文件、双通道、传输请求与 agent 循环。点选场景，或让它自动播放。',
+    'features.eyebrow': '核心能力',
+    'features.title': '一个循环，<br>四个精密部件。',
+    'features.lede': '文件、通道、传输与 agent，围绕同一个循环精密协同。',
     'reel.tab1': '文件',
     'reel.tab2': '通道',
     'reel.tab3': '传输',
@@ -88,10 +88,6 @@
     'reel.kicker4': 'Agent 循环 · 自描述',
     'reel.agentsTitle': 'CLI 是工具，agent 负责驱动。',
     'reel.agentsDesc': 'agent 直接阅读紧凑的默认文本，按 <code>Error [&lt;CODE&gt;]:</code> 分支并恢复；<code>--json</code> 留给脚本。',
-    'reel.hint': '自动播放',
-    'reel.paused': '已暂停',
-    'reel.pause': '暂停',
-    'reel.play': '播放',
     'reel.oneSurface': '一个命令入口',
     'reel.adtLabel': '源对象',
     'reel.adtDetail': '搜索 · 加锁 · 激活',
@@ -117,7 +113,7 @@
     'agent.exitLabel': '退出码',
     'types.eyebrow': '覆盖范围',
     'types.title': '<span data-stat="total">52</span> 种对象类型。一个扁平 <span class="mark">src/</span>。',
-    'types.lede': '源对象、DDIC、CDS、RAP、服务、安全和 AFF 基础对象。按类别、通道或能力筛选，看清哪些走 ADT、哪些需要内置 ICF 服务。',
+    'types.lede': '源对象、DDIC、CDS、RAP、服务、安全与 AFF 基础对象——通道与能力集中呈现在同一张生成矩阵里。',
     'types.channelAll': '全部',
     'types.channelAuto': '自动',
     'types.capability': '能力',
@@ -143,7 +139,7 @@
     'types.full': '完整类型参考',
     'commands.eyebrow': '命令面',
     'commands.title': '39 个命令。<br>每一个都自描述。',
-    'commands.lede': '搜索、展开并复制每条命令 <code>--schema --json</code> 里的真实参数与示例。',
+    'commands.lede': '真实参数与示例，直接取自每条命令的 <code>--schema --json</code> 契约。',
     'commands.full': '完整命令参考',
     'commands.empty': '没有匹配的命令。',
     'commands.reset': '清空搜索',
@@ -216,6 +212,44 @@
     'footer.license': '许可证',
     'footer.notAffiliated': '与 SAP SE 无隶属关系。SAP 和 ABAP 是 SAP SE 的商标。',
     'footer.top': '回到顶部',
+    'nav.agent': 'Agent 契约',
+    'hero.satAff': 'AFF 扁平文件',
+    'hero.satState': '已打开 · 传输请求',
+    'loop.g1': 'SE80',
+    'loop.g2': '加锁',
+    'loop.g3': '修改',
+    'loop.g4': '保存',
+    'loop.g5': 'TR',
+    'loop.g6': '激活',
+    'loop.g7': '解锁',
+    'loop.pullDesc': '把源码与元数据拉成 src/ 下的扁平 AFF 文件。',
+    'loop.editDesc': '在任意编辑器或 agent 里修改；写入 SAP 前先做语法检查与 diff。',
+    'loop.pushDesc': '自动加锁、写入、激活、解锁，并按对象解析传输请求。',
+    'files.diffLabel': 'abap diff · 本地对比 SAP',
+    'files.checkOk': '语法检查通过',
+    'files.affTag': 'AFF 扁平布局',
+    'agent.branchNote': '按 exit 7 分支恢复，无需人工介入',
+    'tr.objects': '个对象',
+    'agent.schemaKicker': '机器契约',
+    'agent.schemaTitle': '每条命令都自带 schema。',
+    'agent.schemaDesc': '参数、选项、枚举和示例直接来自注册表——文档也从这里生成。',
+    'agent.progressiveKicker': '渐进式 skills',
+    'agent.progressiveTitle': '6 个 skills，不占多余上下文。',
+    'agent.tierAlways': '始终加载',
+    'agent.tierOnDemand': '按需加载',
+    'agent.exitHint': '0–9 类别固定映射，跨版本不重新分配。',
+    'agent.reserved': '预留槽位',
+    'agent.mcpCopy': '复制 MCP 配置',
+    'mcp.readonly': '个只读工具默认开启',
+    'arch.noMiddleware': '零中间件',
+    'types.statCreatable': '可创建',
+    'types.statWritable': '可写入推送',
+    'types.statReadonly': '只读拉取',
+    'cmd.flowSetup': '安装连接',
+    'cmd.flowSource': '源码修改',
+    'cmd.flowExplore': '检索探索',
+    'cmd.flowRun': '运行验证',
+    'cmd.flowShip': '传输交付',
   };
 
   const UI = {
@@ -405,7 +439,7 @@
     renderCategories();
     renderMatrix();
     renderCommands();
-    syncReelControls();
+    renderExitRail();
     try { localStorage.setItem('abap-site-lang', lang); } catch { /* ignore */ }
   }
 
@@ -413,22 +447,6 @@
   function updateStatValues() {
     $$('[data-stat="total"]').forEach((el) => { el.textContent = String(STATS.total); });
     $$('[data-count]').forEach((el) => { el.textContent = el.dataset.count; });
-  }
-
-  function animateCount(el) {
-    const target = Number(el.dataset.count || 0);
-    if (!Number.isFinite(target) || target <= 0) { el.textContent = String(target); return; }
-    if (reduceMotion) { el.textContent = String(target); return; }
-    const duration = 1100;
-    const start = performance.now();
-    const tick = (now) => {
-      const progress = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      el.textContent = String(Math.round(target * eased));
-      if (progress < 1) requestAnimationFrame(tick);
-      else el.textContent = String(target);
-    };
-    requestAnimationFrame(tick);
   }
 
   /* ---------------------------------------------------------------- terminal */
@@ -820,6 +838,12 @@
     const count = $('#command-count');
     if (count) count.textContent = query ? UI[lang].commandSearchCount(list.length, COMMANDS.length) : UI[lang].commandCount(list.length);
 
+    $$('[data-flow-group]').forEach((button) => {
+      const active = !query && button.dataset.flowGroup === activeGroup;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+
     const empty = $('#command-empty');
     if (empty) empty.hidden = list.length > 0;
     if (list.length === 0) {
@@ -934,6 +958,13 @@
       } catch { /* ignore */ }
     });
     window.addEventListener('hashchange', focusCommandFromHash);
+
+    $$('[data-flow-group]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const target = tabs.querySelector(`button[data-group="${button.dataset.flowGroup}"]`);
+        if (target) target.click();
+      });
+    });
   }
 
 
@@ -1003,7 +1034,9 @@
     });
   }
 
-  /* ---------------------------------------------------------------- agent code tabs */
+  /* ---------------------------------------------------------------- agent code tabs & exit codes */
+  let activeExitCode = 0;
+
   function setAgentCode(name) {
     $$('.code-tab').forEach((tab) => {
       const active = tab.dataset.code === name;
@@ -1013,6 +1046,7 @@
     $$('[data-panel]').forEach((panel) => {
       panel.hidden = panel.dataset.panel !== name;
     });
+    selectExitCode(name === 'error' ? 7 : 0);
   }
 
   function wireAgentCode() {
@@ -1028,230 +1062,71 @@
     }
   }
 
-  /* ---------------------------------------------------------------- feature reel */
-  const REEL_MS = 6500;
-  const reel = {
-    root: null,
-    tabs: [],
-    scenes: [],
-    copies: [],
-    index: 0,
-    userPaused: false,
-    visible: false,
-    remaining: REEL_MS,
-    startedAt: 0,
-    timer: null,
-    running: false,
-  };
+  const EXIT_META = [
+    { code: 0, cat: 'success', en: 'Success. Compact text on stdout, nothing on stderr.', zh: '执行成功。stdout 是紧凑文本，stderr 为空。', sample: 'Pushed 1 file(s): → activated' },
+    { code: 1, cat: 'UNKNOWN', en: 'Unmapped fallback failure. Inspect stderr before retrying.', zh: '未归类的兜底错误。重试前先查看 stderr。', sample: 'Error [INTERNAL]: …' },
+    { code: 2, cat: 'USAGE', en: 'Bad arguments or flags. Read the command schema.', zh: '参数或选项有误。先读取命令 schema。', sample: 'abap push --schema --json' },
+    { code: 3, cat: 'CONFIG_ERROR', en: 'Missing profile or workspace binding. Run init.', zh: '缺少 profile 或工作区绑定。先运行 init。', sample: 'abap init --profile DEV --yes' },
+    { code: 4, cat: 'TLS_ERROR', en: 'Certificate chain not trusted. Pin a CA per profile.', zh: '证书链不受信任。按 profile 配置受信 CA。', sample: 'abap profile set DEV --ca corp-ca.pem' },
+    { code: 5, cat: 'AUTH_ERROR', en: 'Logon failed or session expired. Refresh credentials.', zh: '登录失败或会话过期。刷新凭证后重试。', sample: 'abap profile set DEV --password' },
+    { code: 6, cat: 'SAP_ERROR', en: 'ABAP runtime or RFC failure reported by SAP.', zh: 'SAP 返回 ABAP 运行时或 RFC 错误。', sample: 'Error [SAP_ERROR]: …' },
+    { code: 7, cat: 'VALIDATION_ERROR', en: 'Precondition failed (e.g. NO_TRANSPORT). Follow Try: to recover.', zh: '前置校验未通过（如 NO_TRANSPORT）。按 Try: 提示恢复。', sample: 'Error [NO_TRANSPORT]: No open transport request found' },
+    { code: 8, cat: 'NOT_FOUND', en: 'Object or file missing. Resolve the name first.', zh: '对象或文件不存在。先核对名称。', sample: 'abap search ZCL_MY*' },
+    { code: 9, cat: 'LOCKED', en: 'Object locked by another session. Back off and retry.', zh: '对象被其他会话锁定。稍后重试。', sample: 'Error [LOCKED]: …' },
+  ];
 
-  function updateReelDom() {
-    const current = reel.tabs[reel.index]?.dataset.reel;
-    reel.tabs.forEach((tab, index) => {
-      const active = index === reel.index;
-      tab.classList.toggle('active', active);
-      tab.setAttribute('aria-selected', String(active));
-      tab.tabIndex = active ? 0 : -1;
+  function exitTone(code) {
+    if (code === 0) return 'ok';
+    if (code <= 4) return 'info';
+    if (code <= 6 || code === 8 || code === 9) return 'warn';
+    return 'hot';
+  }
+
+  function exitDetailMarkup() {
+    const item = EXIT_META[activeExitCode] || EXIT_META[0];
+    const tone = exitTone(item.code);
+    const desc = lang === 'zh' ? item.zh : item.en;
+    return '<div class="ed-head">'
+      + '<span class="ed-badge tone-' + tone + '">exit ' + item.code + '</span>'
+      + '<strong>' + esc(item.cat) + '</strong>'
+      + '<code class="ed-sample">' + esc(item.sample) + '</code>'
+      + '</div><p>' + esc(desc) + '</p>';
+  }
+
+  function selectExitCode(code) {
+    if (!Number.isInteger(code) || code < 0 || code > 9) return;
+    activeExitCode = code;
+    $$('.exit-cell', $('#exit-rail') || document).forEach((cell) => {
+      const active = Number(cell.dataset.exit) === code;
+      cell.classList.toggle('is-active', active);
+      cell.setAttribute('aria-pressed', String(active));
     });
-    reel.scenes.forEach((scene) => {
-      const active = scene.dataset.reelScene === current;
-      scene.classList.toggle('is-active', active);
-      scene.hidden = !active;
-    });
-    reel.copies.forEach((panel) => {
-      const active = panel.dataset.reelCopy === current;
-      panel.classList.toggle('is-active', active);
-      panel.hidden = !active;
-    });
+    const detail = $('#exit-detail');
+    if (detail) detail.innerHTML = exitDetailMarkup();
   }
 
-  function restartReelProgress() {
-    const bar = $('#reel-progress');
-    if (!bar) return;
-    bar.classList.remove('run');
-    void bar.offsetWidth;
-    bar.classList.add('run');
+  function renderExitRail() {
+    const rail = $('#exit-rail');
+    if (!rail) return;
+    rail.innerHTML = EXIT_META.map((item) => {
+      const active = item.code === activeExitCode;
+      return '<button type="button" role="listitem" class="exit-cell tone-' + exitTone(item.code) + (active ? ' is-active' : '') + '" data-exit="' + item.code + '" aria-pressed="' + active + '"><b>' + item.code + '</b><i></i></button>';
+    }).join('');
+    const detail = $('#exit-detail');
+    if (detail) detail.innerHTML = exitDetailMarkup();
   }
 
-  function stopReelTimer() {
-    if (reel.running) {
-      reel.remaining = Math.max(0, reel.remaining - (performance.now() - reel.startedAt));
-      window.clearTimeout(reel.timer);
-      reel.timer = null;
-      reel.running = false;
-    }
-    if (reel.root) reel.root.classList.add('is-paused');
-  }
-
-  function startReelTimer() {
-    const root = reel.root;
-    if (!root) return;
-    if (reduceMotion || reel.userPaused || !reel.visible) {
-      root.classList.add('is-paused');
-      return;
-    }
-    if (reel.running) return;
-    if (reel.remaining <= 0) reel.remaining = REEL_MS;
-    reel.running = true;
-    root.classList.remove('is-paused');
-    reel.startedAt = performance.now();
-    reel.timer = window.setTimeout(() => {
-      reel.timer = null;
-      reel.running = false;
-      showReel((reel.index + 1) % reel.tabs.length);
-    }, reel.remaining);
-  }
-
-  function showReel(index) {
-    if (!reel.tabs.length) return;
-    window.clearTimeout(reel.timer);
-    reel.timer = null;
-    reel.running = false;
-    reel.index = ((index % reel.tabs.length) + reel.tabs.length) % reel.tabs.length;
-    reel.remaining = REEL_MS;
-    updateReelDom();
-    restartReelProgress();
-    startReelTimer();
-  }
-
-  function syncReelControls() {
-    const root = reel.root;
-    if (!root) return;
-    const label = $('#reel-pause-label');
-    const button = $('#reel-pause');
-    const hint = $('.reel-hint', root);
-    const zh = lang === 'zh';
-    const paused = zh ? ZH['reel.paused'] : 'paused';
-    const playing = zh ? ZH['reel.hint'] : 'auto-playing';
-    if (label) {
-      label.textContent = zh
-        ? (reel.userPaused ? ZH['reel.play'] : ZH['reel.pause'])
-        : (reel.userPaused ? 'Play' : 'Pause');
-    }
-    if (button) {
-      button.setAttribute('aria-label', label ? label.textContent : '');
-      button.classList.toggle('is-paused', reel.userPaused);
-      button.hidden = reduceMotion;
-    }
-    if (hint) {
-      hint.textContent = reel.userPaused ? paused : playing;
-      hint.hidden = reduceMotion;
-    }
-  }
-
-  function initReel() {
-    const root = $('#feature-reel');
-    if (!root) return;
-    reel.root = root;
-    reel.tabs = $$('.reel-tab', root);
-    reel.scenes = $$('[data-reel-scene]', root);
-    reel.copies = $$('[data-reel-copy]', root);
-    if (!reel.tabs.length) return;
-    reel.index = Math.max(0, reel.tabs.findIndex((tab) => tab.classList.contains('active')));
-    reel.remaining = REEL_MS;
-
-    const selectTab = (index, focus) => {
-      const next = (index + reel.tabs.length) % reel.tabs.length;
-      reel.index = next;
-      reel.remaining = REEL_MS;
-      updateReelDom();
-      restartReelProgress();
-      if (focus) reel.tabs[next].focus();
-      if (reduceMotion) return;
-      window.clearTimeout(reel.timer);
-      reel.timer = null;
-      reel.running = false;
-      startReelTimer();
+  function wireExitRail() {
+    const rail = $('#exit-rail');
+    if (!rail) return;
+    renderExitRail();
+    const fromEvent = (event) => {
+      const cell = event.target.closest('.exit-cell');
+      if (cell) selectExitCode(Number(cell.dataset.exit));
     };
-
-    reel.tabs.forEach((tab, index) => {
-      tab.addEventListener('click', () => selectTab(index, false));
-      tab.addEventListener('keydown', (event) => {
-        let next = null;
-        if (event.key === 'ArrowRight') next = (reel.index + 1) % reel.tabs.length;
-        else if (event.key === 'ArrowLeft') next = (reel.index - 1 + reel.tabs.length) % reel.tabs.length;
-        else if (event.key === 'Home') next = 0;
-        else if (event.key === 'End') next = reel.tabs.length - 1;
-        if (next === null) return;
-        event.preventDefault();
-        selectTab(next, true);
-      });
-    });
-
-    $('#reel-pause')?.addEventListener('click', () => {
-      if (reduceMotion) return;
-      reel.userPaused = !reel.userPaused;
-      if (reel.userPaused) stopReelTimer();
-      else startReelTimer();
-      syncReelControls();
-    });
-
-    updateReelDom();
-    restartReelProgress();
-    if (reduceMotion) {
-      root.classList.add('is-static');
-      syncReelControls();
-      return;
-    }
-    syncReelControls();
-    root.classList.add('is-paused');
-
-    if ('IntersectionObserver' in window) {
-      const observer = new IntersectionObserver((entries) => {
-        const entry = entries[0];
-        reel.visible = Boolean(entry && entry.isIntersecting);
-        if (reel.visible) startReelTimer();
-        else stopReelTimer();
-      }, { threshold: 0.25 });
-      observer.observe(root);
-    } else {
-      reel.visible = true;
-      startReelTimer();
-    }
-
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) stopReelTimer();
-      else if (reel.visible) startReelTimer();
-    });
-  }
-
-  /* ---------------------------------------------------------------- reveal */
-  function wireReveal() {
-    const nodes = $$('[data-reveal]');
-    if (reduceMotion || !('IntersectionObserver' in window)) {
-      nodes.forEach((node) => node.classList.add('revealed'));
-      $$('[data-count]').forEach(animateCount);
-      return;
-    }
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        entry.target.classList.add('revealed');
-        $$('[data-count]', entry.target).forEach(animateCount);
-        observer.unobserve(entry.target);
-      });
-    }, { threshold: 0.12, rootMargin: '0px 0px -36px' });
-    nodes.forEach((node) => observer.observe(node));
-  }
-
-  /* ---------------------------------------------------------------- scroll */
-  function wireScroll() {
-    const header = $('#site-header');
-    const progress = $('#scroll-progress');
-    let ticking = false;
-    const update = () => {
-      const y = window.scrollY || document.documentElement.scrollTop;
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      if (progress) progress.style.width = `${max > 0 ? Math.min(100, (y / max) * 100) : 0}%`;
-      if (header) header.classList.toggle('scrolled', y > 14);
-      ticking = false;
-    };
-    window.addEventListener('scroll', () => {
-      if (!ticking) {
-        ticking = true;
-        requestAnimationFrame(update);
-      }
-    }, { passive: true });
-    update();
+    rail.addEventListener('click', fromEvent);
+    rail.addEventListener('mouseover', fromEvent);
+    rail.addEventListener('focusin', fromEvent);
   }
 
   function wireNav() {
@@ -1327,64 +1202,6 @@
     });
   }
 
-  function wireLoopSwap() {
-    const root = $('#loop-swap');
-    if (!root) return;
-    const tabs = $$('.swap-tab', root);
-    let autoTimer = null;
-    const setMode = (mode) => {
-      root.dataset.mode = mode;
-      tabs.forEach((tab) => {
-        const active = tab.dataset.mode === mode;
-        tab.classList.toggle('active', active);
-        tab.setAttribute('aria-selected', String(active));
-        tab.tabIndex = active ? 0 : -1;
-      });
-    };
-    const stopAuto = () => {
-      if (autoTimer) {
-        window.clearTimeout(autoTimer);
-        autoTimer = null;
-      }
-    };
-    tabs.forEach((tab, index) => {
-      tab.addEventListener('click', () => {
-        stopAuto();
-        setMode(tab.dataset.mode);
-      });
-      tab.addEventListener('keydown', (event) => {
-        let next = null;
-        if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
-        else if (event.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
-        else if (event.key === 'Home') next = 0;
-        else if (event.key === 'End') next = tabs.length - 1;
-        if (next === null) return;
-        event.preventDefault();
-        stopAuto();
-        setMode(tabs[next].dataset.mode);
-        tabs[next].focus();
-      });
-    });
-    if (reduceMotion || !('IntersectionObserver' in window)) return;
-    let played = false;
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting || played) return;
-        played = true;
-        root.classList.add('is-resetting');
-        void root.offsetWidth;
-        setMode('before');
-        void root.offsetWidth;
-        root.classList.remove('is-resetting');
-        autoTimer = window.setTimeout(() => {
-          autoTimer = null;
-          if (root.dataset.mode === 'before') setMode('after');
-        }, 1600);
-        observer.disconnect();
-      });
-    }, { threshold: 0.35 });
-    observer.observe(root);
-  }
   /* ---------------------------------------------------------------- init */
   function init() {
     captureOriginals();
@@ -1392,13 +1209,10 @@
     wireCommands();
     wireCopy();
     wireAgentCode();
-    wireScroll();
+    wireExitRail();
     wireNav();
     wireActiveNav();
-    wireReveal();
     wireTerminalVisibility();
-    wireLoopSwap();
-    initReel();
 
     $$('.term-tab').forEach((tab) => {
       tab.addEventListener('click', () => setTerminalTab(tab.dataset.term));

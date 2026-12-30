@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>abap-cli — Vibe coding for ABAP</title>
   <meta name="description" content="Pull SAP objects into your editor, edit them anywhere, and push back with locks, activation and transports handled. 52 object types, one CLI contract, agent-ready.">
-  <meta name="theme-color" content="#f7f7f3">
+  <meta name="theme-color" content="#f6f8fc">
   <link rel="canonical" href="https://chunrichi.github.io/abap-cli/">
   <link rel="alternate" hreflang="en" href="https://chunrichi.github.io/abap-cli/">
   <link rel="alternate" hreflang="zh-CN" href="https://chunrichi.github.io/abap-cli/?lang=zh">
@@ -31,7 +31,6 @@
     if (new URLSearchParams(location.search).get('shot') === '1') document.documentElement.classList.add('shot-mode');
   </script>
   <link rel="stylesheet" href="./assets/styles.css">
-  <link rel="stylesheet" href="./assets/theme.css">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -57,6 +56,7 @@
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
     <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></symbol>
     <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></symbol>
     <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></symbol>
     <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v6c0 5 3.2 7.7 7.5 9 4.3-1.3 7.5-4 7.5-9V6L12 3Z"/><path d="m9 12 2 2 4-4"/></symbol>
     <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6.5"/></symbol>
@@ -69,17 +69,13 @@
     <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/></symbol>
     <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></symbol>
     <symbol id="i-package" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></symbol>
-    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7-11-7Z"/></symbol>
     <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/></symbol>
-    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
     <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
     <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l2 2M14 9l2 2"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
   </svg>
 
   <a class="skip-link" href="#main" data-i18n="nav.skip">Skip to content</a>
-  <div class="page-glow" aria-hidden="true"></div>
-  <div class="page-grid" aria-hidden="true"></div>
   <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
 
   <header class="site-header" id="site-header">
@@ -87,15 +83,10 @@
       <a class="brand" href="#top" aria-label="abap-cli home">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 40 40">
-            <defs>
-              <linearGradient id="brand-gradient" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#16b39a"/><stop offset=".55" stop-color="#0e7c6b"/><stop offset="1" stop-color="#2f6fed"/>
-              </linearGradient>
-            </defs>
-            <rect width="40" height="40" rx="12" fill="#101216"/>
+            <rect width="40" height="40" rx="11" fill="#101216"/>
             <path d="M12 13.5 18 20l-6 6.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
             <path d="M21 26.5h7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
-            <circle cx="30" cy="11" r="2.1" fill="#2d5be3"/>
+            <circle cx="30" cy="11" r="2.2" fill="#3b82f6"/>
           </svg>
         </span>
         <span class="brand-name">abap-cli</span>
@@ -104,6 +95,7 @@
 
       <nav class="nav-links" id="nav-links" aria-label="Primary">
         <a href="#loop" data-i18n="nav.loop">How it works</a>
+        <a href="#agents" data-i18n="nav.agent">Agent</a>
         <a href="#types" data-i18n="nav.types">Object types</a>
         <a href="#commands" data-i18n="nav.commands">Commands</a>
         <a href="#architecture" data-i18n="nav.architecture">Architecture</a>
@@ -116,8 +108,8 @@
           <svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg>
           <span id="lang-label">中文</span>
         </button>
-        <a class="btn btn-dark btn-sm nav-github" href="https://github.com/chunrichi/abap-cli" target="_blank" rel="noreferrer">
-          <svg class="icon" aria-hidden="true"><use href="#i-github"/></svg>
+        <a class="btn btn-gh btn-sm nav-github" href="https://github.com/chunrichi/abap-cli" target="_blank" rel="noreferrer">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-github"/></svg>
           <span>GitHub</span>
           <svg class="icon icon-xs" aria-hidden="true"><use href="#i-arrow-up"/></svg>
         </a>
@@ -130,424 +122,488 @@
   </header>
 
   <main id="main">
+    <!-- ============================================================ HERO -->
     <section class="hero" id="top">
-      <div class="hero-aurora" aria-hidden="true"></div>
-      <div class="shell hero-grid">
-        <div class="hero-copy">
-          <p class="eyebrow hero-eyebrow" data-reveal>
+      <div class="hero-bg" aria-hidden="true">
+        <div class="hero-grid-floor" data-hero-layer="0.28"></div>
+        <div class="hero-bloom hero-bloom-a" data-hero-layer="0.42"></div>
+        <div class="hero-bloom hero-bloom-b" data-hero-layer="0.18"></div>
+      </div>
+
+      <div class="shell hero-inner">
+        <div class="hero-copy" data-hero-copy>
+          <p class="hero-badge" data-load="0">
             <span class="live-dot" aria-hidden="true"></span>
             <span data-i18n="hero.eyebrow">Open source ABAP devtool</span>
-            <span class="eyebrow-sep" aria-hidden="true"></span>
-            <span class="eyebrow-muted">MIT · Node 22/24 LTS</span>
+            <span class="badge-sep" aria-hidden="true"></span>
+            <span class="badge-muted">MIT · Node 22/24 LTS</span>
           </p>
 
-          <h1 class="hero-title" data-reveal style="--d:60ms">
-            <span class="line"><span>Vibe coding</span></span>
-            <span class="line"><span>for <em class="grad">ABAP<span class="title-ring" aria-hidden="true"></span><svg class="title-underline" viewBox="0 0 300 22" aria-hidden="true" preserveAspectRatio="none">
-                <path d="M4 15C52 6 112 4 166 8c38 3 78 7 130 2" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
-              </svg></em></span></span>
+          <h1 class="hero-title" aria-label="Vibe coding for ABAP">
+            <span class="hero-line" aria-hidden="true"><span data-load="1">Vibe coding</span></span>
+            <span class="hero-line" aria-hidden="true"><span data-load="2">for <em class="hero-grad">ABAP</em><span class="hero-period">.</span></span></span>
           </h1>
 
-          <p class="hero-lede" data-reveal style="--d:120ms" data-i18n-html="hero.lede">Pull SAP objects into your editor. Let an agent run the loop. <strong>abap-cli</strong> handles locks, activation and transports while you work in files — not SE80.</p>
+          <p class="hero-lede" data-load="3" data-i18n-html="hero.lede">Pull SAP objects into your editor. Let an agent run the loop. <strong>abap-cli</strong> handles locks, activation and transports while you work in files — not SE80.</p>
 
-          <div class="hero-cta" data-reveal style="--d:180ms">
+          <div class="hero-cta" data-load="4">
             <a class="btn btn-primary" href="#start">
               <span data-i18n="hero.cta1">Start in 60 seconds</span>
-              <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow"/></svg>
             </a>
-            <a class="btn btn-soft" href="https://github.com/chunrichi/abap-cli" target="_blank" rel="noreferrer">
-              <svg class="icon" aria-hidden="true"><use href="#i-github"/></svg>
+            <a class="btn btn-glass" href="https://github.com/chunrichi/abap-cli" target="_blank" rel="noreferrer">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-github"/></svg>
               <span data-i18n="hero.cta2">Star on GitHub</span>
             </a>
-          </div>
-
-          <button class="install-pill" type="button" data-copy="npm install -g abap-cli" data-reveal style="--d:240ms" aria-label="Copy install command: npm install -g abap-cli">
-            <span class="install-prompt">$</span>
-            <code>npm install -g abap-cli</code>
-            <span class="install-copy">
-              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"/></svg>
-              <span data-i18n="common.copy">Copy</span>
-            </span>
-          </button>
-
-          <ul class="hero-facts" data-reveal style="--d:300ms">
-            <li><strong data-stat="total">52</strong> <span data-i18n="hero.fact1">object types</span></li>
-            <li><strong>39</strong> <span data-i18n="hero.fact2">commands</span></li>
-            <li><strong>6</strong> <span data-i18n="hero.fact3">agent skills</span></li>
-            <li><strong>1</strong> <span data-i18n="hero.fact4">output contract</span></li>
-          </ul>
-        </div>
-
-        <div class="hero-visual" data-reveal style="--d:180ms">
-          <div class="hero-halo" aria-hidden="true"></div>
-          <div class="terminal" id="hero-terminal">
-            <div class="terminal-bar">
-              <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span class="terminal-title">abap-cli — ~/sap-project</span>
-              <span class="terminal-status"><i aria-hidden="true"></i><span data-i18n="terminal.connected">connected</span></span>
-            </div>
-            <div class="terminal-tabs" role="tablist" aria-label="Terminal demo">
-              <button class="term-tab active" type="button" role="tab" aria-selected="true" data-term="cli"><span data-i18n="terminal.tabYou">You</span></button>
-              <button class="term-tab" type="button" role="tab" aria-selected="false" data-term="agent"><span data-i18n="terminal.tabAgent">Agent</span></button>
-              <span class="term-tab-spacer"></span>
-              <span class="term-hint" data-i18n="terminal.hint">same CLI · same text output</span>
-            </div>
-            <div class="terminal-body" id="terminal-body" aria-live="off"></div>
-            <div class="terminal-foot">
-              <span><svg class="icon icon-xs" aria-hidden="true"><use href="#i-branch"/></svg> main</span>
-              <span>DEV · S/4HANA</span>
-              <span>Node 22/24 LTS</span>
-            </div>
-          </div>
-
-          <div class="float-card float-types" aria-hidden="true">
-            <span class="float-kicker">COVERAGE</span>
-            <div class="float-types-row"><strong data-stat="total">52</strong><span data-i18n="terminal.types">object types</span></div>
-            <div class="mini-dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-          </div>
-          <div class="float-card float-exit" aria-hidden="true">
-            <span class="status-dot"></span>
-            <span>exit 0</span>
-            <small>success</small>
-          </div>
-          <div class="float-card float-channel" aria-hidden="true">
-            <span class="chan adt">ADT</span><span class="chan-plus">+</span><span class="chan icf">ICF</span>
-            <small data-i18n="terminal.channels">two channels</small>
+            <button class="install-pill" type="button" data-copy="npm install -g abap-cli" aria-label="Copy install command: npm install -g abap-cli">
+              <span class="install-prompt">$</span>
+              <code>npm install -g abap-cli</code>
+              <span class="install-copy">
+                <svg class="icon icon-xs" aria-hidden="true"><use href="#i-copy"/></svg>
+                <span data-i18n="common.copy">Copy</span>
+              </span>
+            </button>
           </div>
         </div>
+
+        <div class="hero-stage" id="hero-stage">
+          <div class="hero-tilt" id="hero-tilt">
+            <div class="hero-aura" aria-hidden="true"></div>
+
+            <div class="hero-sat sat-aff" data-depth="70" aria-hidden="true">
+              <div class="sat-head"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-folder"/></svg><span data-i18n="hero.satAff">AFF flat files</span></div>
+              <div class="sat-files">
+                <code><i></i>zcl_my_class.clas.abap</code>
+                <code><i></i>zcl_my_class.clas.json</code>
+                <code><i></i>ztabl_demo.tabl.ddic</code>
+                <code class="accent"><i></i>(ui2)cl_json.clas.abap</code>
+              </div>
+            </div>
+
+            <div class="hero-sat sat-tr" data-depth="-55" aria-hidden="true">
+              <div class="sat-tr-top">
+                <span class="chan-mini">TR</span>
+                <div><strong>DEVK900001</strong><small data-i18n="hero.satState">open · transport</small></div>
+              </div>
+              <div class="sat-tr-bar"><i></i></div>
+            </div>
+
+            <div class="hero-sat sat-exit" data-depth="105" aria-hidden="true">
+              <span class="status-dot"></span>
+              <code>exit 0</code>
+              <small>activated</small>
+            </div>
+
+            <div class="terminal hero-terminal" id="hero-terminal">
+              <div class="terminal-bar">
+                <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="terminal-title">abap-cli — ~/sap-project</span>
+                <span class="terminal-status"><i aria-hidden="true"></i><span data-i18n="terminal.connected">connected</span></span>
+              </div>
+              <div class="terminal-tabs" role="tablist" aria-label="Terminal demo">
+                <button class="term-tab active" type="button" role="tab" aria-selected="true" data-term="cli"><span data-i18n="terminal.tabYou">You</span></button>
+                <button class="term-tab" type="button" role="tab" aria-selected="false" data-term="agent"><span data-i18n="terminal.tabAgent">Agent</span></button>
+                <span class="term-tab-spacer"></span>
+                <span class="term-hint" data-i18n="terminal.hint">same CLI · same text output</span>
+              </div>
+              <div class="terminal-body" id="terminal-body" aria-live="off"></div>
+              <div class="terminal-foot">
+                <span><svg class="icon icon-xs" aria-hidden="true"><use href="#i-branch"/></svg> main</span>
+                <span>DEV · S/4HANA</span>
+                <span>ADT + ICF</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <ul class="hero-facts" data-reveal="up">
+          <li><strong data-stat="total">52</strong> <span data-i18n="hero.fact1">object types</span></li>
+          <li><strong>39</strong> <span data-i18n="hero.fact2">commands</span></li>
+          <li><strong>6</strong> <span data-i18n="hero.fact3">agent skills</span></li>
+          <li><strong>1</strong> <span data-i18n="hero.fact4">output contract</span></li>
+        </ul>
+        <div class="hero-scroll-cue" aria-hidden="true"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div>
       </div>
     </section>
 
-    <section class="section" id="loop">
+    <!-- ============================================================ THE LOOP -->
+    <section class="section loop-section" id="loop">
       <div class="shell">
         <div class="section-head split">
-          <div data-reveal>
+          <div data-reveal="up">
             <p class="eyebrow" data-i18n="loop.eyebrow">The loop</p>
             <h2 data-i18n-html="loop.title">Your editor is the new <span class="mark">SE80</span>.</h2>
           </div>
-          <p class="section-lede" data-reveal style="--d:80ms" data-i18n-html="loop.lede">A change used to mean a GUI tour. abap-cli turns it into <strong>a file edit and one push</strong>.</p>
+          <p class="section-lede" data-reveal="up" style="--d:90ms" data-i18n-html="loop.lede">A change used to mean a GUI tour. abap-cli turns it into <strong>a file edit and one push</strong>.</p>
         </div>
 
-        <div class="loop-swap" id="loop-swap" data-mode="after" data-reveal>
-          <div class="loop-swap-bar">
-            <div class="swap-tabs" role="tablist" aria-label="Workflow comparison">
-              <button class="swap-tab" id="swap-tab-before" type="button" role="tab" aria-selected="false" aria-controls="swap-before" data-mode="before" tabindex="-1">
-                <span class="swap-dot" aria-hidden="true"></span>
-                <span data-i18n="loop.before">Without abap-cli</span>
-              </button>
-              <button class="swap-tab active" id="swap-tab-after" type="button" role="tab" aria-selected="true" aria-controls="swap-after" data-mode="after" tabindex="0">
-                <span class="swap-dot" aria-hidden="true"></span>
-                <span data-i18n="loop.after">With abap-cli</span>
-              </button>
+        <div class="loop-track" id="loop-track" data-loop-step="0" data-push-step="0">
+          <div class="loop-sticky">
+            <div class="loop-hud">
+              <div class="loop-phase-nav" role="tablist" aria-label="Workflow steps">
+                <button class="loop-tab active" type="button" role="tab" aria-selected="true" data-loop-jump="0">
+                  <span class="lt-num">01</span><span data-i18n="loop.flowPull">Pull</span>
+                </button>
+                <button class="loop-tab" type="button" role="tab" aria-selected="false" data-loop-jump="1">
+                  <span class="lt-num">02</span><span data-i18n="loop.flowEdit">Edit</span>
+                </button>
+                <button class="loop-tab" type="button" role="tab" aria-selected="false" data-loop-jump="2">
+                  <span class="lt-num">03</span><span data-i18n="loop.flowPush">Push</span>
+                </button>
+                <span class="loop-nav-progress" aria-hidden="true"><i id="loop-nav-bar"></i></span>
+              </div>
+              <div class="loop-collapse-meter" aria-hidden="true">
+                <span class="lcm-label" data-i18n="loop.before">Without abap-cli</span>
+                <div class="lcm-chips">
+                  <span data-i18n="loop.g1">SE80</span>
+                  <span data-i18n="loop.g2">Lock</span>
+                  <span data-i18n="loop.g3">Edit</span>
+                  <span data-i18n="loop.g4">Save</span>
+                  <span data-i18n="loop.g5">TR</span>
+                  <span data-i18n="loop.g6">Activate</span>
+                  <span data-i18n="loop.g7">Unlock</span>
+                </div>
+                <span class="lcm-after"><b>0</b> <span data-i18n="loop.metricGui">GUI screens</span></span>
+              </div>
             </div>
-            <span class="swap-hint" data-i18n="loop.swapHint">switch to compare</span>
-          </div>
 
-          <div class="swap-stage">
-            <article class="swap-pane swap-before" id="swap-before" role="tabpanel" aria-labelledby="swap-tab-before">
-              <header class="swap-head">
-                <div>
-                  <p class="swap-kicker"><span class="swap-tag">SAP GUI</span></p>
-                  <h3 data-i18n="loop.beforeTitle">One change, seven context switches.</h3>
+            <div class="loop-body">
+              <div class="loop-steps">
+                <article class="loop-step is-active" data-step="0">
+                  <div class="ls-top"><span class="ls-num">01</span><h3 data-i18n="loop.flowPull">Pull</h3><span class="ls-tag">SAP → src/</span></div>
+                  <div class="ls-detail">
+                    <p data-i18n="loop.pullDesc">Download source and metadata as flat AFF files in one src/ tree.</p>
+                    <code class="ls-cmd">$ abap pull ZCL_MY_CLASS</code>
+                  </div>
+                </article>
+                <article class="loop-step" data-step="1">
+                  <div class="ls-top"><span class="ls-num">02</span><h3 data-i18n="loop.flowEdit">Edit</h3><span class="ls-tag">diff · check</span></div>
+                  <div class="ls-detail">
+                    <p data-i18n="loop.editDesc">Edit in any editor or agent. Check syntax and diff before SAP sees a byte.</p>
+                    <code class="ls-cmd">src/zcl_my_class.clas.abap</code>
+                  </div>
+                </article>
+                <article class="loop-step" data-step="2">
+                  <div class="ls-top"><span class="ls-num">03</span><h3 data-i18n="loop.flowPush">Push</h3><span class="ls-tag">--tr DEVK900001</span></div>
+                  <div class="ls-detail">
+                    <p data-i18n="loop.pushDesc">Lock, write, activate and unlock — with transport resolved per object.</p>
+                    <code class="ls-cmd">$ abap push src/zcl_my_class.clas.abap --tr DEVK900001 --yes</code>
+                  </div>
+                </article>
+                <div class="loop-proof">
+                  <div><strong>2</strong><small data-i18n="loop.metricCommands">commands</small></div>
+                  <div><strong>0</strong><small data-i18n="loop.metricGui">GUI screens</small></div>
+                  <div><strong>1</strong><small data-i18n="loop.metricTransport">transport</small></div>
                 </div>
-                <span class="swap-count"><strong>7</strong><small data-i18n="loop.beforeCount">steps</small></span>
-              </header>
-              <ol class="swap-gui-steps">
-                <li class="gui-step" style="--i:0"><span class="gui-step-no">01</span><span data-i18n="loop.beforeStep1">Launch SAP GUI</span></li>
-                <li class="gui-step" style="--i:1"><span class="gui-step-no">02</span><span data-i18n="loop.beforeStep2">Open the right transaction (SE80 / SE24 / SE38 / SE11)</span></li>
-                <li class="gui-step" style="--i:2"><span class="gui-step-no">03</span><span data-i18n="loop.beforeStep3">Enter change mode (object is locked)</span></li>
-                <li class="gui-step" style="--i:3"><span class="gui-step-no">04</span><span data-i18n="loop.beforeStep4">Edit the source or definition</span></li>
-                <li class="gui-step" style="--i:4"><span class="gui-step-no">05</span><span data-i18n="loop.beforeStep5">Save and choose a transport request</span></li>
-                <li class="gui-step" style="--i:5"><span class="gui-step-no">06</span><span data-i18n="loop.beforeStep6">Check syntax and activate</span></li>
-                <li class="gui-step" style="--i:6"><span class="gui-step-no">07</span><span data-i18n="loop.beforeStep7">Exit change mode (lock is released)</span></li>
-              </ol>
-              <footer class="swap-foot"><span class="cross" aria-hidden="true">×</span><span data-i18n="loop.beforeFoot">Every step is a context switch.</span></footer>
-            </article>
+              </div>
 
-            <article class="swap-pane swap-after" id="swap-after" role="tabpanel" aria-labelledby="swap-tab-after">
-              <header class="swap-head">
-                <div>
-                  <p class="swap-kicker"><span class="swap-tag">abap-cli</span></p>
-                  <h3 data-i18n="loop.afterTitle">One file, one push.</h3>
-                </div>
-              </header>
-              <div class="swap-after-grid">
-                <div class="swap-after-main">
-                  <ol class="cli-flow">
-                    <li style="--i:0"><span class="flow-index">01</span><div><strong data-i18n="loop.flowPull">Pull</strong><code>abap pull ZCL_MY_CLASS</code></div></li>
-                    <li style="--i:1"><span class="flow-index">02</span><div><strong data-i18n="loop.flowEdit">Edit</strong><code>src/zcl_my_class.clas.abap</code></div></li>
-                    <li style="--i:2"><span class="flow-index">03</span><div><strong data-i18n="loop.flowPush">Push</strong><code>abap push ... --tr DEVK900001 --yes</code></div></li>
-                  </ol>
-                  <div class="compare-outcome">
-                    <span class="check" aria-hidden="true">✓</span>
-                    <strong data-i18n="loop.afterFoot">Locks, activation and the transport are handled.</strong>
+              <div class="loop-visual" id="loop-visual">
+                <!-- Layer 1: Pull -->
+                <div class="loop-card lc-pull" data-layer="0">
+                  <div class="lc-bar">
+                    <span class="lc-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                    <code>abap pull ZCL_MY_CLASS</code>
+                    <span class="chan adt">ADT</span>
+                  </div>
+                  <div class="lc-pull-body">
+                    <div class="sap-cloud">
+                      <span class="sap-icon"><svg class="icon" aria-hidden="true"><use href="#i-database"/></svg></span>
+                      <div><strong>DEV · S/4HANA</strong><small>client 100 · /sap/bc/adt</small></div>
+                      <span class="sap-objects"><i>CLAS</i> ZCL_MY_CLASS</span>
+                    </div>
+                    <div class="pull-stream" aria-hidden="true">
+                      <svg viewBox="0 0 400 90" preserveAspectRatio="none">
+                        <path class="stream-base" d="M120 0 C120 55 185 45 185 90 M200 0 L200 90 M280 0 C280 55 215 45 215 90"/>
+                        <path class="stream-flow" d="M120 0 C120 55 185 45 185 90 M200 0 L200 90 M280 0 C280 55 215 45 215 90"/>
+                      </svg>
+                      <span class="stream-file sf-1">zcl_my_class.clas.json</span>
+                      <span class="stream-file sf-2">zcl_my_class.clas.abap</span>
+                    </div>
+                    <div class="src-tray">
+                      <div class="src-tray-head"><span class="folder-dot"></span><code>src/</code><span class="aff-pill" data-i18n="files.affTag">AFF flat layout</span></div>
+                      <div class="src-tray-files">
+                        <code><span class="f-type">json</span> zcl_my_class.clas.json</code>
+                        <code class="hl"><span class="f-type">abap</span> zcl_my_class.clas.abap</code>
+                      </div>
+                    </div>
                   </div>
                 </div>
-                <div class="swap-after-side">
-                  <div class="compare-metrics" aria-label="abap-cli by the numbers">
-                    <span><strong>2</strong><small data-i18n="loop.metricCommands">commands</small></span>
-                    <span><strong>0</strong><small data-i18n="loop.metricGui">GUI screens</small></span>
-                    <span><strong>1</strong><small data-i18n="loop.metricTransport">transport</small></span>
+
+                <!-- Layer 2: Edit -->
+                <div class="loop-card lc-edit" data-layer="1">
+                  <div class="lc-bar">
+                    <span class="lc-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                    <code>src/zcl_my_class.clas.abap</code>
+                    <span class="edit-badge" data-i18n="files.diffLabel">abap diff · local vs SAP</span>
                   </div>
-                  <div class="mini-term" aria-hidden="true">
-                    <p><span class="prompt">$</span> abap pull ZCL_MY_CLASS</p>
-                    <p class="ok">Pulled ZCL_MY_CLASS (CLAS):</p>
-                    <p class="ok cont">src/zcl_my_class.clas.abap</p>
-                    <p class="comment"># <span data-i18n="loop.afterComment">edit in any editor</span></p>
-                    <p><span class="prompt">$</span> abap push src/zcl_my_class.clas.abap --tr DEVK900001 --yes</p>
-                    <p class="ok">Pushed 1 file(s):</p>
-                    <p class="ok cont">src/zcl_my_class.clas.abap → activated</p>
+                  <div class="lc-edit-body">
+                    <div class="editor-code">
+                      <div class="code-row"><span class="ln">1</span><span><span class="kw">CLASS</span> zcl_my_class <span class="kw">DEFINITION</span> <span class="kw">PUBLIC</span>.</span></div>
+                      <div class="code-row"><span class="ln">2</span><span>  <span class="kw">PUBLIC SECTION</span>.</span></div>
+                      <div class="code-row"><span class="ln">3</span><span>    <span class="kw">METHODS</span> run.</span></div>
+                      <div class="code-row"><span class="ln">4</span><span><span class="kw">ENDCLASS</span>.</span></div>
+                      <div class="code-row gap"><span class="ln">5</span><span></span></div>
+                      <div class="code-row"><span class="ln">6</span><span><span class="kw">CLASS</span> zcl_my_class <span class="kw">IMPLEMENTATION</span>.</span></div>
+                      <div class="code-row"><span class="ln">7</span><span>  <span class="kw">METHOD</span> run.</span></div>
+                      <div class="code-row add"><span class="ln">8</span><span><b>+</b>   <span class="kw">DATA</span>(lv_payload) = <span class="str">'{"ok":true}'</span>.</span></div>
+                      <div class="code-row add"><span class="ln">9</span><span><b>+</b>   cl_demo_output=&gt;write( lv_payload ).</span></div>
+                      <div class="code-row"><span class="ln">10</span><span>  <span class="kw">ENDMETHOD</span>.</span></div>
+                      <div class="code-row dim"><span class="ln">11</span><span><span class="kw">ENDCLASS</span>.</span></div>
+                    </div>
+                    <div class="editor-overlay">
+                      <div class="float-check"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="files.checkOk">Syntax check passed</span></div>
+                      <div class="float-diff"><code>abap check src/zcl_my_class.clas.abap</code><span>0 errors</span></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Layer 3: Push -->
+                <div class="loop-card lc-push" data-layer="2">
+                  <div class="lc-bar dark">
+                    <span class="lc-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                    <code>abap push --tr DEVK900001 --yes</code>
+                    <span class="push-exit-badge">exit 0</span>
+                  </div>
+                  <div class="lc-push-body">
+                    <div class="tr-dock">
+                      <div class="tr-capsule">
+                        <span class="chan-mini amber">TR</span>
+                        <div><strong>DEVK900001</strong><small data-i18n="reel.requestName">Feature work</small></div>
+                      </div>
+                      <div class="tr-dock-slot"><span data-i18n="reel.requestCard">request</span><i class="tr-lock-icon"></i></div>
+                    </div>
+                    <div class="push-pipeline">
+                      <div class="pp-track" aria-hidden="true"><i class="pp-fill"></i></div>
+                      <div class="pp-node" data-pp="1"><span class="pp-dot"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-lock"/></svg></span><strong>lock</strong></div>
+                      <div class="pp-node" data-pp="2"><span class="pp-dot"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-file"/></svg></span><strong>write</strong></div>
+                      <div class="pp-node" data-pp="3"><span class="pp-dot"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-check"/></svg></span><strong>activate</strong></div>
+                      <div class="pp-node" data-pp="4"><span class="pp-dot"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-shield"/></svg></span><strong>unlock</strong></div>
+                    </div>
+                    <div class="push-receipt">
+                      <div class="pr-lines">
+                        <p><span class="t-prompt">$</span> abap push src/zcl_my_class.clas.abap --tr DEVK900001 --yes</p>
+                        <p class="pr-ok">Pushed 1 file(s):</p>
+                        <p class="pr-ok">  src/zcl_my_class.clas.abap → activated (DEVK900001)</p>
+                      </div>
+                      <div class="pr-stamp"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>exit 0</span></div>
+                    </div>
+                    <p class="push-foot" data-i18n="loop.afterFoot">Locks, activation and the transport are handled.</p>
                   </div>
                 </div>
               </div>
-            </article>
+            </div>
           </div>
         </div>
-
       </div>
     </section>
 
+    <!-- ============================================================ STACKED CHAPTERS -->
     <section class="section features-section" id="features">
+      <div class="features-glow" aria-hidden="true"></div>
       <div class="shell">
-        <div class="reel-head" data-reveal>
-          <div>
+        <div class="section-head split">
+          <div data-reveal="up">
             <p class="eyebrow" data-i18n="features.eyebrow">Feature reel</p>
-            <h3 data-i18n-html="features.title">Watch the loop.<br>Less reading.</h3>
+            <h2 data-i18n-html="features.title">One loop.<br>Four parts in sync.</h2>
           </div>
-          <p class="reel-lede" data-i18n="features.lede">Four short scenes show how files, channels, transports and agents fit together. Click a scene or let it play.</p>
+          <p class="section-lede" data-reveal="up" style="--d:90ms" data-i18n="features.lede">Files, channels, transports and agents — engineered to hand off cleanly from one step to the next.</p>
         </div>
 
-        <div class="feature-reel" id="feature-reel" data-reveal>
-          <div class="reel-tabs" id="reel-tabs" role="tablist" aria-label="Feature scenes">
-            <button class="reel-tab active" type="button" role="tab" aria-selected="true" aria-controls="reel-scene-files" id="reel-tab-files" data-reel="files" tabindex="0">
-              <span class="reel-tab-index">01</span><span data-i18n="reel.tab1">Files</span>
-            </button>
-            <button class="reel-tab" type="button" role="tab" aria-selected="false" aria-controls="reel-scene-channels" id="reel-tab-channels" data-reel="channels" tabindex="-1">
-              <span class="reel-tab-index">02</span><span data-i18n="reel.tab2">Channels</span>
-            </button>
-            <button class="reel-tab" type="button" role="tab" aria-selected="false" aria-controls="reel-scene-transports" id="reel-tab-transports" data-reel="transports" tabindex="-1">
-              <span class="reel-tab-index">03</span><span data-i18n="reel.tab3">Transports</span>
-            </button>
-            <button class="reel-tab" type="button" role="tab" aria-selected="false" aria-controls="reel-scene-agent" id="reel-tab-agent" data-reel="agent" tabindex="-1">
-              <span class="reel-tab-index">04</span><span data-i18n="reel.tab4">Agent</span>
-            </button>
-          </div>
-
-          <div class="reel-body">
-            <div class="reel-copy">
-              <div class="reel-copy-panel is-active" data-reel-copy="files">
+        <div class="stack-wrap" id="stack-wrap">
+          <!-- Chapter 01: Files -->
+          <article class="stack-card sc-files" style="--idx:0">
+              <div class="sc-copy">
+                <span class="sc-index">01</span>
                 <p class="reel-kicker" data-i18n="reel.kicker1">Local files · AFF flat layout</p>
-                <h4 data-i18n="reel.filesTitle">Edit ABAP like files.</h4>
-                <p data-i18n-html="reel.filesDesc">One <code>src/</code> tree, every artifact in the open. Edit in any editor, then let <code>abap push</code> handle lock → write → activate → unlock.</p>
-                <ul class="reel-chips"><li>src/</li><li>AFF</li><li>abap diff</li></ul>
+                <h3 data-i18n="reel.filesTitle">Edit ABAP like files.</h3>
+                <p class="sc-desc" data-i18n-html="reel.filesDesc">One <code>src/</code> tree, every artifact in the open. Edit in any editor, then let <code>abap push</code> handle lock → write → activate → unlock.</p>
+                <ul class="chip-row"><li>src/</li><li>AFF</li><li>abap diff</li><li>abap check</li></ul>
               </div>
-              <div class="reel-copy-panel" data-reel-copy="channels" hidden>
+              <div class="sc-stage">
+                <div class="files-canvas">
+                  <div class="aff-tree-card" data-card-depth="18">
+                    <div class="mini-card-head"><code>src/</code><span>AFF</span></div>
+                    <ul>
+                      <li><span class="fdot blue"></span><code>zcl_my_class.clas.json</code></li>
+                      <li class="active"><span class="fdot cyan"></span><code>zcl_my_class.clas.abap</code></li>
+                      <li><span class="fdot violet"></span><code>ztabl_demo.tabl.ddic</code></li>
+                      <li><span class="fdot mint"></span><code>(ui2)cl_json.clas.abap</code></li>
+                    </ul>
+                    <div class="ns-map"><code>/UI2/CL_JSON</code><b>→</b><code>(ui2)cl_json</code></div>
+                  </div>
+                  <div class="aff-edit-card" data-card-depth="-22">
+                    <div class="mini-card-head"><code>zcl_my_class.clas.abap</code><span class="live-pill">diff</span></div>
+                    <div class="mini-code">
+                      <div><span class="mc-ln">12</span><span><span class="kw">CLASS</span> zcl_my_class <span class="kw">DEFINITION</span></span></div>
+                      <div><span class="mc-ln">13</span><span>  <span class="kw">PUBLIC SECTION</span>.</span></div>
+                      <div class="mc-add"><span class="mc-ln">14</span><span>+ <span class="kw">METHODS</span> run.</span></div>
+                      <div><span class="mc-ln">15</span><span><span class="kw">ENDCLASS</span>.</span></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="sc-rail files-rail">
+                  <code class="rail-cmd">$ abap push</code>
+                  <div class="rail-steps">
+                    <span style="--i:0">lock</span><span style="--i:1">write</span><span style="--i:2">activate</span><span style="--i:3">unlock</span>
+                  </div>
+                  <span class="rail-ok">✓ exit 0</span>
+                </div>
+              </div>
+            </article>
+
+          <!-- Chapter 02: Channels -->
+          <article class="stack-card sc-channels" style="--idx:1">
+              <div class="sc-copy">
+                <span class="sc-index">02</span>
                 <p class="reel-kicker" data-i18n="reel.kicker2">Two channels · one CLI</p>
-                <h4 data-i18n="reel.channelsTitle">ADT for source. ICF for the rest.</h4>
-                <p data-i18n-html="reel.channelsDesc">Standard ADT REST covers source objects. The bundled service under <code>/sap/abap_cli</code> adds DDIC, table data, reports and runtime reads.</p>
-                <ul class="reel-chips"><li>ADT</li><li>ICF</li><li>abap deploy --yes</li></ul>
+                <h3 data-i18n="reel.channelsTitle">ADT for source. ICF for the rest.</h3>
+                <p class="sc-desc" data-i18n-html="reel.channelsDesc">Standard ADT REST covers source objects. The bundled service under <code>/sap/abap_cli</code> adds DDIC, table data, reports and runtime reads.</p>
+                <ul class="chip-row"><li>ADT REST</li><li>ICF</li><li><code>abap deploy --yes</code></li></ul>
               </div>
-              <div class="reel-copy-panel" data-reel-copy="transports" hidden>
+              <div class="sc-stage">
+                <div class="chan-board">
+                  <div class="chan-hub" data-card-depth="14">
+                    <span class="hub-mark">$</span>
+                    <div><strong>abap-cli</strong><small data-i18n="reel.oneSurface">one command surface</small></div>
+                    <div class="hub-tags"><span>text</span><span>--schema</span></div>
+                  </div>
+
+                  <svg class="chan-wires" viewBox="0 0 640 148" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="wire-adt-grad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2d5be3"/><stop offset="1" stop-color="#0891b2"/></linearGradient>
+                      <linearGradient id="wire-icf-grad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#2563eb"/></linearGradient>
+                    </defs>
+                    <path class="wire-ghost" d="M320 0 C320 66 160 64 160 148"/>
+                    <path class="wire-ghost" d="M320 0 C320 66 480 64 480 148"/>
+                    <path class="wire-draw adt-wire" id="wire-adt" data-draw="0" d="M320 0 C320 65 160 65 160 148"/>
+                    <path class="wire-draw icf-wire" id="wire-icf" data-draw="0.15" d="M320 0 C320 65 480 65 480 148"/>
+                    <circle class="wire-packet adt-packet" data-packet="#wire-adt" r="4.5"/>
+                    <circle class="wire-packet icf-packet" data-packet="#wire-icf" r="4.5"/>
+                  </svg>
+
+                  <div class="chan-targets">
+                    <div class="chan-target adt-card" data-card-depth="-16" data-reveal-target="adt">
+                      <div class="ct-head"><span class="chan adt">ADT</span><strong data-i18n="reel.adtLabel">Source objects</strong></div>
+                      <code class="ct-path">/sap/bc/adt/*</code>
+                      <p data-i18n="reel.adtDetail">search · lock · activate</p>
+                      <div class="ct-chips"><span>CLAS</span><span>INTF</span><span>PROG</span><span>DDLS</span></div>
+                    </div>
+                    <div class="chan-target icf-card" data-card-depth="-28" data-reveal-target="icf">
+                      <div class="ct-head"><span class="chan icf">ICF</span><strong data-i18n="reel.icfLabel">DDIC · data · runtime</strong></div>
+                      <code class="ct-path">/sap/abap_cli/*</code>
+                      <p data-i18n="reel.icfDetail">abap deploy --yes · once per system</p>
+                      <div class="ct-chips"><span>TABL</span><span>DOMA</span><span>DTEL</span><span>SE16N</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+          <!-- Chapter 03: Transports -->
+          <article class="stack-card sc-transports" style="--idx:2">
+              <div class="sc-copy">
+                <span class="sc-index">03</span>
                 <p class="reel-kicker" data-i18n="reel.kicker3">Transports · built in</p>
-                <h4 data-i18n="reel.transportsTitle">One push, transport resolved.</h4>
-                <p data-i18n-html="reel.transportsDesc">Create, list, resolve and assign requests. <code>abap push</code> resolves per object or takes <code>--tr</code>.</p>
-                <ul class="reel-chips"><li>--tr</li><li>abap transport create</li><li>--dry-run</li></ul>
+                <h3 data-i18n="reel.transportsTitle">One push, transport resolved.</h3>
+                <p class="sc-desc" data-i18n-html="reel.transportsDesc">Create, list, resolve and assign requests. <code>abap push</code> resolves per object or takes <code>--tr</code>.</p>
+                <ul class="chip-row"><li>--tr</li><li>--dry-run</li><li>--atomic</li><li>--check-only</li></ul>
               </div>
-              <div class="reel-copy-panel" data-reel-copy="agent" hidden>
-                <p class="reel-kicker" data-i18n="reel.kicker4">Agent loop · self-describing</p>
-                <h4 data-i18n="reel.agentsTitle">The CLI is the tool. The agent drives.</h4>
-                <p data-i18n-html="reel.agentsDesc">Agents read the compact default text, branch on <code>Error [&lt;CODE&gt;]:</code>, and recover without parsing prose. <code>--json</code> is for scripts.</p>
-                <ul class="reel-chips"><li>text-first</li><li>--schema</li><li>exit 0–9</li></ul>
-              </div>
-            </div>
-
-            <div class="reel-stage">
-              <div class="reel-scene is-active" id="reel-scene-files" role="tabpanel" aria-labelledby="reel-tab-files" data-reel-scene="files">
-                <div class="scene-window">
-                  <div class="scene-bar">
-                    <span class="scene-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                    <span class="scene-bar-title">src/</span>
-                    <span class="scene-tag">AFF</span>
-                  </div>
-                  <div class="scene-files-body">
-                    <div class="file-stack">
-                      <div class="file-row" style="--i:0"><span class="file-dot"></span><code>zcl_my_class.clas.json</code></div>
-                      <div class="file-row" style="--i:1"><span class="file-dot"></span><code>zcl_my_class.clas.abap</code></div>
-                      <div class="file-row" style="--i:2"><span class="file-dot"></span><code>ztabl_demo.tabl.ddic</code></div>
-                      <div class="file-row accent" style="--i:3"><span class="file-dot"></span><code>(ui2)cl_json.clas.abap</code></div>
-                      <div class="token-row" style="--i:4"><span>/UI2/CL_JSON</span><b>→</b><code>(ui2)cl_json</code></div>
-                    </div>
-                    <div class="edit-pane">
-                      <div class="code-row"><span class="ln">12</span><span><span class="kw">CLASS</span> zcl_my_class <span class="kw">DEFINITION</span></span></div>
-                      <div class="code-row add" style="--i:0"><span class="ln">13</span><span class="plus">+</span><span><span class="kw">METHOD</span> run.</span></div>
-                      <div class="code-row"><span class="ln">14</span><span>  ...</span></div>
-                      <div class="code-row dim"><span class="ln">15</span><span><span class="kw">ENDCLASS</span>.</span></div>
-                    </div>
-                  </div>
-                  <div class="push-rail">
-                    <span class="push-cmd"><b>$</b> abap push</span>
-                    <span class="push-step" style="--i:0">lock</span>
-                    <span class="push-step" style="--i:1">write</span>
-                    <span class="push-step" style="--i:2">activate</span>
-                    <span class="push-step" style="--i:3">unlock</span>
-                    <span class="push-ok">✓ exit 0</span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="reel-scene" id="reel-scene-channels" role="tabpanel" aria-labelledby="reel-tab-channels" data-reel-scene="channels" hidden>
-                <div class="flow-source">
-                  <span class="flow-source-mark">$</span>
-                  <div><strong>abap-cli</strong><small data-i18n="reel.oneSurface">one command surface</small></div>
-                  <span class="flow-checks"><i>text</i><i>--schema</i></span>
-                </div>
-                <div class="flow-wires" aria-hidden="true">
-                  <span class="flow-wire adt"><i></i></span>
-                  <span class="flow-wire icf"><i></i></span>
-                </div>
-                <div class="flow-targets">
-                  <div class="flow-target adt-target">
-                    <div class="flow-target-head"><span class="chan adt">ADT</span><strong data-i18n="reel.adtLabel">Source objects</strong></div>
-                    <code>/sap/bc/adt/*</code>
-                    <small data-i18n="reel.adtDetail">search · lock · activate</small>
-                  </div>
-                  <div class="flow-target icf-target">
-                    <div class="flow-target-head"><span class="chan icf">ICF</span><strong data-i18n="reel.icfLabel">DDIC · data · runtime</strong></div>
-                    <code>/sap/abap_cli/*</code>
-                    <small data-i18n="reel.icfDetail">abap deploy --yes · once per system</small>
-                  </div>
-                </div>
-              </div>
-
-              <div class="reel-scene" id="reel-scene-transports" role="tabpanel" aria-labelledby="reel-tab-transports" data-reel-scene="transports" hidden>
-                <div class="transport-board">
-                  <div class="transport-head">
-                    <span class="reel-mini-label" data-i18n="reel.request">transport request</span>
+              <div class="sc-stage">
+                <div class="tr-board">
+                  <div class="tr-board-top">
+                    <span data-i18n="reel.request">transport request</span>
                     <code>DEVK900001</code>
-                    <span class="transport-state">open → released</span>
+                    <span class="tr-state-pill">open</span>
                   </div>
-                  <div class="transport-track">
-                    <div class="transport-objects">
-                      <span class="obj-chip" style="--i:0">CLAS ZCL_MY_CLASS</span>
-                      <span class="obj-chip" style="--i:1">INTF ZIF_MY_API</span>
-                      <span class="obj-chip" style="--i:2">TABL ZTABL_DEMO</span>
+                  <div class="tr-converge">
+                    <div class="tr-objs">
+                      <div class="tr-obj" style="--i:0"><span class="obj-type">CLAS</span><code>ZCL_MY_CLASS</code><i class="obj-check">✓</i></div>
+                      <div class="tr-obj" style="--i:1"><span class="obj-type">INTF</span><code>ZIF_MY_API</code><i class="obj-check">✓</i></div>
+                      <div class="tr-obj" style="--i:2"><span class="obj-type">TABL</span><code>ZTABL_DEMO</code><i class="obj-check">✓</i></div>
                     </div>
-                    <span class="transport-arrow" aria-hidden="true">→</span>
-                    <div class="transport-request">
-                      <span class="req-label" data-i18n="reel.requestCard">request</span>
+                    <div class="tr-connector" aria-hidden="true">
+                      <svg viewBox="0 0 130 190" preserveAspectRatio="none">
+                        <path d="M0 30 C65 30 65 95 130 95" data-draw="0"/>
+                        <path d="M0 95 L130 95" data-draw="0.1"/>
+                        <path d="M0 160 C65 160 65 95 130 95" data-draw="0.2"/>
+                      </svg>
+                      <span class="tr-arrow">→</span>
+                    </div>
+                    <div class="tr-main-card" data-card-depth="-18">
+                      <small data-i18n="reel.requestCard">request</small>
                       <strong>DEVK900001</strong>
-                      <small data-i18n="reel.requestName">Feature work</small>
+                      <span data-i18n="reel.requestName">Feature work</span>
+                      <div class="tr-main-count"><b id="tr-count">3</b> <span data-i18n="tr.objects">objects</span></div>
                     </div>
                   </div>
-                  <ol class="transport-steps">
-                    <li style="--i:0"><span>01</span><span data-i18n="reel.tStep1">resolve</span></li>
-                    <li style="--i:1"><span>02</span><span>lock</span></li>
-                    <li style="--i:2"><span>03</span><span>write</span></li>
-                    <li style="--i:3"><span>04</span><span>activate</span></li>
+                  <ol class="tr-steps">
+                    <li style="--i:0"><span>01</span><b data-i18n="reel.tStep1">resolve</b></li>
+                    <li style="--i:1"><span>02</span><b>lock</b></li>
+                    <li style="--i:2"><span>03</span><b>write</b></li>
+                    <li style="--i:3"><span>04</span><b>activate</b></li>
                   </ol>
-                  <div class="transport-foot"><code>abap push --tr DEVK900001</code><span>✓ exit 0</span></div>
+                  <div class="tr-board-foot"><code>$ abap push --tr DEVK900001</code><span>✓ exit 0</span></div>
                 </div>
               </div>
+            </article>
 
-              <div class="reel-scene" id="reel-scene-agent" role="tabpanel" aria-labelledby="reel-tab-agent" data-reel-scene="agent" hidden>
-                <div class="scene-terminal">
-                  <div class="scene-bar dark">
-                    <span class="scene-bar-title"><span class="status-dot"></span> agent loop</span>
-                    <span class="scene-tag">live</span>
+          <!-- Chapter 04: Agent loop -->
+          <article class="stack-card sc-agent" style="--idx:3">
+              <div class="sc-copy">
+                <span class="sc-index">04</span>
+                <p class="reel-kicker" data-i18n="reel.kicker4">Agent loop · self-describing</p>
+                <h3 data-i18n="reel.agentsTitle">The CLI is the tool. The agent drives.</h3>
+                <p class="sc-desc" data-i18n-html="reel.agentsDesc">Agents read the compact default text, branch on <code>Error [&lt;CODE&gt;]:</code>, and recover without parsing prose. <code>--json</code> is for scripts.</p>
+                <ul class="chip-row"><li>text-first</li><li>Error [&lt;CODE&gt;]</li><li>exit 0–9</li></ul>
+              </div>
+              <div class="sc-stage">
+                <div class="agent-scene">
+                  <div class="agent-term-head">
+                    <span><i class="live-dot"></i> agent loop</span>
+                    <span class="exit7-pill">Error [NO_TRANSPORT] · exit 7</span>
                   </div>
-                  <div class="agent-lines">
-                    <div class="agent-line prompt" style="--i:0"><span>$</span> abap pull ZCL_MY_CLASS</div>
-                    <div class="agent-line ok" style="--i:1">Pulled ZCL_MY_CLASS (CLAS): src/zcl_my_class.clas.abap</div>
-                    <div class="agent-line prompt" style="--i:2"><span>$</span> abap push src/zcl_my_class.clas.abap --tr DEVK900001 --yes</div>
-                    <div class="agent-line err" style="--i:3">Error [NO_TRANSPORT]: No open transport request found for package ZDEV</div>
-                    <div class="agent-line prompt" style="--i:4"><span>$</span> abap transport create "Feature work" --yes</div>
-                    <div class="agent-line ok" style="--i:5">Created transport request DEVK900123 ($TMP)</div>
-                    <div class="agent-line prompt" style="--i:6"><span>$</span> abap push src/zcl_my_class.clas.abap --tr DEVK900123 --yes</div>
-                    <div class="agent-line ok" style="--i:7">Pushed 1 file(s): src/zcl_my_class.clas.abap → activated (DEVK900123)</div>
+                  <div class="agent-term-lines">
+                    <div class="al-line prompt" data-aline="0"><span>$</span> abap pull ZCL_MY_CLASS</div>
+                    <div class="al-line ok" data-aline="1">Pulled ZCL_MY_CLASS (CLAS): src/zcl_my_class.clas.abap</div>
+                    <div class="al-line prompt" data-aline="2"><span>$</span> abap push src/zcl_my_class.clas.abap --tr DEVK900001 --yes</div>
+                    <div class="al-line err" data-aline="3"><div>Error [NO_TRANSPORT]: No open transport request found for package ZDEV</div><small>Try: abap transport create "Feature work" --yes</small></div>
+                    <div class="al-line branch-note" data-aline="4"><span>↳</span> <span data-i18n="agent.branchNote">branch on exit 7 → recover without human input</span></div>
+                    <div class="al-line prompt" data-aline="5"><span>$</span> abap transport create "Feature work" --yes</div>
+                    <div class="al-line ok" data-aline="6">Created transport request DEVK900123 (ZDEV)</div>
+                    <div class="al-line prompt" data-aline="7"><span>$</span> abap push src/zcl_my_class.clas.abap --tr DEVK900123 --yes</div>
+                    <div class="al-line ok final" data-aline="8">Pushed 1 file(s): src/zcl_my_class.clas.abap → activated (DEVK900123)</div>
                   </div>
-                </div>
-                <div class="agent-loop-row">
-                  <span class="loop-node" style="--i:0">--schema</span>
-                  <span class="loop-node" style="--i:1" data-i18n="reel.loop2">discover</span>
-                  <span class="loop-node" style="--i:2" data-i18n="reel.loop3">branch</span>
-                  <span class="loop-node" style="--i:3" data-i18n="reel.loop4">recover</span>
+                  <div class="agent-loop-row">
+                    <span style="--i:0">--schema</span><b>→</b><span style="--i:1" data-i18n="reel.loop2">discover</span><b>→</b><span style="--i:2" data-i18n="reel.loop3">branch</span><b>→</b><span style="--i:3" data-i18n="reel.loop4">recover</span>
+                  </div>
                 </div>
               </div>
-            </div>
-          </div>
-
-          <div class="reel-foot">
-            <div class="reel-progress" aria-hidden="true"><i id="reel-progress"></i></div>
-            <div class="reel-controls">
-              <button class="reel-pause" id="reel-pause" type="button" aria-label="Pause">
-                <svg class="icon icon-xs pause-icon" aria-hidden="true"><use href="#i-pause"/></svg>
-                <svg class="icon icon-xs play-icon" aria-hidden="true"><use href="#i-play"/></svg>
-                <span id="reel-pause-label">Pause</span>
-              </button>
-              <span class="reel-hint" data-i18n="reel.hint">auto-playing</span>
-            </div>
-          </div>
+            </article>
         </div>
-      </div>
-    </section>
 
-    <section class="section agent-section" id="agents">
-      <div class="shell">
-        <div class="agent-panel" data-reveal>
-          <div class="agent-copy">
-            <p class="eyebrow" data-i18n="agent.eyebrow">Designed for agents</p>
-            <h2 data-i18n-html="agent.title">The CLI is the tool.<br>The agent is the driver.</h2>
-            <p data-i18n-html="agent.lede">Default output is compact text built for agents: recover from <code>Error [&lt;CODE&gt;]:</code> and exit codes without parsing JSON. Add <code>--json</code> only when a script needs fields.</p>
-            <ul class="check-list">
-              <li><span class="check-bullet" aria-hidden="true">✓</span><span data-i18n-html="agent.bullet1"><strong>Self-describing.</strong> <code>abap &lt;cmd&gt; --schema --json</code> returns arguments, options, allowed values, examples and errors.</span></li>
-              <li><span class="check-bullet" aria-hidden="true">✓</span><span data-i18n-html="agent.bullet2"><strong>Stable exits.</strong> Codes 0–9 map 1:1 to error categories, so retries and escalation are deterministic.</span></li>
-              <li><span class="check-bullet" aria-hidden="true">✓</span><span data-i18n-html="agent.bullet3"><strong>Progressive context.</strong> Six skills load by name and description; the full body only when the task needs it.</span></li>
-            </ul>
-            <div class="skill-chips" aria-label="Bundled skills">
-              <span>abap-cli</span><span>abap-cli-setup</span><span>abap-cli-search</span><span>abap-cli-edit</span><span>abap-cli-data</span><span>abap-cli-performance</span>
+        <!-- ======================================================== AGENT CONTRACT -->
+        <div class="agent-contract" id="agents">
+          <div class="section-head split">
+            <div data-reveal="up">
+              <p class="eyebrow" data-i18n="agent.eyebrow">Designed for agents</p>
+              <h2 data-i18n-html="agent.title">The CLI is the tool.<br>The agent is the driver.</h2>
             </div>
-            <div class="agent-install">
-              <code>abap init --agent agents</code>
-              <button class="copy-btn" type="button" data-copy="abap init --agent agents" aria-label="Copy agent install command">
-                <svg class="icon icon-xs" aria-hidden="true"><use href="#i-copy"/></svg>
-              </button>
-            </div>
-            <details class="mcp-fold">
-              <summary>
-                <span class="mcp-fold-kicker"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-terminal"/></svg><span data-i18n="agent.mcpTitle">Use it as an MCP server</span></span>
-                <span class="mcp-fold-code">abap mcp</span>
-                <svg class="icon icon-xs mcp-chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
-              </summary>
-              <div class="mcp-fold-body">
-                <p data-i18n-html="agent.mcpDesc">Expose 12 read-only CLI tools by default; add <code>--allow-write</code> for write / execute tools. Same CLI, same output contract.</p>
-                <pre><code>{
-  "mcpServers": {
-    "abap-cli": {
-      "command": "abap",
-      "args": ["mcp", "--workspace", "/path/to/your/abap-workspace"]
-    }
-  }
-}</code></pre>
-                <a class="text-link" href="https://github.com/chunrichi/abap-cli/blob/main/wiki/commands/mcp.md" target="_blank" rel="noreferrer">
-                  <span data-i18n="agent.mcpLink">MCP details</span>
-                  <svg class="icon icon-xs" aria-hidden="true"><use href="#i-arrow"/></svg>
-                </a>
-              </div>
-            </details>
+            <p class="section-lede" data-reveal="up" style="--d:90ms" data-i18n-html="agent.lede">Default output is compact text built for agents: recover from <code>Error [&lt;CODE&gt;]:</code> and exit codes without parsing JSON. Add <code>--json</code> only when a script needs fields.</p>
           </div>
 
-          <div class="agent-code">
-            <div class="code-tabs" role="tablist" aria-label="Default text output examples">
-              <button class="code-tab active" type="button" role="tab" aria-selected="true" data-code="success">success</button>
-              <button class="code-tab" type="button" role="tab" aria-selected="false" data-code="error">error</button>
-              <span class="code-tabs-note" data-i18n="agent.outputNote">default text output</span>
-              <span class="code-tab-spacer"></span>
-              <button class="copy-code" type="button" aria-label="Copy output example">
-                <svg class="icon icon-xs" aria-hidden="true"><use href="#i-copy"/></svg>
-                <span data-i18n="common.copy">Copy</span>
-              </button>
-            </div>
-            <pre class="code-block" data-panel="success" id="agent-code-text"><code><span class="t-prompt">$</span> abap pull ZCL_MY_CLASS
+          <div class="bento-grid">
+            <div class="bento-tile bento-output" data-reveal="up">
+              <div class="code-tabs" role="tablist" aria-label="Default text output examples">
+                <button class="code-tab active" type="button" role="tab" aria-selected="true" data-code="success">success</button>
+                <button class="code-tab" type="button" role="tab" aria-selected="false" data-code="error">error</button>
+                <span class="code-tabs-note" data-i18n="agent.outputNote">default text output</span>
+                <span class="code-tab-spacer"></span>
+                <button class="copy-code" type="button" aria-label="Copy output example">
+                  <svg class="icon icon-xs" aria-hidden="true"><use href="#i-copy"/></svg>
+                  <span data-i18n="common.copy">Copy</span>
+                </button>
+              </div>
+              <pre class="code-block" data-panel="success" id="agent-code-text"><code><span class="t-prompt">$</span> abap pull ZCL_MY_CLASS
 Pulled ZCL_MY_CLASS (CLAS):
   src/zcl_my_class.clas.json
   src/zcl_my_class.clas.abap
@@ -555,40 +611,199 @@ Pulled ZCL_MY_CLASS (CLAS):
 <span class="t-prompt">$</span> abap push src/zcl_my_class.clas.abap --tr DEVK900001 --yes
 Pushed 1 file(s):
   src/zcl_my_class.clas.abap → activated (DEVK900001)</code></pre>
-            <pre class="code-block" data-panel="error" id="agent-code-error" hidden><code><span class="t-prompt">$</span> abap push src/zcl_my_class.clas.abap --tr DEVK900001 --yes
+              <pre class="code-block" data-panel="error" id="agent-code-error" hidden><code><span class="t-prompt">$</span> abap push src/zcl_my_class.clas.abap --tr DEVK900001 --yes
 <span class="t-error">Error [NO_TRANSPORT]: No open transport request found for package ZDEV</span>
-  Try: abap transport create "Feature work" --yes</code></pre>
-            <div class="exit-strip" aria-label="Exit codes">
-              <span class="exit-label" data-i18n="agent.exitLabel">exit codes</span>
-              <span class="exit-chip"><b>0</b>success</span>
-              <span class="exit-chip"><b>2</b>usage</span>
-              <span class="exit-chip"><b>3</b>config</span>
-              <span class="exit-chip"><b>4</b>TLS</span>
-              <span class="exit-chip"><b>5</b>auth</span>
-              <span class="exit-chip"><b>6</b>SAP</span>
-              <span class="exit-chip"><b>7</b>validation</span>
-              <span class="exit-chip"><b>8</b>not found</span>
-              <span class="exit-chip"><b>9</b>locked</span>
+  <span class="t-try">Try:</span> abap transport create "Feature work" --yes</code></pre>
+
+              <div class="exit-instrument" id="exit-instrument">
+                <div class="ei-head">
+                  <span class="ei-label" data-i18n="agent.exitLabel">exit codes</span>
+                  <span class="ei-hint" data-i18n="agent.exitHint">Fixed categories from 0 to 9 — never reassigned across versions.</span>
+                </div>
+                <div class="exit-rail" id="exit-rail" role="list" aria-label="Exit codes"></div>
+                <div class="exit-detail" id="exit-detail" aria-live="polite"></div>
+                <p class="exit-reserved"><span data-i18n="agent.reserved">Reserved slots</span>: <code>64</code> DDLS_NOT_SUPPORTED · <code>65</code> CHANNEL_DETECT</p>
+              </div>
+            </div>
+
+            <div class="bento-tile bento-schema" data-reveal="up" style="--d:80ms">
+              <p class="bento-kicker" data-i18n="agent.schemaKicker">Machine contract</p>
+              <h3 data-i18n="agent.schemaTitle">Every command ships its own schema.</h3>
+              <p class="bento-desc" data-i18n="agent.schemaDesc">Arguments, options, enums and examples straight from the registry — the same source that generates the docs.</p>
+              <div class="schema-mini" aria-hidden="true">
+                <div class="sm-bar"><span>$ abap push --schema --json</span><i>json</i></div>
+                <pre>{
+  <span class="j-k">"command"</span>: <span class="j-s">"push"</span>,
+  <span class="j-k">"options"</span>: [
+    { <span class="j-k">"name"</span>: <span class="j-s">"--tr"</span>, <span class="j-k">"type"</span>: <span class="j-s">"string"</span> },
+    { <span class="j-k">"name"</span>: <span class="j-s">"--atomic"</span>, <span class="j-k">"type"</span>: <span class="j-s">"boolean"</span> }
+  ],
+  <span class="j-k">"exitCodes"</span>: [0, 2, 3, 5, 6, 7, 8, 9]
+}</pre>
+              </div>
+            </div>
+
+            <div class="bento-tile bento-skills" data-reveal="up" style="--d:120ms">
+              <p class="bento-kicker" data-i18n="agent.progressiveKicker">Progressive skills</p>
+              <h3 data-i18n="agent.progressiveTitle">6 skills. Zero context bloat.</h3>
+              <ul class="compact-checks">
+                <li data-i18n-html="agent.bullet1"><strong>Self-describing.</strong> <code>abap &lt;cmd&gt; --schema --json</code> returns arguments, options, allowed values, examples and errors.</li>
+                <li data-i18n-html="agent.bullet3"><strong>Progressive context.</strong> Six skills load by name and description; the full body only when the task needs it.</li>
+              </ul>
+              <div class="skill-tiers">
+                <div class="tier tier-top"><span data-i18n="agent.tierAlways">always loaded</span><code>name + description</code></div>
+                <div class="tier tier-body"><span data-i18n="agent.tierOnDemand">on demand</span><code>SKILL.md + references/</code></div>
+              </div>
+              <div class="skill-chips" aria-label="Bundled skills">
+                <span>abap-cli</span><span>abap-cli-setup</span><span>abap-cli-search</span><span>abap-cli-edit</span><span>abap-cli-data</span><span>abap-cli-performance</span>
+              </div>
+            </div>
+
+            <div class="bento-tile bento-mcp" data-reveal="up" style="--d:160ms">
+              <div class="mcp-left">
+                <p class="bento-kicker">MCP server</p>
+                <h3 data-i18n="agent.mcpTitle">Use it as an MCP server</h3>
+                <p class="bento-desc" data-i18n-html="agent.mcpDesc">Expose 12 read-only CLI tools by default; add <code>--allow-write</code> for write / execute tools. Same CLI, same output contract.</p>
+                <div class="mcp-meta-row">
+                  <span class="mcp-stat"><b>12</b> <span data-i18n="mcp.readonly">read-only default</span></span>
+                  <span class="mcp-stat"><b>+7</b> <code>--allow-write</code></span>
+                </div>
+                <div class="mcp-links">
+                  <div class="agent-install">
+                    <code>abap init --agent agents</code>
+                    <button class="copy-btn" type="button" data-copy="abap init --agent agents" aria-label="Copy agent install command">
+                      <svg class="icon icon-xs" aria-hidden="true"><use href="#i-copy"/></svg>
+                    </button>
+                  </div>
+                  <a class="text-link" href="https://github.com/chunrichi/abap-cli/blob/main/wiki/commands/mcp.md" target="_blank" rel="noreferrer">
+                    <span data-i18n="agent.mcpLink">MCP details</span>
+                    <svg class="icon icon-xs" aria-hidden="true"><use href="#i-arrow"/></svg>
+                  </a>
+                </div>
+              </div>
+              <div class="mcp-right">
+                <pre class="mcp-json" id="mcp-json-block"><code>{
+  <span class="j-k">"mcpServers"</span>: {
+    <span class="j-k">"abap-cli"</span>: {
+      <span class="j-k">"command"</span>: <span class="j-s">"abap"</span>,
+      <span class="j-k">"args"</span>: [<span class="j-s">"mcp"</span>, <span class="j-s">"--workspace"</span>, <span class="j-s">"/path/to/workspace"</span>]
+    }
+  }
+}</code></pre>
+                <button class="btn btn-glass btn-sm mcp-copy-btn" type="button" data-copy-target="mcp-json-block">
+                  <svg class="icon icon-xs" aria-hidden="true"><use href="#i-copy"/></svg>
+                  <span data-i18n="agent.mcpCopy">Copy MCP config</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="section" id="types">
+    <!-- ============================================================ ARCHITECTURE -->
+    <section class="section arch-section" id="architecture">
       <div class="shell">
         <div class="section-head split">
-          <div data-reveal>
+          <div data-reveal="up">
+            <p class="eyebrow" data-i18n="arch.eyebrow">Architecture</p>
+            <h2 data-i18n="arch.title">Three layers. Two channels.</h2>
+          </div>
+          <p class="section-lede" data-reveal="up" style="--d:90ms" data-i18n="arch.lede">A thin TypeScript CLI, a bundled ABAP service and agent markdown. Nothing else to host — and no middleware between your editor and SAP.</p>
+        </div>
+
+        <div class="arch-canvas" id="arch-canvas" data-reveal="scale">
+          <svg class="arch-wires" viewBox="0 0 1200 560" preserveAspectRatio="none" aria-hidden="true">
+            <path class="arch-wire" id="aw-1" data-arch-wire="0" d="M232 145 C300 145 290 250 370 250"/>
+            <path class="arch-wire" id="aw-2" data-arch-wire="0.08" d="M232 345 C300 345 290 290 370 290"/>
+            <path class="arch-wire" id="aw-3" data-arch-wire="0.18" d="M700 250 C770 250 760 165 845 165"/>
+            <path class="arch-wire" id="aw-4" data-arch-wire="0.24" d="M700 300 C770 300 760 405 845 405"/>
+            <path class="arch-wire" id="aw-5" data-arch-wire="0.34" d="M1055 165 C1120 165 1105 275 1138 275"/>
+            <path class="arch-wire" id="aw-6" data-arch-wire="0.4" d="M1055 405 C1120 405 1105 305 1138 305"/>
+          </svg>
+          <svg class="arch-packets-svg" viewBox="0 0 1200 560" preserveAspectRatio="none" aria-hidden="true">
+            <circle class="arch-packet" r="4" data-arch-packet="0" data-wire="#aw-1"/>
+            <circle class="arch-packet" r="4" data-arch-packet="0.3" data-wire="#aw-2"/>
+            <circle class="arch-packet" r="4" data-arch-packet="0.5" data-wire="#aw-3"/>
+            <circle class="arch-packet" r="4" data-arch-packet="0.2" data-wire="#aw-4"/>
+          </svg>
+
+          <div class="arch-col ac-clients" data-parallax-y="-14">
+            <div class="arch-node light-node">
+              <span class="icon-badge blue"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg></span>
+              <div><strong data-i18n="arch.agent">Agent</strong><span>Claude · Copilot · Cursor</span></div>
+            </div>
+            <div class="arch-node light-node">
+              <span class="icon-badge mint"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg></span>
+              <div><strong data-i18n="arch.editor">Your editor</strong><span>VS Code · Neovim · CI</span></div>
+            </div>
+          </div>
+
+          <div class="arch-col ac-cli" data-parallax-y="16">
+            <div class="arch-cli-card">
+              <div class="acc-head">
+                <span class="brand-mark small" aria-hidden="true">
+                  <svg viewBox="0 0 40 40"><rect width="40" height="40" rx="11" fill="#fff" fill-opacity="0.12"/><path d="M12 13.5 18 20l-6 6.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 26.5h7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
+                </span>
+                <div><strong>abap-cli</strong><span>TypeScript · npm</span></div>
+              </div>
+              <div class="acc-modules"><span>text</span><span>--json</span><span>--schema</span><span>mcp</span><span>transports</span></div>
+            </div>
+            <div class="arch-files-box">
+              <div class="afb-head"><span>src/</span><b>⇄</b></div>
+              <code>zcl_my_class.clas.abap</code>
+              <code>ztabl_demo.tabl.ddic</code>
+              <code>(ui2)cl_json.clas.abap</code>
+            </div>
+          </div>
+
+          <div class="arch-col ac-channels" data-parallax-y="-12">
+            <div class="arch-chan-card adt-chan">
+              <div class="acc-head-row"><span class="chan adt">ADT</span><strong data-i18n="arch.adt">SAP ADT REST</strong></div>
+              <p data-i18n="arch.adtDesc">Source objects, search, lock, check and activation.</p>
+              <code>/sap/bc/adt/*</code>
+            </div>
+            <div class="arch-chan-card icf-chan">
+              <div class="acc-head-row"><span class="chan icf">ICF</span><strong data-i18n="arch.icf">Bundled ABAP service</strong></div>
+              <p data-i18n="arch.icfDesc">DDIC, SICF, table data, reports, MIME and runtime reads.</p>
+              <code>/sap/abap_cli/*</code>
+            </div>
+          </div>
+
+          <div class="arch-col ac-sap" data-parallax-y="20">
+            <div class="arch-sap-card">
+              <span class="icon-badge dark"><svg class="icon" aria-hidden="true"><use href="#i-database"/></svg></span>
+              <strong data-i18n="arch.sap">Your SAP system</strong>
+              <p data-i18n="arch.sapDetail">S/4HANA · ECC · one deploy, then plain text all the way</p>
+              <span class="arch-sap-badge" data-i18n="arch.noMiddleware">no middleware</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ TYPES -->
+    <section class="section types-section" id="types">
+      <div class="shell">
+        <div class="section-head split">
+          <div data-reveal="up">
             <p class="eyebrow" data-i18n="types.eyebrow">Coverage</p>
             <h2 data-i18n-html="types.title"><span data-stat="total">52</span> object types. One flat <span class="mark">src/</span>.</h2>
           </div>
-          <p class="section-lede" data-reveal style="--d:80ms" data-i18n="types.lede">Source, DDIC, CDS, RAP, services, security and AFF basis objects. Filter by category, channel or capability to see exactly what runs through ADT and what needs the bundled ICF service.</p>
+          <p class="section-lede" data-reveal="up" style="--d:90ms" data-i18n="types.lede">Source, DDIC, CDS, RAP, services, security and AFF basis — every channel and capability mapped in one generated matrix.</p>
         </div>
 
-        <div class="matrix-panel" data-reveal>
+        <div class="type-stat-strip" data-reveal="up">
+          <div class="tss-item"><strong data-count="52" data-stat="total">52</strong><span data-i18n="hero.fact1">object types</span></div>
+          <div class="tss-item"><strong data-count="50">50</strong><span data-i18n="types.statCreatable">creatable</span></div>
+          <div class="tss-item"><strong data-count="48">48</strong><span data-i18n="types.statWritable">writable</span></div>
+          <div class="tss-item"><strong data-count="2">2</strong><span data-i18n="types.statReadonly">pull-only</span></div>
+        </div>
+
+        <div class="matrix-panel" data-reveal="up">
           <div class="matrix-toolbar">
             <label class="search-field">
-              <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"/></svg>
               <input id="type-search" type="search" autocomplete="off" spellcheck="false" placeholder="Search types…" aria-label="Search object types">
             </label>
             <div class="segmented" id="channel-filter" role="group" aria-label="Filter by channel">
@@ -653,17 +868,30 @@ Pushed 1 file(s):
       </div>
     </section>
 
-    <section class="section" id="commands">
+    <!-- ============================================================ COMMANDS -->
+    <section class="section commands-section" id="commands">
       <div class="shell">
         <div class="section-head split">
-          <div data-reveal>
+          <div data-reveal="up">
             <p class="eyebrow" data-i18n="commands.eyebrow">Command surface</p>
             <h2 data-i18n-html="commands.title">39 commands.<br>Every one self-describes.</h2>
           </div>
-          <p class="section-lede" data-reveal style="--d:80ms" data-i18n-html="commands.lede">Search, expand and copy real flags and examples from each command's <code>--schema --json</code> contract.</p>
+          <p class="section-lede" data-reveal="up" style="--d:90ms" data-i18n-html="commands.lede">Real flags and examples, straight from each command's <code>--schema --json</code> contract.</p>
         </div>
 
-        <div class="commands-shell" data-reveal>
+        <div class="command-lifecycle" data-reveal="up" role="group" aria-label="Command lifecycle">
+          <button type="button" class="cl-step active" data-flow-group="setup"><span class="cl-no">01</span><strong data-i18n="cmd.flowSetup">Setup</strong><code>init · profile · doctor</code></button>
+          <span class="cl-arrow" aria-hidden="true">→</span>
+          <button type="button" class="cl-step" data-flow-group="source"><span class="cl-no">02</span><strong data-i18n="cmd.flowSource">Source</strong><code>pull · check · push</code></button>
+          <span class="cl-arrow" aria-hidden="true">→</span>
+          <button type="button" class="cl-step" data-flow-group="explore"><span class="cl-no">03</span><strong data-i18n="cmd.flowExplore">Explore</strong><code>search · inspect · select</code></button>
+          <span class="cl-arrow" aria-hidden="true">→</span>
+          <button type="button" class="cl-step" data-flow-group="run"><span class="cl-no">04</span><strong data-i18n="cmd.flowRun">Run</strong><code>run · run-report · test</code></button>
+          <span class="cl-arrow" aria-hidden="true">→</span>
+          <button type="button" class="cl-step" data-flow-group="ship"><span class="cl-no">05</span><strong data-i18n="cmd.flowShip">Ship</strong><code>transport · publish</code></button>
+        </div>
+
+        <div class="commands-shell" data-reveal="up">
           <div class="command-tabs" id="command-tabs" role="tablist" aria-label="Command groups"></div>
           <div class="command-panel">
             <div class="command-panel-head">
@@ -672,7 +900,7 @@ Pushed 1 file(s):
                 <p id="command-group-hint">Profiles, diagnostics and the bundled service.</p>
               </div>
               <label class="search-field command-search">
-                <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"/></svg>
                 <input id="command-search" type="search" autocomplete="off" spellcheck="false" placeholder="Search commands or flags…" aria-label="Search commands">
               </label>
             </div>
@@ -694,92 +922,19 @@ Pushed 1 file(s):
       </div>
     </section>
 
-    <section class="section" id="architecture">
-      <div class="shell">
-        <div class="section-head split">
-          <div data-reveal>
-            <p class="eyebrow" data-i18n="arch.eyebrow">Architecture</p>
-            <h2 data-i18n="arch.title">Three layers. Two channels.</h2>
-          </div>
-          <p class="section-lede" data-reveal style="--d:80ms" data-i18n="arch.lede">A thin TypeScript CLI, a bundled ABAP service and agent markdown. Nothing else to host — and no middleware between your editor and SAP.</p>
-        </div>
-
-        <div class="arch-panel" data-reveal>
-          <div class="arch-clients">
-            <div class="arch-node">
-              <span class="icon-badge mint"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg></span>
-              <div><strong data-i18n="arch.agent">Agent</strong><span>Claude · Copilot · Cursor</span></div>
-            </div>
-            <div class="arch-node">
-              <span class="icon-badge blue"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg></span>
-              <div><strong data-i18n="arch.editor">Your editor</strong><span>VS Code · Neovim · CI</span></div>
-            </div>
-          </div>
-
-          <div class="arch-connector"><span></span></div>
-
-          <div class="arch-core">
-            <div class="arch-cli">
-              <div class="arch-cli-brand">
-                <span class="brand-mark small" aria-hidden="true">
-                  <svg viewBox="0 0 40 40">
-                    <rect width="40" height="40" rx="12" fill="#101216"/>
-                    <path d="M12 13.5 18 20l-6 6.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-                    <path d="M21 26.5h7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
-                    <circle cx="30" cy="11" r="2.1" fill="#2d5be3"/>
-                  </svg>
-                </span>
-                <div><strong>abap-cli</strong><span>TypeScript · npm</span></div>
-              </div>
-              <div class="arch-tags"><span>text</span><span>--json</span><span>--schema</span><span>transports</span></div>
-            </div>
-            <div class="arch-link-symbol" aria-hidden="true">⇄</div>
-            <div class="arch-files">
-              <span class="arch-files-label">src/</span>
-              <code>zcl_my_class.clas.abap</code>
-              <code>ztabl_demo.tabl.ddic</code>
-              <code>(ui2)cl_json.clas.abap</code>
-            </div>
-          </div>
-
-          <div class="arch-fork" aria-hidden="true"><i></i><i></i></div>
-
-          <div class="arch-channels">
-            <div class="arch-channel adt-channel">
-              <div class="arch-channel-head"><span class="chan adt">ADT</span><strong data-i18n="arch.adt">SAP ADT REST</strong></div>
-              <p data-i18n="arch.adtDesc">Source objects, search, lock, check and activation.</p>
-              <code>/sap/bc/adt/*</code>
-            </div>
-            <div class="arch-channel icf-channel">
-              <div class="arch-channel-head"><span class="chan icf">ICF</span><strong data-i18n="arch.icf">Bundled ABAP service</strong></div>
-              <p data-i18n="arch.icfDesc">DDIC, SICF, table data, reports, MIME and runtime reads.</p>
-              <code>/sap/abap_cli/*</code>
-            </div>
-          </div>
-
-          <div class="arch-connector"><span></span></div>
-
-          <div class="arch-sap">
-            <span class="icon-badge dark"><svg class="icon" aria-hidden="true"><use href="#i-database"/></svg></span>
-            <div><strong data-i18n="arch.sap">Your SAP system</strong><span data-i18n="arch.sapDetail">S/4HANA · ECC · one deploy, then plain text all the way</span></div>
-            <span class="arch-sap-badge">no middleware</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
+    <!-- ============================================================ TRUST -->
     <section class="section trust-section" id="trust">
       <div class="shell">
         <div class="section-head split">
-          <div data-reveal>
+          <div data-reveal="up">
             <p class="eyebrow" data-i18n="trust.eyebrow">Trust &amp; scope</p>
             <h2 data-i18n-html="trust.title">Safe by default.<br>Honest about limits.</h2>
           </div>
-          <p class="section-lede" data-reveal style="--d:80ms" data-i18n="trust.lede">Credentials stay out of project files; guardrails sit before every write. The fine print lives in the docs.</p>
+          <p class="section-lede" data-reveal="up" style="--d:90ms" data-i18n="trust.lede">Credentials stay out of project files; guardrails sit before every write. The fine print lives in the docs.</p>
         </div>
 
         <div class="trust-grid">
-          <article class="trust-card cred-card" data-reveal>
+          <article class="trust-card cred-card" data-reveal="up">
             <div class="trust-card-head">
               <span class="icon-badge mint"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span>
               <h3 data-i18n="trust.credTitle">Credentials never touch project files</h3>
@@ -797,7 +952,7 @@ Pushed 1 file(s):
                 </div>
                 <div class="cred-target" style="--i:1">
                   <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
-                  <div><strong data-i18n="trust.vault">Encrypted vault</strong><small>0600 · AES-256-GCM</small></div>
+                  <div><strong data-i18n="trust.vault">Encrypted vault</strong><small>AES-256-GCM · 0600</small></div>
                 </div>
               </div>
               <div class="cred-strikes">
@@ -823,16 +978,16 @@ Pushed 1 file(s):
             </div>
           </article>
 
-          <article class="trust-card limits-card" data-reveal style="--d:80ms">
+          <article class="trust-card limits-card" data-reveal="up" style="--d:90ms">
             <div class="trust-card-head">
               <span class="icon-badge amber"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg></span>
               <h3 data-i18n="trust.limitsTitle">Scope, up front</h3>
             </div>
             <ul class="limit-list">
-              <li data-i18n-html="trust.limit1"><strong>Basic auth only</strong> — no X.509 client certificates, browser SSO or Kerberos.</li>
-              <li data-i18n-html="trust.limit2"><strong>One-time deploy.</strong> DDIC, table data, reports and <code>run --method</code> need <code>abap deploy</code>; older ECC systems expose fewer ADT endpoints.</li>
-              <li data-i18n-html="trust.limit3"><strong>Narrow channels.</strong> SM59 covers HTTP destinations only; <code>ENHO</code> / <code>ENHS</code> are pull-only. Textpool writes depend on ADT text-elements support.</li>
-              <li data-i18n-html="trust.limit4"><strong>Out of scope:</strong> SAPscript / Smart Forms, Web Dynpro, BAdI, IDoc and workflow.</li>
+              <li><span class="limit-index">01</span><p data-i18n-html="trust.limit1"><strong>Basic auth only</strong> — no X.509 client certificates, browser SSO or Kerberos.</p></li>
+              <li><span class="limit-index">02</span><p data-i18n-html="trust.limit2"><strong>One-time deploy.</strong> DDIC, table data, reports and <code>run --method</code> need <code>abap deploy</code>; older ECC systems expose fewer ADT endpoints.</p></li>
+              <li><span class="limit-index">03</span><p data-i18n-html="trust.limit3"><strong>Narrow channels.</strong> SM59 covers HTTP destinations only; <code>ENHO</code> / <code>ENHS</code> are pull-only. Textpool writes depend on ADT text-elements support.</p></li>
+              <li><span class="limit-index">04</span><p data-i18n-html="trust.limit4"><strong>Out of scope:</strong> SAPscript / Smart Forms, Web Dynpro, BAdI, IDoc and workflow.</p></li>
             </ul>
             <div class="trust-links">
               <a class="text-link" href="https://github.com/chunrichi/abap-cli/blob/main/docs/supported.md" target="_blank" rel="noreferrer">
@@ -849,10 +1004,12 @@ Pushed 1 file(s):
       </div>
     </section>
 
-    <section class="section" id="start">
+    <!-- ============================================================ START -->
+    <section class="section start-section" id="start">
+      <div class="start-aurora" aria-hidden="true"></div>
       <div class="shell">
         <div class="start-grid">
-          <div class="start-intro" data-reveal>
+          <div class="start-intro" data-reveal="up">
             <p class="eyebrow" data-i18n="start.eyebrow">Quick start</p>
             <h2 data-i18n-html="start.title">From zero to your first push.</h2>
             <p class="section-lede" data-i18n="start.lede">You need Node.js 22.23.4+ (22 LTS) or 24.22.1+ (24 LTS), an ADT-enabled SAP system and a user with developer authorizations. The password goes to the OS keychain, not into project files.</p>
@@ -870,8 +1027,9 @@ Pushed 1 file(s):
             </a>
           </div>
 
-          <div class="steps">
-            <article class="step" data-reveal>
+          <div class="steps" id="start-steps">
+            <div class="steps-rail" aria-hidden="true"><i id="steps-rail-fill"></i></div>
+            <article class="step" data-step-index="0" data-reveal="up">
               <div class="step-num">01</div>
               <div class="step-body">
                 <h3 data-i18n="start.step1Title">Install the CLI</h3>
@@ -885,13 +1043,13 @@ Pushed 1 file(s):
               </div>
             </article>
 
-            <article class="step" data-reveal style="--d:60ms">
+            <article class="step" data-step-index="1" data-reveal="up">
               <div class="step-num">02</div>
               <div class="step-body">
                 <h3 data-i18n="start.step2Title">Connect a profile</h3>
                 <p data-i18n-html="start.step2Desc">The password is stored in the OS keychain. TLS trust is managed per profile with <code>--ca</code>.</p>
                 <div class="code-line multi">
-                  <code>abap profile add DEV --url https://sap.example.com:44300 --client 100 --username DEVELOPER</code>
+                  <code>abap profile add DEV --url https://sap.example.com:44300 \&#10;  --client 100 --username DEVELOPER</code>
                   <button class="copy-btn" type="button" data-copy="abap profile add DEV --url https://sap.example.com:44300 --client 100 --username DEVELOPER" aria-label="Copy profile command">
                     <svg class="icon icon-xs" aria-hidden="true"><use href="#i-copy"/></svg>
                   </button>
@@ -899,7 +1057,7 @@ Pushed 1 file(s):
               </div>
             </article>
 
-            <article class="step" data-reveal style="--d:120ms">
+            <article class="step" data-step-index="2" data-reveal="up">
               <div class="step-num">03</div>
               <div class="step-body">
                 <h3 data-i18n="start.step3Title">Deploy the bundled service</h3>
@@ -914,7 +1072,7 @@ abap deploy --yes</code>
               </div>
             </article>
 
-            <article class="step" data-reveal style="--d:180ms">
+            <article class="step" data-step-index="3" data-reveal="up">
               <div class="step-num">04</div>
               <div class="step-body">
                 <h3 data-i18n="start.step4Title">Run the loop</h3>
@@ -931,20 +1089,19 @@ abap push src/zcl_my_class.clas.abap --tr DEVK900001</code>
           </div>
         </div>
 
-        <div class="cta-band" data-reveal>
-          <div class="cta-copy">
-            <p class="eyebrow" data-i18n="cta.eyebrow">Ready when you are</p>
-            <h2 data-i18n-html="cta.title">Ship ABAP like code.</h2>
-            <p data-i18n="cta.lede">Install once. Point it at your system. Let the loop run.</p>
-          </div>
+        <div class="cta-horizon" data-reveal="up">
+          <div class="cta-horizon-glow" aria-hidden="true"></div>
+          <p class="eyebrow" data-i18n="cta.eyebrow">Ready when you are</p>
+          <h2 data-i18n-html="cta.title">Ship ABAP like code.</h2>
+          <p class="cta-lede" data-i18n="cta.lede">Install once. Point it at your system. Let the loop run.</p>
           <div class="cta-actions">
-            <button class="btn btn-primary" type="button" data-copy="npm install -g abap-cli">
+            <button class="btn btn-primary btn-lg" type="button" data-copy="npm install -g abap-cli">
               <svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg>
               <span data-i18n="cta.copy">Copy install command</span>
             </button>
-            <a class="btn btn-soft" href="https://github.com/chunrichi/abap-cli/tree/main/docs" target="_blank" rel="noreferrer">
+            <a class="btn btn-glass btn-lg" href="https://github.com/chunrichi/abap-cli/tree/main/docs" target="_blank" rel="noreferrer">
               <span data-i18n="cta.docs">Browse the docs</span>
-              <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow"/></svg>
             </a>
           </div>
         </div>
@@ -958,10 +1115,10 @@ abap push src/zcl_my_class.clas.abap --tr DEVK900001</code>
         <a class="brand" href="#top" aria-label="abap-cli home">
           <span class="brand-mark small" aria-hidden="true">
             <svg viewBox="0 0 40 40">
-              <rect width="40" height="40" rx="12" fill="#101216"/>
+              <rect width="40" height="40" rx="11" fill="#161a23"/>
               <path d="M12 13.5 18 20l-6 6.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
               <path d="M21 26.5h7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
-              <circle cx="30" cy="11" r="2.1" fill="#2d5be3"/>
+              <circle cx="30" cy="11" r="2.2" fill="#3b82f6"/>
             </svg>
           </span>
           <span class="brand-name">abap-cli</span>
@@ -1009,5 +1166,6 @@ abap push src/zcl_my_class.clas.abap --tr DEVK900001</code>
   <script src="./assets/objects.js"></script>
   <script src="./assets/commands.js"></script>
   <script src="./assets/app.js"></script>
+  <script src="./assets/motion.js"></script>
 </body>
 </html>
