@@ -24,7 +24,7 @@ src/
 └── zprog.prog.headings.en.properties    # 可选 — textpool
 ```
 
-textpool 文件仅在 `pull --textpool` 时生成；`.en` 是语言后缀，按 profile 的 `language` 决定。
+textpool 文件默认随 `pull` 生成（`--no-textpool` 可跳过）；`.en` 是语言后缀，按 profile 的 `language` 决定。
 
 ## `<name>.prog.json` 形状
 
@@ -63,7 +63,7 @@ INCLUDE 程序（PROG/I）走独立子路由（commit `624fd3e`）：落盘 `<na
 abap create PROG ZREPORT --package $TMP --description "demo" --tr $TMP --json
 
 # 拉 main + textpool
-abap pull ZREPORT --type PROG --textpool --json
+abap pull ZREPORT --type PROG --json
 
 # 跑报表（不常用；通常用 SE38 / abap run 替代）
 ```

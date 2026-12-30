@@ -88,7 +88,8 @@ abap push src/zfg_my_group.fugr.saplzfg_my_group.reps.abap --tr DEVK900001 --jso
 - **UXX include 在 pull 时被自动跳过写入本地**（spec 要求），但 CLI 仍会读它来解析 `includeNumber`
 - **`fixPointArithmetic`** 是 `fugr-v1.json` required；mock 等缺该元数据的来源 pull 时默认 `false` 兜底（已实现，commit `185252b`）
 - **create-then-pull 残留已清理**（commit `ad007c8`）：`create FUGR` 走 `pullObject()`，不再写 `<group>.fugr.abap` 单文件；create 后的文件集合与单独 pull 一致
-- **FUGR textpool**：`pull --type FUGR --textpool` 拉 texts（commit `7c336f4`）；selections / headings 通常为空 category，缺失时软警告不失败
+- **FUGR textpool**：`pull --type FUGR` 默认拉 texts（commit `7c336f4`，`--no-textpool` 可跳过）；selections / headings 通常为空 category，缺失时软警告不失败；单个 FM 没有独立 textpool，需拉父函数组
+- **`.func.abap` 块外源码**：`FUNCTION ... ENDFUNCTION` 前后的函数组级代码（如 `FORM ... ENDFORM`）在 pull / push 往返中原样保留；`FORM` 不能嵌在 `FUNCTION` 块内（SAP 语法检查会报错）
 
 # references
 

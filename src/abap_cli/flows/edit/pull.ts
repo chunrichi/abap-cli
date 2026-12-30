@@ -26,7 +26,12 @@ import { normalizePullData } from '../../core/path-output.js';
 import type { PullOptions, PullResult } from './pull-shared.js';
 import { wrapPullResult } from './pull-shared.js';
 import { pullObject, humanSummary } from './pull-source.js';
-import { runPullTextpool } from './pull-textpool.js';
+import {
+  mergeTextpoolResult,
+  pullTextpoolForObject,
+  textpoolHumanNote,
+} from './pull-textpool.js';
+import { supportsTextpool } from '../../formats/textpool/properties.js';
 import { runPullRemote } from './pull-remote.js';
 import { runPackagePull } from './pull-package.js';
 import { runTransportPull } from './pull-tr.js';
@@ -75,10 +80,6 @@ export async function runPull(objectName: string, opts: PullOptions): Promise<Pu
     return runPullRemote(objectName, opts.type, opts.remote, opts);
   }
 
-  if (opts.textpool) {
-    return runPullTextpool(objectName, opts.type, opts);
-  }
-
   // Type-specific pull routes come from the explicit routing table: DDIC /
   // HTTP / TRAN (ICF), TTYP / MSAG / DDLS / NROB (channel detection) and the
   // RAP / CDS companion family (ADT). Types without a handler row fall through
@@ -87,7 +88,12 @@ export async function runPull(objectName: string, opts: PullOptions): Promise<Pu
   const route = pullRouteFor(typeUpper);
   if (route?.kind === 'handler') {
     const result = await route.run({ objectName, opts });
-    return 'data' in result ? result : wrapPullResult(typeUpper!, result);
+    const pulled = 'data' in result ? result : wrapPullResult(typeUpper!, result);
+    if (typeUpper && supportsTextpool(typeUpper) && opts.textpool !== false) {
+      const outcome = await pullTextpoolForObject({ client, objectName, objectType: typeUpper, opts });
+      return mergeTextpoolResult(pulled, outcome);
+    }
+    return pulled;
   }
 
   // (C3): a FUGR/FF (function module) is owned by a parent function
@@ -104,18 +110,27 @@ export async function runPull(objectName: string, opts: PullOptions): Promise<Pu
   }
   const { object: pullTarget, requestedFunctionModule } = normalizeFugrFunctionModule(resolved);
   const result = await pullObject(client, pullTarget, { ...opts, requestedFunctionModule });
+  const outcome = supportsTextpool(pullTarget.type) && opts.textpool !== false
+    ? await pullTextpoolForObject({ client, objectName: pullTarget.name, objectType: pullTarget.type, opts })
+    : undefined;
+  const entries = outcome ? [...result.entries, ...outcome.entries] : result.entries;
+  const written = outcome ? [...result.written, ...outcome.written] : result.written;
+  const skipped = outcome ? [...result.skipped, ...outcome.skipped] : result.skipped;
+  const failed = outcome ? [...result.failed, ...outcome.failed] : result.failed;
   return {
     data: normalizePullData({
       object: resolved.name,
       type: resolved.type,
-      entries: result.entries,
-      written: result.written,
-      skipped: result.skipped,
-      failed: result.failed,
+      entries,
+      written,
+      skipped,
+      failed,
+      ...(outcome ? { textpool: { route: outcome.route, writable: outcome.writable } } : {}),
       versionKind,
     }),
     human:
-      humanSummary(resolved, result) +
+      humanSummary(resolved, { written, skipped }) +
+      (outcome ? `\n${textpoolHumanNote(outcome)}` : '') +
       (versionKind === 'active' ? ' [active version: matches `abap run`]' : ' [latest/working-area version]'),
   };
 }

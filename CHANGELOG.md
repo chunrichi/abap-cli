@@ -26,10 +26,19 @@
 
 **Migration**：脚本 / agent 不要再查询上述敏感表——改查非敏感业务表，或按企业授权流程使用 SAP GUI；`AGR_*` 授权表仍可读（`abap pack` 的 PM 技能只取角色 / T-code / 用户 ID），其余表的 `abap select` 行为不变。
 
+- **`abap pull --textpool` 合并进默认拉取**：`abap pull` 现在默认拉取 CLAS / PROG / FUGR 的 textpool 文本元素（单对象、`--package`、`--tr` 均包含），新增 `--no-textpool` 跳过；原来的 `--textpool` 开关移除。`abap push` 保持分开：推源码不会自动推 `.properties`，文本元素仍需单独推送。旧 textpool-only 模式的 JSON 字段（`data.route` / `data.writable`）改为合并进普通拉取结果：单对象 `data.textpool: { route, writable }`，文件并入 `entries` / `written` / `skipped`；MCP `abap_pull` 的 `textpool` 参数改为 `noTextpool`。
+
+**Migration**：去掉脚本 / agent 里的 `--textpool`（默认已拉取；只拉源码用 `--no-textpool`）；读取 textpool 路由或可写能力的调用改读 `data.textpool.route` / `data.textpool.writable`（文本摘要 `Textpool: route=..., writable=...`），文件清单从合并后的 `entries` / `written` 获取；推源码后要更新文本，仍单独 `abap push <file>.properties`。textpool 文件仅支持 CLAS / PROG / FUGR；push 的文件名必须包含 `<lang>` 且与当前 SAP 会话语言一致（切换 profile 语言或 `SAP_LANGUAGE` 后再推），不一致会报 `INVALID_ARGUMENT`。
+
 ### Changed
 
 - **更快的命令启动**：CLI 构建产物改为按命令分包打包，本地命令（`profile`、`init`、`doctor`、`validate:aff`、`session`、`mcp` 等）不再加载 SAP 协议层与交互提示依赖；SAP 连接相关的库（`abap-adt-api`、`axios`、`ajv` 等）只在真正使用时加载。命令行为、输出与 `--schema` 契约保持不变。
 - **重新支持 Node.js 22 LTS**：运行时要求从仅 Node 24 LTS 放宽为 Node 22 LTS（22.23.4+）或 Node 24 LTS（24.22.1+）；`abap doctor` 同步接受两条版本线。两者都要求包含 2026-10-21 的 Brotli 安全修复，低于 22.23.4 / 24.22.1 的版本仍会提示升级；Node 20 及更早已停止维护，不在支持范围。Node 24 LTS 仍是推荐运行时。
+- **textpool 类型与语言对齐**：textpool `.properties` 仅支持 CLAS / PROG / FUGR（与 AFF/ADT 一致），`pull` 不再为 INTF/TABL/STRU 拉取 textpool；`push` 在使用前校验类型与文件名 `<lang>`，不支持的类型报 `TYPE_NOT_SUPPORTED`，缺失语言后缀报 `FILE_PARSE_ERROR`，与当前 SAP 会话语言不一致报 `INVALID_ARGUMENT`，避免把文本写入错误语言。
+
+### Fixed
+
+- **函数模块文件保留 FUNCTION 块外的源码**：`.func.abap` 中位于 `FUNCTION ... ENDFUNCTION` 之外的代码（例如 `FORM ... ENDFORM`）现在会在 `abap pull` / `abap push` 往返中原样保留，不再被静默丢弃；`FUNCTION` 块内嵌套 `FORM` 仍按 SAP 语法规则在激活时报错。
 
 ## [2.8.0] - 2026-12-17
 

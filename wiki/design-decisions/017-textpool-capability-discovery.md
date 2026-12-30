@@ -11,7 +11,7 @@ changed at: 2026-11-30 20:30:00
 
 ## 决策
 
-textpool 的读写能力由 `/sap/bc/adt/discovery` 是否广告 text-elements collection（`/sap/bc/adt/textelements/{programs,classes,functiongroups}`）决定。同一个资源同时提供 GET 与 PUT，因此「有 collection」即「可读写」。能力记录在 profile 的 `adtTextpool` 上，带 `method: discovery-v1` 标记；`abap init` 记录一次，缓存缺失或来自旧探测时由下一次 `pull --textpool` / `push` 用当前会话重判并覆盖。
+textpool 的读写能力由 `/sap/bc/adt/discovery` 是否广告 text-elements collection（`/sap/bc/adt/textelements/{programs,classes,functiongroups}`）决定。同一个资源同时提供 GET 与 PUT，因此「有 collection」即「可读写」。能力记录在 profile 的 `adtTextpool` 上，带 `method: discovery-v1` 标记；`abap init` 记录一次，缓存缺失或来自旧探测时由下一次 `pull`（默认附带 textpool） / `push` 用当前会话重判并覆盖。
 
 ## 上下文
 
@@ -37,6 +37,7 @@ textpool 的读写能力由 `/sap/bc/adt/discovery` 是否广告 text-elements c
 - S/4HANA 上 textpool 写恢复可用（写后激活文本池）；类与函数组使用各自的 text-elements 资源加锁，不再锁到 programs 路径。
 - ECC 保持只读：读走 ICF（需 `abap deploy`），写继续返回 `TEXTPOOL_WRITE_UNSUPPORTED`。
 - `SystemProfile.adtTextpool` 增加 `method` 字段，缺省视为旧记录；`routeTextpool` 接受显式 capability，调用方负责先刷新缓存。
+- textpool 对象类型统一为 AFF/ADT 支持的 CLAS / PROG / FUGR；push 要求文件名语言与当前 SAP 会话语言一致，不匹配在调用 SAP 前报错。
 
 # references
 

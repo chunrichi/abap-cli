@@ -19,6 +19,11 @@ const getTextElements = vi.fn();
 const setTextElements = vi.fn();
 const activate = vi.fn(async () => ({ messages: [], success: true, inactive: [] }));
 const textElementsSupported = vi.fn(async () => true);
+const searchObject = vi.fn();
+const objectStructure = vi.fn();
+const getObjectSource = vi.fn();
+const inactiveObjects = vi.fn(async () => []);
+let sessionLanguage = 'EN';
 
 const getSystem = vi.fn();
 const upsertSystem = vi.fn(async () => {});
@@ -28,13 +33,14 @@ vi.mock('../../src/abap_cli/clients/adt-client.js', () => ({
   AdtClientWrapper: {
     create: async () => ({
       lock, unLock, getTextElements, setTextElements, activate, textElementsSupported,
+      searchObject, objectStructure, getObjectSource, inactiveObjects,
       textElementsUrl: (objectType: string, objectName: string) => {
         const lower = objectName.toLowerCase();
         if (objectType.toUpperCase().startsWith('CLAS')) return `/sap/bc/adt/textelements/classes/${lower}`;
         if (objectType.toUpperCase().startsWith('FUGR')) return `/sap/bc/adt/textelements/functiongroups/${lower}`;
         return `/sap/bc/adt/textelements/programs/${lower}`;
       },
-      getConfig: () => ({ sap: { username: 'MOCKUSER', client: '001', language: 'EN' }, transport: 'TRN001', package: '$TMP' }),
+      getConfig: () => ({ systemName: 'mock', sap: { username: 'MOCKUSER', client: '001', language: sessionLanguage }, transport: 'TRN001', package: '$TMP' }),
     }),
   },
 }));
@@ -67,9 +73,24 @@ vi.mock('../../src/abap_cli/config/project-config.js', () => ({
 let cwd: string;
 beforeEach(() => {
   vi.clearAllMocks();
+  sessionLanguage = 'EN';
   cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'textpool-'));
   fs.mkdirSync(path.join(cwd, 'src'), { recursive: true });
   loadConfig.mockResolvedValue({ systemName: 'mock', sap: { language: 'EN' }, transport: '', package: '$TMP' });
+  searchObject.mockImplementation(async (name: string) => [
+    { 'adtcore:name': name.toUpperCase(), 'adtcore:type': 'PROG/P', 'adtcore:uri': `/sap/bc/adt/programs/programs/${name.toLowerCase()}` },
+  ]);
+  objectStructure.mockImplementation(async (url: string) => ({
+    metaData: {
+      'adtcore:name': 'ZPROG',
+      'adtcore:type': 'PROG/P',
+      'adtcore:description': 'Demo program',
+      'adtcore:masterLanguage': 'EN',
+      'abapsource:sourceUri': 'source/main',
+    },
+    objectUrl: url,
+  }));
+  getObjectSource.mockResolvedValue('REPORT zprog.');
 });
 
 describe('textpool push (ICF route — write=false cached)', () => {
@@ -160,6 +181,55 @@ describe('textpool push (ADT route — write=true)', () => {
     );
     expect(setTextElements).toHaveBeenCalled();
   });
+
+  it('rejects a textpool file whose language suffix does not match the session language', async () => {
+    fs.writeFileSync(path.join(cwd, 'src/zcl_demo.clas.texts.zh.properties'), '001=Example\n');
+    const program = makeProgram();
+    registerPushCommand(program);
+    const res = await runCommand(program, ['push', 'src/zcl_demo.clas.texts.zh.properties', '--yes', '--json'], { cwd });
+    expect(res.exitCode).toBe(2);
+    const out = JSON.parse(res.stderr);
+    expect(out.error.code).toBe('INVALID_ARGUMENT');
+    expect(out.error.message).toContain("'zh'");
+    expect(out.error.message).toContain("'en'");
+    expect(lock).not.toHaveBeenCalled();
+    expect(setTextElements).not.toHaveBeenCalled();
+  });
+
+  it('accepts a matching language suffix (zh)', async () => {
+    sessionLanguage = 'ZH';
+    loadConfig.mockResolvedValue({ systemName: 'mock', sap: { language: 'ZH' }, transport: 'TRN001', package: '$TMP' });
+    setTextElements.mockResolvedValue(undefined);
+    fs.writeFileSync(path.join(cwd, 'src/zcl_demo.clas.texts.zh.properties'), '001=Example\n');
+    const program = makeProgram();
+    registerPushCommand(program);
+    const res = await runCommand(program, ['push', 'src/zcl_demo.clas.texts.zh.properties', '--yes', '--json'], { cwd });
+    expect(res.exitCode).toBeUndefined();
+    expect(setTextElements).toHaveBeenCalledWith('CLAS', 'ZCL_DEMO', 'symbols', expect.any(Array), 'lock-1', 'TRN001');
+  });
+
+  it('rejects a textpool file without a language suffix', async () => {
+    fs.writeFileSync(path.join(cwd, 'src/zcl_demo.clas.texts.properties'), '001=Example\n');
+    const program = makeProgram();
+    registerPushCommand(program);
+    const res = await runCommand(program, ['push', 'src/zcl_demo.clas.texts.properties', '--yes', '--json'], { cwd });
+    const out = JSON.parse(res.stderr);
+    expect(out.error.code).toBe('FILE_PARSE_ERROR');
+    expect(out.error.message).toContain('<name>.<type>.<category>.<lang>.properties');
+    expect(setTextElements).not.toHaveBeenCalled();
+  });
+
+  it('rejects textpool files for object types without AFF textpool support', async () => {
+    fs.writeFileSync(path.join(cwd, 'src/zif_demo.intf.texts.en.properties'), '001=Example\n');
+    const program = makeProgram();
+    registerPushCommand(program);
+    const res = await runCommand(program, ['push', 'src/zif_demo.intf.texts.en.properties', '--yes', '--json'], { cwd });
+    const out = JSON.parse(res.stderr);
+    expect(out.error.code).toBe('TYPE_NOT_SUPPORTED');
+    expect(out.error.message).toContain('CLAS / PROG / FUGR');
+    expect(lock).not.toHaveBeenCalled();
+    expect(setTextElements).not.toHaveBeenCalled();
+  });
 });
 
 describe('textpool pull (ADT route — read=true cached)', () => {
@@ -179,23 +249,26 @@ describe('textpool pull (ADT route — read=true cached)', () => {
     });
     const program = makeProgram();
     registerPullCommand(program);
-    const res = await runCommand(program, ['pull', 'ZPROG', '--type', 'PROG', '--textpool', '--json'], { cwd });
+    const res = await runCommand(program, ['pull', 'ZPROG', '--type', 'PROG', '--json'], { cwd });
     expect(res.exitCode).toBeUndefined();
     expect(getTextElements).toHaveBeenCalledTimes(3); // texts/selections/headings
     const out = JSON.parse(res.stdout);
-    expect(out.data.route).toBe('adt');
-    expect(out.data.writable).toBe(true);
-    expect(out.data.written).toHaveLength(3);
+    expect(out.data.textpool).toEqual({ route: 'adt', writable: true });
+    expect(out.data.written).toContain('src/zprog.prog.texts.en.properties');
+    expect(out.data.written).toContain('src/zprog.prog.selections.en.properties');
+    expect(out.data.written).toContain('src/zprog.prog.headings.en.properties');
+    expect(out.data.written).toContain('src/zprog.prog.json');
+    expect(out.data.written).toContain('src/zprog.prog.abap');
     const texts = fs.readFileSync(path.join(cwd, 'src/zprog.prog.texts.en.properties'), 'utf-8');
     expect(texts).toContain('001=Example');
   });
 
   it('names the files after the session language and reports writable=false on the ICF route', async () => {
+    sessionLanguage = 'ZH';
     getSystem.mockReturnValue({
       url: 'x', client: '100', username: 'u', language: 'ZH',
       adtTextpool: { read: false, write: false, checkedAt: '2026-11-01T00:00:00Z', method: TEXTPOOL_PROBE_METHOD },
     });
-    loadConfig.mockResolvedValue({ systemName: 'mock', sap: { language: 'ZH' }, transport: '', package: '$TMP' });
     icfGetTextpool.mockImplementation(async (category: string) => {
       if (category === 'headings') return { status: 'success', data: { elements: [{ id: 'LISTHEADER', text: '报表标题' }] } };
       if (category === 'selections') return { status: 'success', data: { elements: [{ id: 'SEL1', text: '选择' }] } };
@@ -203,11 +276,34 @@ describe('textpool pull (ADT route — read=true cached)', () => {
     });
     const program = makeProgram();
     registerPullCommand(program);
-    const res = await runCommand(program, ['pull', 'ZPROG', '--type', 'PROG', '--textpool', '--json'], { cwd });
+    const res = await runCommand(program, ['pull', 'ZPROG', '--type', 'PROG', '--json'], { cwd });
     expect(res.exitCode).toBeUndefined();
     const out = JSON.parse(res.stdout);
-    expect(out.data.route).toBe('icf');
-    expect(out.data.writable).toBe(false);
+    expect(out.data.textpool).toEqual({ route: 'icf', writable: false });
     expect(out.data.written).toContain('src/zprog.prog.texts.zh.properties');
+  });
+
+  it('--no-textpool skips textpool files while still pulling the source', async () => {
+    const program = makeProgram();
+    registerPullCommand(program);
+    const res = await runCommand(program, ['pull', 'ZPROG', '--type', 'PROG', '--no-textpool', '--json'], { cwd });
+    expect(res.exitCode).toBeUndefined();
+    expect(getTextElements).not.toHaveBeenCalled();
+    expect(fs.existsSync(path.join(cwd, 'src/zprog.prog.abap'))).toBe(true);
+    expect(fs.existsSync(path.join(cwd, 'src/zprog.prog.texts.en.properties'))).toBe(false);
+    const out = JSON.parse(res.stdout);
+    expect(out.data.textpool).toBeUndefined();
+  });
+
+  it('re-pulling unchanged textpool files skips them instead of OVERWRITE_REQUIRED', async () => {
+    const program = makeProgram();
+    registerPullCommand(program);
+    const first = await runCommand(program, ['pull', 'ZPROG', '--type', 'PROG', '--json'], { cwd });
+    expect(first.exitCode).toBeUndefined();
+    const second = await runCommand(program, ['pull', 'ZPROG', '--type', 'PROG', '--json'], { cwd });
+    expect(second.exitCode).toBeUndefined();
+    const out = JSON.parse(second.stdout);
+    expect(out.data.skipped).toContain('src/zprog.prog.texts.en.properties');
+    expect(out.data.textpool).toEqual({ route: 'adt', writable: true });
   });
 });

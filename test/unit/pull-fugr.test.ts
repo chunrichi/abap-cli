@@ -161,4 +161,43 @@ describe('abap pull FUGR (abap-file-format layout)', () => {
     const func = JSON.parse(fs.readFileSync(path.join(dir, 'zfg_wechat_table.fugr.tableframe_zfg_wechat_table.func.json'), 'utf-8'));
     expect(func.includeNumber).toBe('01');
   });
+
+  it('preserves FORM routines outside FUNCTION...ENDFUNCTION in pulled func files', async () => {
+    getObjectSource.mockImplementation(async (url: string) => {
+      if (url.includes('lzfg_wechat_tableuxx')) {
+        return (
+          'INCLUDE LZFG_WECHAT_TABLEU01.  "TABLEFRAME_ZFG_WECHAT_TABLE\n' +
+          'INCLUDE LZFG_WECHAT_TABLEU02.  "TABLEPROC_ZFG_WECHAT_TABLE\n'
+        );
+      }
+      if (url.includes('/fmodules/tableframe_zfg_wechat_table')) {
+        return [
+          'FUNCTION TABLEFRAME_ZFG_WECHAT_TABLE.',
+          '*"  IMPORTING',
+          '*"    IV_INPUT type I',
+          '  PERFORM zform_after.',
+          'ENDFUNCTION.',
+          '',
+          'FORM zform_after.',
+          '  ...',
+          'ENDFORM.',
+          '',
+        ].join('\n');
+      }
+      return `SOURCE ${url}`;
+    });
+    const program = makeProgram();
+    registerPullCommand(program);
+    const res = await runCommand(program, ['pull', 'ZFG_WECHAT_TABLE', '--type', 'FUGR', '--json'], { cwd });
+    expect(res.exitCode).toBeUndefined();
+    const file = path.join(
+      cwd,
+      'src',
+      'zfg_wechat_table.fugr.tableframe_zfg_wechat_table.func.abap',
+    );
+    const content = fs.readFileSync(file, 'utf-8');
+    expect(content).toContain('PERFORM zform_after.');
+    expect(content).toContain('FORM zform_after.');
+    expect(content).toContain('IMPORTING');
+  });
 });

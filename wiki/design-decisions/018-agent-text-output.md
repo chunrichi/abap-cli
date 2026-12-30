@@ -37,7 +37,7 @@ agent 读命令的默认文本输出；`--json` 只服务三类消费者：脚�
 
 ## 当前代价
 
-- 文本格式变成契约的一部分：新增 / 改动命令的 human 摘要必须包含下游要用的字段（例如 `pull --textpool` 要把 `writable` 写进摘要），改格式等同于改契约。
+- 文本格式变成契约的一部分：新增 / 改动命令的 human 摘要必须包含下游要用的字段（例如 `pull` 要把 textpool 的 `route` / `writable` 写进摘要），改格式等同于改契约。
 - 两条输出路径都要测：`renderResult` / `renderError` 的 human 与 json 分支分别有单测，信封字段的增删还要同步 `cli-output.schema.json` 与生成文档。
 - 依赖 `Error:` 前缀或 `error.category` 的旧脚本会失效：前者要改成 `Error [CODE]:`，后者改用退出码或 `error.code`。
 - `meta` 不再携带 CLI 版本与耗时，需要这些值时必须显式调用 `abap --version` 或用 shell 计时。

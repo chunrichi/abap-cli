@@ -10,7 +10,9 @@
  *
  * This module accepts either form, parses to a structured
  * {@link FuncPseudoSyntax}, and can re-emit it as the canonical AFF form
- * (so pull → push round-trips stay stable). Created in to
+ * (so pull → push round-trips stay stable). Source outside the FUNCTION
+ * block (for example FORM routines) is kept as leading/trailing text and
+ * round-trips unchanged. Created in to
  * unblock FUGR pull (which writes `.func.json` metadata describing
  * IMPORTING / EXPORTING / CHANGING / TABLES / RAISING components).
  */
@@ -37,6 +39,10 @@ export interface FuncPseudoSyntax {
   name: string;
   sections: FuncInterfaceSection[];
   body: string;
+  /** Source outside the FUNCTION block, before the FUNCTION statement. */
+  leading?: string;
+  /** Source outside the FUNCTION block, after the ENDFUNCTION line. */
+  trailing?: string;
 }
 
 const SECTION_NAMES = new Set<FuncInterfaceSectionName>([
@@ -105,6 +111,8 @@ export function parseFuncPseudoSyntax(content: string): FuncPseudoSyntax {
     name: header[1]!,
     sections,
     body: trimEmptyLines(inner.slice(bodyStart)),
+    leading: startIndex > 0 ? `${lines.slice(0, startIndex).join('\n')}\n` : '',
+    trailing: lines.slice(endIndex + 1).join('\n'),
   };
 }
 
@@ -131,7 +139,7 @@ export function renderFuncPseudoSyntax(syntax: FuncPseudoSyntax): string {
   }
   if (syntax.body) lines.push('', ...syntax.body.split('\n'));
   lines.push('ENDFUNCTION.');
-  return `${lines.join('\n')}\n`;
+  return `${syntax.leading ?? ''}${lines.join('\n')}\n${syntax.trailing ?? ''}`;
 }
 
 /**

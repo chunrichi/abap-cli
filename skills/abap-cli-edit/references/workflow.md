@@ -185,12 +185,12 @@ abap create local CLAS ZCL_NEW --dir ./src
 
 ## 变体 8 — textpool
 
-> ⚠️ **textpool 读可用，写看系统**：写需要系统提供 ADT text-elements 服务（S/4HANA、SAP_BASIS 7.51 及以上）。先看 `abap pull <obj> --type X --textpool` 输出里的 `writable:`：`false` 的系统（ECC EHP7/EHP8）上 `push` 必然返回 `TEXTPOOL_WRITE_UNSUPPORTED`，下面的 push 示例不成立，选择屏幕标签改用 `SELECTION-SCREEN COMMENT <pos>(<len>) lbl_xxx` + `INITIALIZATION` 赋值。
+> ⚠️ **textpool 读可用，写看系统**：textpool 仅支持 CLAS / PROG / FUGR；`push` 要求文件名 `<lang>` 与当前 SAP 会话语言一致（否则 `INVALID_ARGUMENT`）。写需要系统提供 ADT text-elements 服务（S/4HANA、SAP_BASIS 7.51 及以上）。`abap pull` 默认拉取文本元素，看输出里的 `Textpool: route=..., writable=...`（JSON `data.textpool.writable`）：`false` 的系统（ECC EHP7/EHP8）上 `push` 必然返回 `TEXTPOOL_WRITE_UNSUPPORTED`，下面的 push 示例不成立，选择屏幕标签改用 `SELECTION-SCREEN COMMENT <pos>(<len>) lbl_xxx` + `INITIALIZATION` 赋值。
 
 ```bash
-# 拉（ADT / ICF 两种路由都可用）
-abap pull ZCL_FOO --type CLAS --textpool
-# → Pulled textpool for CLAS ZCL_FOO (route: adt, writable: true)
+# 拉（默认即带 textpool；--no-textpool 只拉源码）
+abap pull ZCL_FOO --type CLAS
+# → ... Textpool: route=adt, writable=true
 # → src/zcl_foo.clas.texts.en.properties（语言后缀 = profile 会话语言）
 # → src/zcl_foo.clas.selections.en.properties
 # → src/zcl_foo.clas.headings.en.properties
@@ -206,7 +206,7 @@ abap push src/zcl_foo.clas.texts.en.properties
 
 **选择屏幕文本的变通做法（A4H 实测）**：`TEXT-xxx` / 选择文本无法通过 CLI 定义时，用 `SELECTION-SCREEN COMMENT <pos>(<len>) lbl_xxx` 声明字段标签，并在 `INITIALIZATION` 里给 `lbl_xxx` 赋值。
 
-混合模式：ADT 文本元素服务可用时走 ADT（lock → write → unlock → activate），否则 ICF `/textpool/*`。能力记录在 profile 上，缓存过期时先重判再路由，无按请求回退。JSON 结果 `data.route: 'adt' | 'icf'`、`data.writable: boolean`。
+混合模式：ADT 文本元素服务可用时走 ADT（lock → write → unlock → activate），否则 ICF `/textpool/*`。能力记录在 profile 上，缓存过期时先重判再路由，无按请求回退。单对象 pull JSON 结果汇总在 `data.textpool: { route: 'adt' | 'icf', writable: boolean }`。`push` 与源码分开：`abap push src/zcl_foo.clas.abap` 不会推 `.properties`，文本变更需单独 `abap push src/zcl_foo.clas.texts.en.properties`。
 
 ## 变体 9 — FUGR 包含错误
 
@@ -299,4 +299,3 @@ abap push src/zmy_service.http.json --tr <TR>
 SICF 路径在本地文件里叫 `generalInformation.servicePath`（上游 AFF 的重命名）；ICF handler 的 POST/GET 载荷仍用旧成员名 `url`，CLI 在 `formats/http/json.ts` 里做双向转换。可选的 `generalInformation.tokenHandling` 是 AFF 字段，当前 ICF handler 没有对应实现，不会被下发。
 
 写失败报 `HTTP_CREATE_FAILED`（exit 6，SAP_ERROR 类）——看 `error.details`，校对 handlerClass 是否存在、servicePath 是否冲突、父节点是否已建。
-

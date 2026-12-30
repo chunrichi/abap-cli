@@ -18,6 +18,17 @@ export interface TextElement {
 
 const VALID_HEADINGS = new Set(['LISTHEADER', 'COLUMNHEADER_1', 'COLUMNHEADER_2', 'COLUMNHEADER_3', 'COLUMNHEADER_4']);
 
+/** Object types with AFF textpool files and ADT text-elements resources. */
+export const TEXTPOOL_OBJECT_TYPES = ['CLAS', 'PROG', 'FUGR'] as const;
+
+/** Whether an object type owns a textpool (function modules and includes do not). */
+export function supportsTextpool(type: string | undefined): boolean {
+  if (!type) return false;
+  const upper = type.toUpperCase();
+  if (upper.startsWith('FUGR/FF') || upper === 'PROG/I') return false;
+  return (TEXTPOOL_OBJECT_TYPES as readonly string[]).includes(upper.split('/')[0]!);
+}
+
 /** Map the .properties file category (texts/selections/headings) to ADT category. */
 export function toAdtCategory(category: TextElementCategory | 'texts'): TextElementCategory {
   return category === 'texts' ? 'symbols' : category;
