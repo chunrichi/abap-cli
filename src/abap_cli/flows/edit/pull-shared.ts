@@ -31,7 +31,7 @@ export interface PullOptions {
   includeAllParts?: boolean;
   limit?: string;
   page?: string;
-  /** Also pull textpool .properties files (texts/selections/headings). */
+  /** Pull textpool .properties files (default true; `--no-textpool` sets false). */
   textpool?: boolean;
   /** Pull the object's active version source from a remote system (Version Management). */
   remote?: string;

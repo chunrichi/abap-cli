@@ -1,7 +1,7 @@
 ---
 type: command
 title: abap pull
-description: 从 SAP 下载对象到本地文件 — 支持源码对象、包批量、DDIC JSON（含 DOMA/DTEL 长文本伴生）、SM59 HTTP 目标、UCON RFC service / OAuth 2.0 client profile、应用作业定义（JOBD）、textpool 与远程版本拉取
+description: 从 SAP 下载对象到本地文件 — 支持源码对象、包批量、DDIC JSON（含 DOMA/DTEL 长文本伴生）、SM59 HTTP 目标、UCON RFC service / OAuth 2.0 client profile、应用作业定义（JOBD）、默认附带 textpool 文本元素与远程版本拉取
 tags: [abap-cli, command, pull, download, abap-file-format, ddic, docu, sm59, textpool, version-management]
 created at: 2026-08-06 23:21:15
 changed at: 2026-12-01 22:40:00
@@ -9,7 +9,7 @@ changed at: 2026-12-01 22:40:00
 
 # abap pull
 
-从 SAP 系统下载 ABAP 对象到本地文件，遵循 abap-file-format（AFF）原生扁平布局。支持五类入口：单个源码对象（CLAS/PROG/INTF/FUGR）、包批量下载、DDIC 对象（DOMA/DTEL/TABL/STRU/ENQU/VIEW/SHLP/NROB，其中 DOMA/DTEL 会附带拉长文本伴生 `.docu.json`）、textpool 文本元素、以及远程系统版本源码。裸 `abap pull`（无对象名、无 `--package`、无 `--tr`）是 `USAGE` 失败（exit 2）：`--json` 下 stdout 为空、stderr 只有单条错误信封；人类 help 只在 `abap pull --help`。
+从 SAP 系统下载 ABAP 对象到本地文件，遵循 abap-file-format（AFF）原生扁平布局。支持单对象（CLAS/PROG/INTF/FUGR 等）、包批量下载、DDIC 对象（DOMA/DTEL/TABL/STRU/ENQU/VIEW/SHLP/NROB，其中 DOMA/DTEL 会附带拉取长文本伴生 `.docu.json`）、远程系统版本源码；**textpool 文本元素默认随对象一起拉取**（CLAS/PROG/FUGR，`--no-textpool` 可关闭）。`push` 侧保持分开：推源码不会自动推 textpool，需要单独推送 `.properties` 文件。裸 `abap pull`（无对象名、无 `--package`、无 `--tr`）是 `USAGE` 失败（exit 2）：`--json` 下 stdout 为空、stderr 只有单条错误信封；人类 help 只在 `abap pull --help`。
 
 ## Usage
 
@@ -32,7 +32,7 @@ abap pull --help
 - `--skip-existing`: 跳过已存在的本地文件
 - `--include-tests`: 包含 testclasses 源码部分
 - `--include-all-parts`: 包含所有源码部分（含 testclasses）
-- `--textpool`: 同时拉取 textpool `.properties` 文件（`.texts`/`.selections`/`.headings.<lang>.properties`）
+- `--no-textpool`: 跳过默认随对象拉取的 textpool `.properties` 文件（`.texts`/`.selections`/`.headings.<lang>.properties`）
 - `--active`: 拉取对象的 **active** 版本源码（默认拉 latest/工作区版本——即未激活的最新改动）；配合 `abap inspect --activation` 判断是否需要先看激活态
 - `--remote <remoteid>`: 拉取对象在远程系统的 active 版本源码（Version Management，`/version-source` 端点）
 - `--tr <request>`: T4.2 — 拉取 transport 请求内全部对象（直接对象 + 嵌套 task 对象，去重），与对象名/`--package` **互斥**；空字符串 → `INVALID_ARGUMENT`
@@ -47,7 +47,7 @@ abap pull --help
 1. **`--tr <request>`**（T4.2）— 调 `transportDetails` 取请求下**所有对象引用**：直接对象（`objects`）+ 嵌套 task 对象（`tasks[].objects`）；按 `type::name` 去重得到有序对象列表，再逐个走下面第 3-5 条路由。单对象失败不中断整体（记为 `failed`），部分失败时 `data.partial: true`；响应额外含 `transport` / `requested` / `deduplicated`（来自 transport `tasks` 的 `TransportRequestInfo.deduplicated`）。HTTP/DDIC 路由走 ICF、其余走 ADT。
 2. **`--package`** — `searchObject` 全量搜索 + 按 `adtcore:packageName` 过滤，分页（`limit × page`）逐对象拉取；单对象失败不中断整体（记为 `failed`），截断时提示 `--page N+1`。**分页的原因**：SAP quickSearch 端点的 `maxResults` 有上限（默认 `SEARCH_RESULT_LIMIT` = 20），一次请求拿不全整个包。实现上每次请求 `limit × page` 条结果、按包名过滤后取 `(page-1)*limit` 到 `page*limit` 的窗口——所以 `--limit` 越大单轮拉得越多，`--page` 递增继续拉下一批。单对象 pull（`abap pull ZCL_X`）无分页。
 3. **`--remote <id>`** — 走 ICF `/version-source`（TMS RFC destination `TMSADM@<id>.DOMAIN_<id>`）。CLI 类型 → VRSD 类型映射：`PROG → REPS`、`INTF → INTF`、`CLAS → CLSD`（类定义）。源码写入 AFF 标准文件名 `src/<name>.<type>.abap`（扁平布局，见下文）。对象从未传输到远端时后端返回空 `source`（成功）。
-4. **`--textpool`** — 拉取三个 `.properties` 文件，走混合模式路由（profile 缓存的能力决定走 ADT `getTextElements` 还是 ICF `/textpool/*`）；能力缺失或来自旧探测时先用本系统的 ADT discovery 重判一次再路由。JSON 结果带 `route` 字段（`adt`/`icf`）与 `writable`（能否用 `push` 回写）；文件落为 `src/<name>.<type>.<category>.<lang>.properties`，`<lang>` 取 profile 会话语言的小写形式（中文 profile → `.zh.properties`）。
+4. **textpool（默认附带）** — 对 CLAS/PROG/FUGR 的单对象、`--package` 与 `--tr` 拉取，主文件完成后自动拉取 texts/selections/headings 三个 `.properties` 文件（`--no-textpool` 关闭）；FM（`FUGR/FF`）、include（`PROG/I`）、INTF/TABL/STRU 没有 AFF/ADT textpool 支持。走混合模式路由（profile 缓存的能力决定走 ADT `getTextElements` 还是 ICF `/textpool/*`）；能力缺失或来自旧探测时先用本系统的 ADT discovery 重判一次再路由。单对象 JSON 结果含 `data.textpool: { route: 'adt' | 'icf', writable: boolean }`（`writable` 表示能否用 `push` 回写）；文件落为 `src/<name>.<type>.<category>.<lang>.properties`，`<lang>` 取 profile 会话语言的小写形式（中文 profile → `.zh.properties`）；本地文件按内容比较，相同则 `skipped`，不同且无 `--overwrite`/`--skip-existing` 时抛 `OVERWRITE_REQUIRED`。
 5. **DDIC 类型**（DOMA/DTEL/TABL/STRU/ENQU/VIEW/SHLP/NROB）— 走 ICF `GET /ddic/<type>/<name>`，`wireToLocal` 转成本地 JSON，写为 `src/<name>.<type>.json`（TABL/STRU 为三件套；VIEW/SHLP 为单文件本地扩展 `view-v1` / `shlp-v1`）。DOMA/DTEL 随后再 GET `/ddic/<type>/<name>/docu`，有长文本时写 `<name>.<type>.docu.json`（见「DOMA/DTEL 长文本伴生」）。
 6. **通道路由类型**（TTYP/MSAG/DDLS）— 见下节。
 7. **包（DEVC）** — 见下节「Package（DEVC）」：`GET /sap/bc/adt/packages/<name>`，单文件落盘，无批量选择器差异。
@@ -161,7 +161,7 @@ abap pull ZMY_XSLT --type XSLT --overwrite  # 覆盖本地修改前请确认
 | 内容与 SAP 一致 | `skipped`（`already matches`） | `skipped` | `skipped` |
 | 内容不同 | **抛 `OVERWRITE_REQUIRED`（exit 2）** | `skipped` | 覆盖写入 |
 
-注意差异：源码对象主路由（`pullObject`）会**先比较内容**再决定；DDIC / textpool / `--remote` 路由**不比较内容**，只要文件存在且两个 flag 都没给就直接抛 `OVERWRITE_REQUIRED`。
+注意差异：源码对象主路由（`pullObject`）与 textpool 文件会**先比较内容**再决定；DDIC / `--remote` 路由**不比较内容**，只要文件存在且两个 flag 都没给就直接抛 `OVERWRITE_REQUIRED`。
 
 ### DOMA/DTEL 长文本伴生（`.docu.json`）
 
@@ -223,8 +223,8 @@ abap pull ZCLI_TC_VIEW --type VIEW --overwrite
 abap pull ZCLI_TC_SHLP --type SHLP --overwrite
 abap pull ZDOMA_TEST --type DOMA
 
-# 拉取 textpool 文本元素
-abap pull ZPROG --type PROG --textpool
+# 默认同时拉取源码与 textpool 文本元素（--no-textpool 可只拉源码）
+abap pull ZPROG --type PROG
 
 # 覆盖本地不同内容
 abap pull ZCL_MY_CLASS --overwrite
@@ -259,7 +259,7 @@ abap pull --tr NDK123456
 
 DOMA/DTEL 提示：有长文本时 `data.entries[]` 额外出现 `{file:'src/<name>.<type>.docu.json', status:'written', kind:'docu'}` 且 `written[]` 计入该文件；`--overwrite` 清掉陈旧伴生时 `data.deleted[]` 列出路径。长文本拉取失败不改退出码，只进 `meta.warnings`（`DOCU_PULL_FAILED` / `DOCU_PULL_INVALID` / `DOCU_LOCAL_STALE_REMOVED`）。
 
-`--package` 模式下 `data` 额外含 `package`/`page`/`limit`/`truncated`（截断时含 `hint`）；`--textpool` 模式含 `route`/`writable`；单对象普通模式含 `object`/`type`/`entries`/`written`/`skipped`/`failed`；`--tr` 模式含 `transport` / `requested` / `pulled` / `failed` / `deduplicated` / `entries[]`（`{object, type, status, [code, detail]}`）/ `written[]` / `skipped[]`，部分失败时 `partial: true`；`--user` 启用时额外含 `filtered` / `user`。
+`--package` 模式下 `data` 额外含 `package`/`page`/`limit`/`truncated`（截断时含 `hint`）；单对象模式含 `object`/`type`/`entries`/`written`/`skipped`/`failed`，拉取了 textpool 时额外含 `data.textpool: { route, writable }`；`--tr` 模式含 `transport` / `requested` / `pulled` / `failed` / `deduplicated` / `entries[]`（`{object, type, status, [code, detail]}`）/ `written[]` / `skipped[]`，部分失败时 `partial: true`；`--user` 启用时额外含 `filtered` / `user`。
 
 `--tr` 模式输出示例：
 

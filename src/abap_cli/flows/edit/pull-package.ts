@@ -11,6 +11,8 @@ import { normalizePullData } from '../../core/path-output.js';
 import type { PullEntry, PullOptions, PullResult } from './pull-shared.js';
 import { parsePositiveInt } from './pull-shared.js';
 import { pullObject } from './pull-source.js';
+import { pullTextpoolForObject } from './pull-textpool.js';
+import { supportsTextpool } from '../../formats/textpool/properties.js';
 
 export async function runPackagePull(client: AdtClientWrapper, opts: PullOptions): Promise<PullResult> {
   const limit = parsePositiveInt(opts.limit, '--limit', SEARCH_RESULT_LIMIT);
@@ -34,6 +36,13 @@ export async function runPackagePull(client: AdtClientWrapper, opts: PullOptions
       entries.push(...result.entries);
       written.push(...result.written);
       skipped.push(...result.skipped);
+      if (opts.textpool !== false && supportsTextpool(object.type)) {
+        const outcome = await pullTextpoolForObject({ client, objectName: object.name, objectType: object.type, opts });
+        entries.push(...outcome.entries);
+        written.push(...outcome.written);
+        skipped.push(...outcome.skipped);
+        if (outcome.failed.length > 0) failed.push(object.name);
+      }
     } catch (error: unknown) {
       const err = error instanceof Error ? error : String(error);
       entries.push({

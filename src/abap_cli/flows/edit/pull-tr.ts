@@ -16,6 +16,8 @@ import { runPullHttp } from './pull-http.js';
 import { runPullTran } from './pull-transport.js';
 import { runPullDdic, isDdicSupportedType } from './pull-ddic.js';
 import { pullObject } from './pull-source.js';
+import { pullTextpoolForObject, type TextpoolPullOutcome } from './pull-textpool.js';
+import { supportsTextpool } from '../../formats/textpool/properties.js';
 
 export async function runTransportPull(client: AdtClientWrapper, requestNumber: string, opts: PullOptions): Promise<PullResult> {
   const transport = await showTransport(client, requestNumber);
@@ -69,6 +71,11 @@ export async function runTransportPull(client: AdtClientWrapper, requestNumber: 
       const ddicType = item.type.toUpperCase();
       if (isDdicSupportedType(ddicType)) {
         await runPullDdic(item.name, ddicType, opts);
+        if (opts.textpool !== false && supportsTextpool(ddicType)) {
+          const outcome = await pullTextpoolForObject({ client, objectName: item.name, objectType: ddicType, opts });
+          written.push(...outcome.written);
+          skipped.push(...outcome.skipped);
+        }
         entries.push({ object: item.name, type: item.type, status: 'written' });
         written.push(item.name);
         pulled++;
@@ -76,14 +83,18 @@ export async function runTransportPull(client: AdtClientWrapper, requestNumber: 
       }
       const object = await resolveObject(client, item.name, item.type);
       const result = await pullObject(client, object, opts);
+      let textpool: TextpoolPullOutcome | undefined;
+      if (opts.textpool !== false && supportsTextpool(object.type)) {
+        textpool = await pullTextpoolForObject({ client, objectName: object.name, objectType: object.type, opts });
+      }
       entries.push({
         object: object.name,
         type: object.type,
         status: result.failed.length > 0 ? 'failed' : 'written',
         ...(result.failed.length > 0 ? { detail: result.failed[0] } : {}),
       });
-      written.push(...result.written);
-      skipped.push(...result.skipped);
+      written.push(...result.written, ...(textpool?.written ?? []));
+      skipped.push(...result.skipped, ...(textpool?.skipped ?? []));
       if (result.failed.length > 0) failed++;
       else pulled++;
     } catch (error: unknown) {

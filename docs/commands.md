@@ -178,7 +178,7 @@ abap pull [options] [object-name]
 | `--skip-existing` | no |  |  | Skip files that already exist. |
 | `--include-tests` | no |  |  | Include testclasses source part. |
 | `--include-all-parts` | no |  |  | Include every source-code part. |
-| `--textpool` | no |  |  | Also pull textpool files (.texts/.selections/.headings.<lang>.properties). |
+| `--no-textpool` | no |  |  | Skip textpool files (.texts/.selections/.headings.<lang>.properties). |
 | `--active` | no |  |  | Pull the active (activated) version — the source `abap run` executes. Default: the working-area/latest version. |
 | `--remote` `<remoteid>` | no |  |  | Pull the object's active version source from a remote system (Version Management). |
 | `--tr` `<request>` | no |  |  | Pull all objects bound to a transport request (mutually exclusive with object name and --package). |
@@ -201,10 +201,10 @@ abap pull [options] [object-name]
   ```bash
   abap pull --tr DEVK900001
   ```
-- Pull textpool files alongside the source
+- Skip textpool files while pulling an object
 
   ```bash
-  abap pull ZCL_MY_CLASS --type CLAS --textpool
+  abap pull ZCL_MY_CLASS --type CLAS --no-textpool
   ```
 
 ## `abap run`

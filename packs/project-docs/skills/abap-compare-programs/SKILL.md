@@ -17,7 +17,7 @@ metadata:
 2. **逐程序取事实**（只读；可并行，委托 `abap-analyst` 或直接做）：
    - `abap pull <OBJ>`（本地源码）+ `abap inspect <OBJ> --json`
    - `abap where-used <OBJ> --json`（调用关系）
-   - `abap pull <OBJ> --textpool`（文本）
+   - `abap pull <OBJ>`（默认含文本元素）
    - 消息：`abap select --table T100 ...`（可选）
    - 代码中提取：选择屏幕字段、读/写表、调用函数/类、增强点（`GET EXIT`/`BADI`/`ENHANCEMENT`）、硬编码常量、输出方式（ALV/写文件/提交作业）。
 3. **维度对比**（10 维，可增删）：入口与类型、选择条件、读取表、写入/副作用、输出形式、核心逻辑/算法、增强/扩展点、硬编码/配置、消息与错误处理、权限与安全。每个程序每维写 `value` + `evidence`（行号或文件）。

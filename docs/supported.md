@@ -86,17 +86,20 @@ Local artifacts follow the AFF flat layout `<name>.<type>[.<sub_type>][.<content
 - `AUTH` / `SUSC` / `SUSH` / `SUSO` delete in any package (`--tr` required outside `$`-prefixed local packages) after SAP's where-used / delivered-object checks; `SUCU` authorization groups can only be deleted in `$`-prefixed local packages (a transportable deletion cannot be recorded from the ICF session — delete them in SU21 / SM30). Any referenced or delivered object is refused with an actionable error and nothing is written.
 - `ENQU` / `NROB` / `HTTP` delete through ICF for `$`-prefixed local packages only; transportable lock objects, number range objects and SICF nodes must be deleted in SE11 / SNRO / SICF so the removal is recorded in a transport.
 
-## Text elements (`--textpool`)
+## Text elements (pulled by default)
 
-`abap pull <name> --textpool --type <CLAS|INTF|PROG|FUGR|TABL|STRU>` adds the object's text elements as `<name>.<type>.{texts,selections,headings}.<lang>.properties`; `abap push` of those `.properties` files writes them back. `--type` is required so the pull cannot silently miss CLAS/INTF/FUGR text elements, and `<lang>` follows the profile's session language.
+- `abap pull <name>` pulls the object's text elements as `<name>.<type>.{texts,selections,headings}.<lang>.properties` for CLAS / PROG / FUGR; batch `--package` / `--tr` pulls do the same. `--no-textpool` skips them. These are the object types with AFF textpool files and SAP ADT text-elements collections; function modules (`FUGR/FF`), includes (`PROG/I`), interfaces, tables and structures have no separate textpool (pull the parent function group / program for its texts). `<lang>` follows the profile's session language.
+- `abap push` stays separate: pushing source files does not push `.properties` files; push each changed `.properties` file explicitly to write its text elements back.
+- `abap push` validates the textpool file before calling SAP: only CLAS / PROG / FUGR are accepted, the filename must include `<category>.<lang>`, and `<lang>` must match the current SAP session language (switch profile language / `SAP_LANGUAGE` to push another language); mismatches fail with `TYPE_NOT_SUPPORTED`, `FILE_PARSE_ERROR` or `INVALID_ARGUMENT` instead of writing another language's text pool.
 
 - The route is decided per profile from a capability probe: `abap init` records whether `/sap/bc/adt/discovery` advertises the text-elements service. The same resource serves read and write, so its presence is the capability — there is no object-level write probe.
-- A profile without a record, or with one written by an older CLI (the retired probe addressed a throwaway program and always answered "unsupported"), is re-probed once by the next `pull --textpool` or `push` of a `.properties` file and cached again. No `init` rerun is needed.
+- A profile without a record, or with one written by an older CLI (the retired probe addressed a throwaway program and always answered "unsupported"), is re-probed once by the next `pull` or `push` of a `.properties` file and cached again. No `init` rerun is needed.
 - Both routes read text elements; the ICF read endpoint is part of the bundled service and therefore needs `abap deploy` once per system, the ADT route does not.
 - Writing text elements needs the ADT service. On systems that do not advertise it (ECC with SAP_BASIS < 7.51, older releases) `abap push <file>.properties` fails with `TEXTPOOL_WRITE_UNSUPPORTED`: the ICF textpool write endpoint is a deliberate stub, and there is no non-interactive write path on those releases — maintain the texts in SE38 / SE80 instead.
 - The route is fixed per profile for the whole command; there is no runtime fallback between ADT and ICF.
-- `abap pull --textpool` reports `writable` in its summary line (and `data.writable` with `--json`) so an agent knows before editing whether `push` can write the files back on this system.
+- `abap pull` reports the textpool route and `writable` in its summary line (`Textpool: route=..., writable=...`) and in `data.textpool` with `--json`, so an agent knows before editing whether `push` can write the files back on this system.
 - A category the object does not carry (for example a class without selection texts) is skipped with a `TEXTPOOL_CATEGORY_MISSING` warning instead of failing the pull; real SAP errors are reported per category as `failed` entries.
+- Textpool files use the same content-comparison conflict rules as source files: identical local content is skipped, differing content requires `--overwrite` (or `--skip-existing` to keep the local copy).
 
 ## Channel routing
 

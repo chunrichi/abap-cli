@@ -77,6 +77,27 @@ ENDFUNCTION.`;
     expect(result.body).toContain('body');
   });
 
+  it('captures source outside the FUNCTION block', () => {
+    const content = [
+      'FORM zform_before.',
+      '  ...',
+      'ENDFORM.',
+      '',
+      'FUNCTION zfn_test.',
+      '  body.',
+      'ENDFUNCTION.',
+      '',
+      'FORM zform_after.',
+      '  ...',
+      'ENDFORM.',
+      '',
+    ].join('\n');
+    const result = parseFuncPseudoSyntax(content);
+    expect(result.leading).toBe('FORM zform_before.\n  ...\nENDFORM.\n\n');
+    expect(result.trailing).toBe('\nFORM zform_after.\n  ...\nENDFORM.\n');
+    expect(result.body).toContain('body.');
+  });
+
   it('throws FILE_PARSE_ERROR when missing FUNCTION header', () => {
     expect(() => parseFuncPseudoSyntax('some content\nmore content')).toThrow(CliError);
     expect(() => parseFuncPseudoSyntax('some content\nmore content')).toThrow(/FUNCTION/);
@@ -114,6 +135,18 @@ describe('renderFuncPseudoSyntax', () => {
     expect(output).toContain('  RAISING');
     expect(output).toContain('    CX_FAILED.');
   });
+
+  it('renders source outside the FUNCTION block', () => {
+    const output = renderFuncPseudoSyntax({
+      name: 'zfn_test',
+      sections: [],
+      body: 'a = 1.',
+      leading: 'FORM zform_before.\nENDFORM.\n\n',
+      trailing: '\nFORM zform_after.\nENDFORM.\n',
+    });
+    expect(output.startsWith('FORM zform_before.\nENDFORM.\n\nFUNCTION zfn_test.')).toBe(true);
+    expect(output.endsWith('ENDFUNCTION.\n\nFORM zform_after.\nENDFORM.\n')).toBe(true);
+  });
 });
 
 describe('toCanonicalFuncSource', () => {
@@ -138,6 +171,31 @@ ENDFUNCTION.`;
     // Parsing failed → returns the content verbatim (with newline normalised).
     expect(out).toContain('garbled no function keyword');
     expect(out.endsWith('\n')).toBe(true);
+  });
+
+  it('preserves FORM routines outside the FUNCTION block and stays idempotent', () => {
+    const source = [
+      'FORM zform_before.',
+      '  ...',
+      'ENDFORM.',
+      '',
+      'FUNCTION zfn_test.',
+      '*"  IMPORTING',
+      '*"    IV_INPUT type I',
+      '  PERFORM zform_before.',
+      'ENDFUNCTION.',
+      '',
+      'FORM zform_after.',
+      '  ...',
+      'ENDFORM.',
+      '',
+    ].join('\n');
+    const canonical = toCanonicalFuncSource(source, 'zfn_test');
+    expect(canonical).toContain('FORM zform_before.');
+    expect(canonical).toContain('FORM zform_after.');
+    expect(canonical).toContain('PERFORM zform_before.');
+    expect(canonical).toContain('IMPORTING');
+    expect(toCanonicalFuncSource(canonical, 'zfn_test')).toBe(canonical);
   });
 
   it('rethrows when parsing fails AND no fallbackName given', () => {

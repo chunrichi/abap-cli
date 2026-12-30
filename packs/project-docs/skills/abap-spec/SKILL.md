@@ -16,7 +16,7 @@ metadata:
 1. **范围访谈**（一次 4 问，歧义分 0–10，≤3 才动笔）：读者（业务/开发/混合）、格式（MD / HTML / 两者）、深度（L1 概览 / L2 功能+接口 / L3 技术细节+逐条证据）、语言。
 2. **取数**（只读）：
    - `abap pull <OBJ>` → 本地 AFF 源码（`.prog.abap` / `.clas.abap` 等）；本地已有则直接用。
-   - `abap pull <OBJ> --textpool`（文本元素；按会话语言）。
+   - `abap pull <OBJ>`（默认含文本元素；按会话语言；`--no-textpool` 跳过）。
    - `abap inspect <OBJ> --json`（元数据：包/描述/类型/language version）。
    - `abap where-used <OBJ> --json`（直接调用方/被调用方，L3 用）。
    - `abap fields <TABLE> --json`（文中引用的表字段解释）。

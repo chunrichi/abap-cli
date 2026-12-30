@@ -276,7 +276,7 @@ export const MCP_TOOLS: readonly McpTool[] = [
         tr: str('Pull every object bound to this transport request'),
         dir: str('Output directory (default src/)'),
         overwrite: bool('Replace existing local files with different content'),
-        textpool: bool('Also pull text elements (.texts/.selections/.headings.<lang>.properties)'),
+        noTextpool: bool('Skip text elements (.texts/.selections/.headings.<lang>.properties)'),
         includeTests: bool('Include the testclasses source part'),
         includeAllParts: bool('Include every source-code part'),
         active: bool('Pull the active version instead of the latest version'),
@@ -294,7 +294,7 @@ export const MCP_TOOLS: readonly McpTool[] = [
       addOpt(argv, '--tr', input.tr);
       addOpt(argv, '--dir', input.dir);
       addBool(argv, '--overwrite', input.overwrite);
-      addBool(argv, '--textpool', input.textpool);
+      addBool(argv, '--no-textpool', input.noTextpool);
       addBool(argv, '--include-tests', input.includeTests);
       addBool(argv, '--include-all-parts', input.includeAllParts);
       addBool(argv, '--active', input.active);

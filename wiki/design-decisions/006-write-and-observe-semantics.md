@@ -47,7 +47,7 @@ changed at: 2026-10-29 22:20:00
 
 **契约**
 
-- 除 401/403 之外，ICF 层对过期 session 返回 **400 + "Session Timed Out"**，必须同样触发重登后重试；否则所有 ICF 命令（`select` / `deploy status` / `--textpool` / TABL pull）会持续失败到用户手动重登。
+- 除 401/403 之外，ICF 层对过期 session 返回 **400 + "Session Timed Out"**，必须同样触发重登后重试；否则所有 ICF 命令（`select` / `deploy status` / textpool / TABL pull）会持续失败到用户手动重登。
 - session jar 写入失败必须 **每进程每类只告警一次**，且说明后果（复用失效 → 每次全新登录），不能每条命令刷屏。
 
 **现象与根因**

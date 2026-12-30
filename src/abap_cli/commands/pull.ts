@@ -19,7 +19,7 @@ export const SCHEMA: CommandSchema = {
     { name: '--skip-existing', type: 'boolean', description: 'Skip files that already exist.' },
     { name: '--include-tests', type: 'boolean', description: 'Include testclasses source part.' },
     { name: '--include-all-parts', type: 'boolean', description: 'Include every source-code part.' },
-    { name: '--textpool', type: 'boolean', description: 'Also pull textpool files (.texts/.selections/.headings.<lang>.properties).' },
+    { name: '--no-textpool', type: 'boolean', description: 'Skip textpool files (.texts/.selections/.headings.<lang>.properties).' },
     { name: '--active', type: 'boolean', description: 'Pull the active (activated) version — the source `abap run` executes. Default: the working-area/latest version.' },
     { name: '--remote', type: 'string', valuePlaceholder: '<remoteid>', description: 'Pull the object\'s active version source from a remote system (Version Management).' },
     { name: '--tr', type: 'string', valuePlaceholder: '<request>', description: 'Pull all objects bound to a transport request (mutually exclusive with object name and --package).' },
@@ -31,7 +31,7 @@ export const SCHEMA: CommandSchema = {
     { description: 'Pull a single class', command: 'abap pull ZCL_MY_CLASS --type CLAS' },
     { description: 'Pull a whole package', command: 'abap pull --package ZPKG --limit 50' },
     { description: 'Pull all objects bound to a transport', command: 'abap pull --tr DEVK900001' },
-    { description: 'Pull textpool files alongside the source', command: 'abap pull ZCL_MY_CLASS --type CLAS --textpool' },
+    { description: 'Skip textpool files while pulling an object', command: 'abap pull ZCL_MY_CLASS --type CLAS --no-textpool' },
   ],
   errors: [
     { code: 'OBJECT_NOT_FOUND', category: 'NOT_FOUND', exitCode: 8 },
@@ -59,7 +59,7 @@ export function registerPullCommand(program: Command): void {
     .option('--skip-existing', 'Skip files that already exist')
     .option('--include-tests', 'Include testclasses source part')
     .option('--include-all-parts', 'Include every source-code part')
-    .option('--textpool', 'Also pull textpool files (.texts/.selections/.headings.<lang>.properties)')
+    .option('--no-textpool', 'Skip textpool files (.texts/.selections/.headings.<lang>.properties)')
     .option(
       '--active',
       'Pull the active (activated) version — the source `abap run` executes. Default: the working-area/latest version.',
@@ -103,10 +103,10 @@ export function registerPullCommand(program: Command): void {
           // --active selects the version SAP executes; only ADT source objects
           // have two versions to choose from.
           const sourceTypes = new Set(['CLAS', 'INTF', 'PROG', 'FUGR']);
-          if (opts.package || opts.tr || opts.textpool || opts.remote) {
+          if (opts.package || opts.tr || opts.remote) {
             throw new CliError(
               'INVALID_ARGUMENT',
-              '--active cannot be combined with --package, --tr, --textpool or --remote',
+              '--active cannot be combined with --package, --tr or --remote',
               {
                 nextSteps: ['Use --active with a single ADT source object.'],
                 example: 'abap pull ZCL_MY_CLASS --type CLAS --active',
@@ -134,7 +134,6 @@ export function registerPullCommand(program: Command): void {
       }
     });
 }
-
 
 
 

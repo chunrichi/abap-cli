@@ -218,4 +218,31 @@ describe('abap push FUGR (sub-object mapping)', () => {
     expect(writeCall?.[1]).toContain('IMPORTING');
     expect(writeCall?.[1]).not.toContain('*"~');
   });
+
+  it('FM push preserves FORM routines outside FUNCTION...ENDFUNCTION', async () => {
+    const file = writeFile(
+      'src/zfg_wechat_table/zfg_wechat_table.fugr.tableframe_zfg_wechat_table.func.abap',
+      [
+        'FORM zform_before.',
+        '  ...',
+        'ENDFORM.',
+        '',
+        'FUNCTION TABLEFRAME_ZFG_WECHAT_TABLE.',
+        '  PERFORM zform_before.',
+        'ENDFUNCTION.',
+        '',
+        'FORM zform_after.',
+        '  ...',
+        'ENDFORM.',
+      ].join('\n'),
+    );
+    const program = makeProgram();
+    registerPushCommand(program);
+    const res = await runCommand(program, ['push', file, '--tr', 'TRN001', '--yes', '--json'], { cwd });
+    expect(res.exitCode).toBeUndefined();
+    const writeCall = setObjectSource.mock.calls[0];
+    expect(writeCall?.[1]).toContain('FORM zform_before.');
+    expect(writeCall?.[1]).toContain('FORM zform_after.');
+    expect(writeCall?.[1]).toContain('PERFORM zform_before.');
+  });
 });

@@ -24,7 +24,7 @@ metadata:
 ```
 收料：对象名 → abap pull <OBJ>（或本地已拉的文件）+ abap inspect + where-used
 访谈：读者/格式/深度/语言 → 歧义分 ≤3 再动笔
-抽取：源码结构、调用、表、消息（T100）、文本元素（pull --textpool）
+抽取：源码结构、调用、表、消息（T100）、文本元素（pull 默认拉取）
 成文：abap-analyst 抽事实 → abap-doc-writer 按 spec.json 写正文 → 脚本渲染
 复核：abap-critic 逐断言对照证据（可选，L3 时必做）
 交付：.abap/docs/<OBJ>/ 或 .abap/docs/interfaces/<ID>/ ，列「事实 / 推断 / 待确认」

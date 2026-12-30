@@ -3,7 +3,7 @@ import { IcfClient } from '../../clients/icf-client.js';
 import { CliError } from '../../output/json.js';
 import type { ErrorCode } from '../../output/error-codes.js';
 import { readAbapFile } from '../../formats/abap-source.js';
-import { parseTextpoolProperties, textpoolCategoryFromExtension } from '../../formats/textpool/properties.js';
+import { parseTextpoolProperties, supportsTextpool, textpoolCategoryFromExtension } from '../../formats/textpool/properties.js';
 import { routeTextpool } from '../../clients/textpool-router.js';
 import { ensureTextpoolCapability, readCapability } from '../../clients/textpool-capability.js';
 import type { PushStage } from './push-object.js';
@@ -14,13 +14,6 @@ interface TextpoolResolved {
   objectType: string;
   subtype: string;
 }
-
-/**
- * Text elements are the PROG/PX sub-object of these repository objects. Their
- * activation URI is the text-elements resource itself; activating the program
- * or class URI does not reach the text pool.
- */
-const TEXTPOOL_ACTIVATABLE = ['PROG', 'CLAS', 'FUGR'];
 
 /**
  * Push a single textpool .properties file via the mixed-mode route
@@ -41,19 +34,42 @@ export async function pushTextpoolFile(
     });
   }
   onStage('read');
+  const outFile = toRelativeOutputPath(file);
   let content: string;
   try {
     content = await readAbapFile(file);
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
-    const outFile = toRelativeOutputPath(file);
     throw new CliError('FILE_PARSE_ERROR', `Cannot read ${outFile}: ${message}`, { details: { file: outFile } });
   }
 
-  // subtype looks like "texts.en" → file category = first segment.
-  // Validate it via textpoolCategoryFromExtension (throws on unknown) then keep
-  // both the file name ('texts') and the ADT name ('symbols').
-  const rawFileCat = resolved.subtype.split('.')[0] ?? '';
+  if (!supportsTextpool(resolved.objectType)) {
+    throw new CliError(
+      'TYPE_NOT_SUPPORTED',
+      `Textpool files are only supported for CLAS / PROG / FUGR (got ${resolved.objectType})`,
+      {
+        file: outFile,
+        object: resolved.objectName,
+        type: resolved.objectType,
+        nextSteps: ['Rename or remove this file; only CLAS / PROG / FUGR carry textpool files.'],
+      },
+    );
+  }
+
+  // subtype is "<category>.<lang>" (e.g. texts.en); both segments are required.
+  const subtypeParts = resolved.subtype.split('.');
+  const rawFileCat = subtypeParts[0] ?? '';
+  const fileLanguage = (subtypeParts[1] ?? '').trim().toLowerCase();
+  if (subtypeParts.length !== 2 || !fileLanguage) {
+    throw new CliError(
+      'FILE_PARSE_ERROR',
+      `Textpool file ${outFile} must be named <name>.<type>.<category>.<lang>.properties`,
+      {
+        file: outFile,
+        nextSteps: ['Add the SAP language suffix, for example zcl_demo.clas.texts.en.properties.'],
+      },
+    );
+  }
   const adtCat = textpoolCategoryFromExtension(rawFileCat);
   const fileCat = rawFileCat as 'texts' | 'selections' | 'headings';
 
@@ -62,6 +78,24 @@ export async function pushTextpoolFile(
   // write), so it falls back to whatever the profile already recorded.
   const { loadConfig } = await import('../../config/project-config.js');
   const cfg = await loadConfig();
+  const sessionLanguage = (cfg.sap.language || 'en').toLowerCase();
+  if (fileLanguage !== sessionLanguage) {
+    throw new CliError(
+      'INVALID_ARGUMENT',
+      `Textpool file ${outFile} is for language '${fileLanguage}', but the current SAP session language is '${sessionLanguage}'`,
+      {
+        file: outFile,
+        object: resolved.objectName,
+        type: resolved.objectType,
+        language: fileLanguage,
+        sessionLanguage,
+        nextSteps: [
+          `Use a file whose language matches '${sessionLanguage}', or switch the profile / SAP_LANGUAGE to '${fileLanguage.toUpperCase()}' before pushing.`,
+        ],
+        example: `SAP_LANGUAGE=${fileLanguage.toUpperCase()} abap push ${outFile}`,
+      },
+    );
+  }
   const capability = opts.dryRun
     ? readCapability(cfg.systemName)
     : await ensureTextpoolCapability(cfg.systemName, () => client.textElementsSupported());
@@ -97,9 +131,7 @@ export async function pushTextpoolFile(
     // itself the runtime keeps serving the previous texts. `requireExecuted`
     // stays fail-closed, but a pool that is already active degrades to a
     // warning instead of failing the push.
-    if (TEXTPOOL_ACTIVATABLE.some((t) => resolved.objectType.toUpperCase().startsWith(t))) {
-      await client.activate(url, 'REPT', resolved.objectName, { requireExecuted: true });
-    }
+    await client.activate(url, 'REPT', resolved.objectName, { requireExecuted: true });
     return;
   }
 
