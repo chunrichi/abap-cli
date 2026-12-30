@@ -4,6 +4,7 @@
 
   const DATA = Array.isArray(window.ABAP_OBJECTS) ? window.ABAP_OBJECTS : [];
   const CATEGORIES = Array.isArray(window.ABAP_CATEGORIES) ? window.ABAP_CATEGORIES : [];
+  const COMMAND_SCHEMAS = window.ABAP_COMMANDS && typeof window.ABAP_COMMANDS === 'object' ? window.ABAP_COMMANDS : {};
   const STATS = window.ABAP_STATS || { total: DATA.length, create: 0, pull: 0, push: 0, delete: 0, readOnly: 0 };
   const shotMode = new URLSearchParams(window.location.search).get('shot') === '1';
   const reduceMotion = shotMode || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -20,12 +21,12 @@
   /* ---------------------------------------------------------------- i18n */
   const ZH = {
     'meta.title': 'abap-cli — 为 ABAP 而生的 Vibe coding',
-    'meta.description': '把 SAP 对象拉到编辑器里，改完推回 SAP；锁、激活和传输都已处理好。50+ 对象类型、JSON 优先、为 agent 设计。',
-    'nav.loop': '工作流',
-    'nav.features': '能力',
+    'meta.description': '把 SAP 对象拉到编辑器里，改完推回 SAP；锁、激活和传输都已处理好。52 种对象类型、统一契约、为 agent 设计。',
+    'nav.loop': '怎么工作',
     'nav.types': '对象类型',
     'nav.commands': '命令',
     'nav.architecture': '架构',
+    'nav.trust': '安全',
     'nav.docs': '文档',
     'nav.skip': '跳到主要内容',
     'hero.eyebrow': '开源 ABAP 开发工具',
@@ -36,27 +37,30 @@
     'hero.fact1': '种对象类型',
     'hero.fact2': '个命令',
     'hero.fact3': '个 agent skills',
-    'hero.fact4': '套 JSON 契约',
+    'hero.fact4': '套输出契约',
     'terminal.connected': '已连接',
-    'terminal.auto': '自动播放',
+    'terminal.tabYou': '你',
+    'terminal.tabAgent': 'Agent',
+    'terminal.hint': '同一个 CLI · 同一种文本输出',
     'terminal.types': '种对象类型',
     'terminal.channels': '两条通道',
-    'stats.types': '对象类型',
-    'stats.commands': 'CLI 命令',
-    'stats.skills': 'Agent skills',
-    'stats.channels': 'SAP 通道 · ADT + ICF',
     'loop.eyebrow': '工作流',
     'loop.title': '你的编辑器，<br>就是新的 <span class="mark">SE80</span>。',
-    'loop.lede': '以前改一行 ABAP 要逛一圈 GUI；abap-cli 把它压缩成一次文件编辑和一次 push。',
+    'loop.lede': '以前改一行 ABAP 要逛一圈 GUI；abap-cli 把它压缩成<strong>一次文件编辑和一次 push</strong>。',
     'loop.before': '没有 abap-cli',
+    'loop.swapHint': '可切换对比',
+    'loop.beforeCount': '步',
+    'loop.flowPull': '拉取',
+    'loop.flowEdit': '编辑',
+    'loop.flowPush': '推送',
     'loop.beforeTitle': '一次修改，七次上下文切换。',
     'loop.beforeStep1': '启动 SAP GUI',
-    'loop.beforeStep2': '打开 SE80 / SE11',
-    'loop.beforeStep3': '找到并锁定对象',
-    'loop.beforeStep4': '在 ABAP 编辑器里修改',
-    'loop.beforeStep5': '保存、检查、激活',
-    'loop.beforeStep6': '解锁并分配传输请求',
-    'loop.beforeStep7': '下一个对象，再来一遍',
+    'loop.beforeStep2': '打开对应事务（SE80 / SE24 / SE38 / SE11）',
+    'loop.beforeStep3': '进入修改模式（对象自动加锁）',
+    'loop.beforeStep4': '修改源码或定义',
+    'loop.beforeStep5': '保存并选择传输请求',
+    'loop.beforeStep6': '检查语法并激活',
+    'loop.beforeStep7': '退出修改模式（释放锁）',
     'loop.beforeFoot': '每一步都是一次上下文切换。',
     'loop.after': '使用 abap-cli',
     'loop.afterTitle': '一个文件，一次 push。',
@@ -65,21 +69,6 @@
     'loop.metricCommands': '命令',
     'loop.metricGui': 'GUI 界面',
     'loop.metricTransport': '传输请求',
-    'loop.pipelineEyebrow': '六步循环',
-    'loop.pipelineTitle': '一个文件。六步。重复。',
-    'loop.pipelineNote': '默认文本给 agent，脚本需要时加 --json。人机同一套循环。',
-    'loop.step1': '拉取',
-    'loop.step1Desc': '对象 → 扁平 AFF 文件，落在 src/。',
-    'loop.step2': '编辑',
-    'loop.step2Desc': '任意编辑器、任意 agent、正常 diff。',
-    'loop.step3': '检查',
-    'loop.step3Desc': '写入前做语法、ATC 和本地内容检查。',
-    'loop.step4': '推送',
-    'loop.step4Desc': '一次完成加锁、写入、激活、解锁。',
-    'loop.step5': '运行',
-    'loop.step5Desc': 'classrun 或 PUBLIC STATIC 方法。',
-    'loop.step6': '验证',
-    'loop.step6Desc': 'ABAP Unit 结果、退出码、JSON。',
     'features.eyebrow': '功能短片',
     'features.title': '看它跑起来。<br>少读一点。',
     'features.lede': '四个短片串起文件、双通道、传输请求与 agent 循环。点选场景，或让它自动播放。',
@@ -98,7 +87,7 @@
     'reel.transportsDesc': '创建、列出、解析、分配传输请求。<code>abap push</code> 按对象解析，也可以直接传 <code>--tr</code>。',
     'reel.kicker4': 'Agent 循环 · 自描述',
     'reel.agentsTitle': 'CLI 是工具，agent 负责驱动。',
-    'reel.agentsDesc': 'agent 从 <code>--schema</code> 发现参数，按 <code>Error [&lt;CODE&gt;]:</code> 分支，不靠解析散文也能恢复。',
+    'reel.agentsDesc': 'agent 直接阅读紧凑的默认文本，按 <code>Error [&lt;CODE&gt;]:</code> 分支并恢复；<code>--json</code> 留给脚本。',
     'reel.hint': '自动播放',
     'reel.paused': '已暂停',
     'reel.pause': '暂停',
@@ -117,10 +106,11 @@
     'reel.loop4': '恢复',
     'agent.eyebrow': '为 agent 设计',
     'agent.title': 'CLI 是工具。<br>Agent 负责驱动。',
-    'agent.lede': '二进制自己描述命令面。agent 跑循环、按退出码分支，用 <code>Error [&lt;CODE&gt;]:</code> 直接恢复，不用翻文档。',
+    'agent.lede': '默认输出是为 agent 设计的紧凑文本：直接读 <code>Error [&lt;CODE&gt;]:</code> 和退出码恢复，无需解析 JSON；脚本需要字段时再加 <code>--json</code>。',
     'agent.bullet1': '<strong>自描述。</strong> <code>abap &lt;cmd&gt; --schema --json</code> 返回参数、选项、允许值、示例和错误。',
     'agent.bullet2': '<strong>稳定退出码。</strong> 0–9 与错误类别一一对应，重试和升级路径是确定的。',
     'agent.bullet3': '<strong>渐进上下文。</strong> 6 个 skills 先按名称和描述加载，只有任务需要时才读正文。',
+    'agent.outputNote': '默认文本输出',
     'agent.mcpTitle': '作为 MCP 服务器使用',
     'agent.mcpDesc': '默认暴露 12 个只读 CLI 工具；加 <code>--allow-write</code> 启用写与执行工具。同一个 CLI，同一套契约。',
     'agent.mcpLink': 'MCP 说明',
@@ -152,9 +142,11 @@
     'types.foot': '<strong>50</strong> 种可创建 · <strong>48</strong> 种可写 · <strong>2</strong> 种只读。矩阵由 <code>docs/supported.md</code> 生成。',
     'types.full': '完整类型参考',
     'commands.eyebrow': '命令面',
-    'commands.title': '39 个命令。<br>每一个都说 <span class="mark">JSON</span>。',
-    'commands.lede': '按你要做的事分组，而不是按 SAP 事务码。每个顶层命令也支持 <code>--schema --json</code>。',
+    'commands.title': '39 个命令。<br>每一个都自描述。',
+    'commands.lede': '搜索、展开并复制每条命令 <code>--schema --json</code> 里的真实参数与示例。',
     'commands.full': '完整命令参考',
+    'commands.empty': '没有匹配的命令。',
+    'commands.reset': '清空搜索',
     'arch.eyebrow': '架构',
     'arch.title': '三层。两条通道。',
     'arch.lede': '一个轻量 TypeScript CLI、一个内置 ABAP 服务，加上 agent markdown。没有别的要托管，也没有中间件横在编辑器和 SAP 之间。',
@@ -165,6 +157,7 @@
     'arch.icf': '内置 ABAP 服务',
     'arch.icfDesc': 'DDIC、SICF、表数据、报表、MIME 和运行时读取。',
     'arch.sap': '你的 SAP 系统',
+    'arch.sapDetail': 'S/4HANA · ECC · 一次部署，全程纯文本输出',
     'trust.eyebrow': '安全与边界',
     'trust.title': '默认安全。<br>边界讲清楚。',
     'trust.lede': '密码不进项目文件，守卫拦在每次写入之前。细节都在文档里。',
@@ -231,6 +224,20 @@
       all: 'All',
       matrixCount: (shown, total) => `${shown} of ${total} types`,
       searchPlaceholder: 'Search types…',
+      commandSearchPlaceholder: 'Search commands or flags…',
+      commandSearchAria: 'Search commands',
+      commandCount: (shown) => `${shown} command${shown === 1 ? '' : 's'}`,
+      commandSearchCount: (shown, total) => `${shown} of ${total} commands`,
+      commandSearchTitle: 'Search results',
+      commandSearchHint: (query) => `Matches for “${query}” across all commands.`,
+      commandCopy: 'Copy command',
+      commandCopyExample: 'Copy example command',
+      commandShowDetails: 'Show flags and examples',
+      commandHideDetails: 'Hide flags and examples',
+      commandUsage: 'usage',
+      commandFlags: 'flags',
+      commandExamples: 'examples',
+      commandRequired: 'required',
       yes: 'Supported',
       no: 'Not supported',
       file: 'Requires --file',
@@ -254,6 +261,20 @@
       all: '全部',
       matrixCount: (shown, total) => `${shown} / ${total} 种类型`,
       searchPlaceholder: '搜索类型…',
+      commandSearchPlaceholder: '搜索命令或参数…',
+      commandSearchAria: '搜索命令',
+      commandCount: (shown) => `${shown} 个命令`,
+      commandSearchCount: (shown, total) => `${shown} / ${total} 个命令`,
+      commandSearchTitle: '搜索结果',
+      commandSearchHint: (query) => `全部命令中匹配「${query}」的结果。`,
+      commandCopy: '复制命令',
+      commandCopyExample: '复制示例命令',
+      commandShowDetails: '展开参数与示例',
+      commandHideDetails: '收起参数与示例',
+      commandUsage: '用法',
+      commandFlags: '参数',
+      commandExamples: '示例',
+      commandRequired: '必填',
       yes: '支持',
       no: '不支持',
       file: '需要 --file',
@@ -329,6 +350,10 @@
 
   function readStoredLang() {
     try {
+      const queryLang = new URLSearchParams(window.location.search).get('lang');
+      if (queryLang === 'zh' || queryLang === 'en') return queryLang;
+    } catch { /* URL may be unavailable */ }
+    try {
       const stored = localStorage.getItem('abap-site-lang');
       if (stored === 'zh' || stored === 'en') return stored;
     } catch { /* storage may be unavailable */ }
@@ -356,7 +381,7 @@
     });
 
     const metaTitle = lang === 'zh' ? ZH['meta.title'] : 'abap-cli — Vibe coding for ABAP';
-    const metaDescription = lang === 'zh' ? ZH['meta.description'] : 'Pull SAP objects into your editor, edit them anywhere, and push back with locks, activation and transports handled. 50+ object types, JSON-first, agent-ready.';
+    const metaDescription = lang === 'zh' ? ZH['meta.description'] : 'Pull SAP objects into your editor, edit them anywhere, and push back with locks, activation and transports handled. 52 object types, one CLI contract, agent-ready.';
     document.title = metaTitle;
     const description = $('meta[name="description"]');
     if (description) description.setAttribute('content', metaDescription);
@@ -370,6 +395,11 @@
 
     const search = $('#type-search');
     if (search) search.placeholder = UI[lang].searchPlaceholder;
+    const commandSearch = $('#command-search');
+    if (commandSearch) {
+      commandSearch.placeholder = UI[lang].commandSearchPlaceholder;
+      commandSearch.setAttribute('aria-label', UI[lang].commandSearchAria);
+    }
 
     updateStatValues();
     renderCategories();
@@ -401,35 +431,25 @@
     requestAnimationFrame(tick);
   }
 
-  /* ---------------------------------------------------------------- marquee */
-  function renderMarquee() {
-    const track = $('#type-marquee');
-    if (!track || DATA.length === 0) return;
-    const items = DATA.map((row, index) => `<span class="mq-item${index % 7 === 0 ? ' accent' : ''}">${esc(row.code)}</span>`).join('');
-    track.innerHTML = items + items;
-  }
-
   /* ---------------------------------------------------------------- terminal */
   const SCENES = {
     cli: [
-      { type: 'prompt', text: 'abap pull ZCL_MY_CLASS --textpool' },
-      { type: 'ok', text: '✓ 4 files → src/  ·  ADT  ·  38ms' },
-      { type: 'prompt', text: 'abap check syntax --changed' },
-      { type: 'ok', text: '✓ 0 errors, 0 warnings' },
-      { type: 'prompt', text: 'abap push src/zcl_my_class.clas.abap --tr DEVK900001' },
-      { type: 'ok', text: '✓ locked → written → activated → unlocked' },
-      { type: 'prompt', text: 'abap test ZCL_MY_CLASS --json' },
-      { type: 'ok', text: '✓ 12 tests passed  ·  exit 0' },
+      { type: 'prompt', text: 'abap pull ZCL_MY_CLASS' },
+      { type: 'ok', text: 'Pulled ZCL_MY_CLASS (CLAS):\n  src/zcl_my_class.clas.json\n  src/zcl_my_class.clas.abap' },
+      { type: 'dim', text: '# edit src/zcl_my_class.clas.abap in your editor' },
+      { type: 'prompt', text: 'abap push src/zcl_my_class.clas.abap --tr DEVK900001 --yes' },
+      { type: 'ok', text: 'Pushed 1 file(s):\n  src/zcl_my_class.clas.abap → activated (DEVK900001)' },
     ],
     agent: [
       { type: 'agent', text: '▌ agent  Refactor ZCL_MY_CLASS to use CL_JSON' },
-      { type: 'prompt', text: 'abap pull ZCL_MY_CLASS --json' },
-      { type: 'json', text: '← { "status": "success", "files": 4 }' },
-      { type: 'dim', text: '→ edit src/zcl_my_class.clas.abap' },
-      { type: 'prompt', text: 'abap check syntax --changed --json' },
-      { type: 'json', text: '← { "errors": 0, "warnings": 0 }' },
-      { type: 'prompt', text: 'abap push src/zcl_my_class.clas.abap --tr DEVK900001 --json' },
-      { type: 'ok', text: '✓ activated  ·  DEVK900001  ·  exit 0' },
+      { type: 'prompt', text: 'abap pull ZCL_MY_CLASS' },
+      { type: 'ok', text: 'Pulled ZCL_MY_CLASS (CLAS):\n  src/zcl_my_class.clas.abap' },
+      { type: 'prompt', text: 'abap push src/zcl_my_class.clas.abap --tr DEVK900001 --yes' },
+      { type: 'error', text: 'Error [NO_TRANSPORT]: No open transport request found for package ZDEV\n  Try: abap transport create "Feature work" --yes' },
+      { type: 'prompt', text: 'abap transport create "Feature work" --yes' },
+      { type: 'ok', text: 'Created transport request DEVK900123 ($TMP)' },
+      { type: 'prompt', text: 'abap push src/zcl_my_class.clas.abap --tr DEVK900123 --yes' },
+      { type: 'ok', text: 'Pushed 1 file(s):\n  src/zcl_my_class.clas.abap → activated (DEVK900123)' },
     ],
   };
 
@@ -696,53 +716,226 @@
   }
 
   /* ---------------------------------------------------------------- commands */
+  const COMMAND_GROUPS = ['setup', 'source', 'explore', 'run', 'ship'];
   let activeGroup = 'setup';
+  let commandQuery = '';
+  const expandedCommands = new Set();
+
+  function commandSchema(command) {
+    return COMMAND_SCHEMAS[command.name] || {};
+  }
+
+  function commandHaystack(command) {
+    const schema = commandSchema(command);
+    const optionText = (schema.options || []).map((option) => `${option.name} ${option.description || ''}`).join(' ');
+    const exampleText = (schema.examples || []).map((example) => `${example.command} ${example.description || ''}`).join(' ');
+    return [
+      command.name,
+      `abap ${command.name}`,
+      command.en,
+      command.zh,
+      command.group,
+      schema.description || '',
+      schema.usage || '',
+      optionText,
+      exampleText,
+    ].join(' ').toLowerCase();
+  }
+
+  function filteredCommands() {
+    const query = commandQuery.trim().toLowerCase();
+    if (query) return COMMANDS.filter((command) => commandHaystack(command).includes(query));
+    return COMMANDS.filter((command) => command.group === activeGroup);
+  }
+
+  function commandOptionMarkup(schema) {
+    return (schema.options || []).map((option) => `
+      <li>
+        <div class="command-option-name">
+          <code>${esc(option.name)}</code>
+          ${option.required ? `<span class="option-required">${esc(UI[lang].commandRequired)}</span>` : ''}
+        </div>
+        <p>${esc(option.description || '')}</p>
+      </li>
+    `).join('');
+  }
+
+  function commandExampleMarkup(schema) {
+    return (schema.examples || []).map((example) => `
+      <li>
+        <div class="command-example-copy">
+          ${example.description ? `<span>${esc(example.description)}</span>` : ''}
+          <code>${esc(example.command)}</code>
+        </div>
+        <button class="command-icon-btn" type="button" data-copy="${esc(example.command)}" aria-label="${esc(UI[lang].commandCopyExample)}" title="${esc(UI[lang].commandCopyExample)}">
+          <svg class="icon icon-xs" aria-hidden="true"><use href="#i-copy"/></svg>
+        </button>
+      </li>
+    `).join('');
+  }
+
+  function commandDetailMarkup(command) {
+    const schema = commandSchema(command);
+    const options = schema.options || [];
+    const examples = schema.examples || [];
+    return `
+      <div class="command-detail" id="command-detail-${esc(command.name)}">
+        <div class="command-usage">
+          <span class="detail-label">${esc(UI[lang].commandUsage)}</span>
+          <code>${esc(schema.usage || `abap ${command.name}`)}</code>
+        </div>
+        ${options.length ? `
+          <div class="command-detail-section">
+            <span class="detail-label">${esc(UI[lang].commandFlags)} <i>${options.length}</i></span>
+            <ul class="command-option-list">${commandOptionMarkup(schema)}</ul>
+          </div>
+        ` : ''}
+        ${examples.length ? `
+          <div class="command-detail-section">
+            <span class="detail-label">${esc(UI[lang].commandExamples)}</span>
+            <ul class="command-example-list">${commandExampleMarkup(schema)}</ul>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
 
   function renderCommands() {
     const tabs = $('#command-tabs');
     const grid = $('#command-grid');
     if (!tabs || !grid) return;
-    const groups = ['setup', 'source', 'explore', 'run', 'ship'];
-    tabs.innerHTML = groups.map((group) => {
+    const query = commandQuery.trim();
+    const list = filteredCommands();
+    tabs.innerHTML = COMMAND_GROUPS.map((group) => {
       const count = COMMANDS.filter((command) => command.group === group).length;
-      return `<button class="command-tab${group === activeGroup ? ' active' : ''}" type="button" role="tab" aria-selected="${group === activeGroup}" data-group="${group}">${esc(UI[lang].groups[group].label)}<span class="tab-count">${count}</span></button>`;
+      const active = !query && group === activeGroup;
+      return `<button class="command-tab${active ? ' active' : ''}" type="button" role="tab" aria-selected="${active}" data-group="${group}">${esc(UI[lang].groups[group].label)}<span class="tab-count">${count}</span></button>`;
     }).join('');
 
-    const meta = UI[lang].groups[activeGroup];
     const title = $('#command-group-title');
     const hint = $('#command-group-hint');
-    if (title) title.textContent = meta.label;
-    if (hint) hint.textContent = meta.hint;
+    if (title) title.textContent = query ? UI[lang].commandSearchTitle : UI[lang].groups[activeGroup].label;
+    if (hint) hint.textContent = query ? UI[lang].commandSearchHint(query) : UI[lang].groups[activeGroup].hint;
 
-    grid.innerHTML = COMMANDS.filter((command) => command.group === activeGroup).map((command) => `
-      <article class="command-card">
-        <div class="command-name"><span class="dollar">$</span> abap ${esc(command.name)}</div>
-        <p>${esc(lang === 'zh' ? command.zh : command.en)}</p>
-      </article>
-    `).join('');
+    const count = $('#command-count');
+    if (count) count.textContent = query ? UI[lang].commandSearchCount(list.length, COMMANDS.length) : UI[lang].commandCount(list.length);
+
+    const empty = $('#command-empty');
+    if (empty) empty.hidden = list.length > 0;
+    if (list.length === 0) {
+      grid.innerHTML = '';
+      return;
+    }
+
+    grid.innerHTML = list.map((command) => {
+      const schema = commandSchema(command);
+      const options = schema.options || [];
+      const expanded = expandedCommands.has(command.name);
+      const flags = options.slice(0, 4).map((option) => `<code>${esc(option.name)}</code>`).join('');
+      const more = options.length > 4 ? `<span class="command-flag-more">+${options.length - 4}</span>` : '';
+      const hasDetail = options.length > 0 || (schema.examples || []).length > 0;
+      const detailLabel = expanded ? UI[lang].commandHideDetails : UI[lang].commandShowDetails;
+      return `
+        <article class="command-card${expanded ? ' is-expanded' : ''}" data-command="${esc(command.name)}">
+          <div class="command-card-head">
+            <div class="command-name"><span class="dollar">$</span> abap ${esc(command.name)}</div>
+            <div class="command-card-actions">
+              <button class="command-icon-btn" type="button" data-copy="abap ${esc(command.name)}" aria-label="${esc(UI[lang].commandCopy)}" title="${esc(UI[lang].commandCopy)}">
+                <svg class="icon icon-xs" aria-hidden="true"><use href="#i-copy"/></svg>
+              </button>
+              ${hasDetail ? `<button class="command-icon-btn command-toggle" type="button" data-command-toggle="${esc(command.name)}" aria-expanded="${expanded}" aria-controls="command-detail-${esc(command.name)}" aria-label="${esc(detailLabel)}" title="${esc(detailLabel)}">
+                <svg class="icon icon-xs" aria-hidden="true"><use href="#i-chevron"/></svg>
+              </button>` : ''}
+            </div>
+          </div>
+          <p>${esc(lang === 'zh' ? command.zh : command.en)}</p>
+          ${options.length ? `<div class="command-flags">${flags}${more}</div>` : ''}
+          ${expanded && hasDetail ? commandDetailMarkup(command) : ''}
+        </article>
+      `;
+    }).join('');
+  }
+
+  function setCommandQuery(value) {
+    commandQuery = value;
+    renderCommands();
+  }
+
+  function focusCommandFromHash() {
+    const match = window.location.hash.match(/^#commands\/(.+)$/);
+    if (!match) return false;
+    let name = match[1];
+    try { name = decodeURIComponent(name); } catch { /* keep raw */ }
+    const command = COMMANDS.find((item) => item.name === name);
+    if (!command) return false;
+    activeGroup = command.group;
+    commandQuery = '';
+    const search = $('#command-search');
+    if (search) search.value = '';
+    expandedCommands.add(command.name);
+    renderCommands();
+    requestAnimationFrame(() => {
+      const card = document.querySelector(`.command-card[data-command="${CSS.escape(command.name)}"]`);
+      if (card) card.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+    });
+    return true;
   }
 
   function wireCommands() {
     const tabs = $('#command-tabs');
+    const search = $('#command-search');
     if (!tabs) return;
     tabs.addEventListener('click', (event) => {
       const button = event.target.closest('button[data-group]');
       if (!button) return;
       activeGroup = button.dataset.group;
+      commandQuery = '';
+      if (search) search.value = '';
       renderCommands();
     });
     tabs.addEventListener('keydown', (event) => {
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
       event.preventDefault();
-      const groups = ['setup', 'source', 'explore', 'run', 'ship'];
-      const index = groups.indexOf(activeGroup);
-      const next = event.key === 'ArrowRight' ? (index + 1) % groups.length : (index - 1 + groups.length) % groups.length;
-      activeGroup = groups[next];
+      const index = COMMAND_GROUPS.indexOf(activeGroup);
+      const next = event.key === 'ArrowRight' ? (index + 1) % COMMAND_GROUPS.length : (index - 1 + COMMAND_GROUPS.length) % COMMAND_GROUPS.length;
+      activeGroup = COMMAND_GROUPS[next];
+      commandQuery = '';
+      if (search) search.value = '';
       renderCommands();
       const focusTarget = tabs.querySelector(`button[data-group="${activeGroup}"]`);
       if (focusTarget) focusTarget.focus();
     });
+    search?.addEventListener('input', () => setCommandQuery(search.value));
+    search?.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      search.value = '';
+      setCommandQuery('');
+    });
+    $('#command-reset')?.addEventListener('click', () => {
+      if (search) {
+        search.value = '';
+        search.focus();
+      }
+      setCommandQuery('');
+    });
+    $('#command-grid')?.addEventListener('click', (event) => {
+      const toggle = event.target.closest('[data-command-toggle]');
+      if (!toggle) return;
+      const name = toggle.dataset.commandToggle;
+      if (expandedCommands.has(name)) expandedCommands.delete(name);
+      else expandedCommands.add(name);
+      renderCommands();
+      const nextButton = $$('.command-toggle').find((button) => button.dataset.commandToggle === name);
+      if (nextButton) nextButton.focus();
+      try {
+        const url = new URL(window.location.href);
+        url.hash = expandedCommands.has(name) ? `commands/${encodeURIComponent(name)}` : 'commands';
+        window.history.replaceState(null, '', url.toString());
+      } catch { /* ignore */ }
+    });
+    window.addEventListener('hashchange', focusCommandFromHash);
   }
+
 
   /* ---------------------------------------------------------------- copy */
   let toastTimer = null;
@@ -1115,34 +1308,6 @@
     map.forEach((_, section) => observer.observe(section));
   }
 
-  function wireCursor() {
-    if (reduceMotion || !window.matchMedia('(pointer: fine)').matches) return;
-    const glow = $('#cursor-glow');
-    if (!glow) return;
-    let x = -1000;
-    let y = -1000;
-    let visible = false;
-    let raf = null;
-    const paint = () => {
-      glow.style.left = `${x}px`;
-      glow.style.top = `${y}px`;
-      raf = null;
-    };
-    window.addEventListener('pointermove', (event) => {
-      x = event.clientX;
-      y = event.clientY;
-      if (!visible) {
-        visible = true;
-        glow.style.opacity = '1';
-      }
-      if (!raf) raf = requestAnimationFrame(paint);
-    }, { passive: true });
-    document.documentElement.addEventListener('mouseleave', () => {
-      visible = false;
-      glow.style.opacity = '0';
-    });
-  }
-
   function wireTerminalVisibility() {
     const terminal = $('#hero-terminal');
     if (!terminal || !('IntersectionObserver' in window)) return;
@@ -1162,10 +1327,67 @@
     });
   }
 
+  function wireLoopSwap() {
+    const root = $('#loop-swap');
+    if (!root) return;
+    const tabs = $$('.swap-tab', root);
+    let autoTimer = null;
+    const setMode = (mode) => {
+      root.dataset.mode = mode;
+      tabs.forEach((tab) => {
+        const active = tab.dataset.mode === mode;
+        tab.classList.toggle('active', active);
+        tab.setAttribute('aria-selected', String(active));
+        tab.tabIndex = active ? 0 : -1;
+      });
+    };
+    const stopAuto = () => {
+      if (autoTimer) {
+        window.clearTimeout(autoTimer);
+        autoTimer = null;
+      }
+    };
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => {
+        stopAuto();
+        setMode(tab.dataset.mode);
+      });
+      tab.addEventListener('keydown', (event) => {
+        let next = null;
+        if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
+        else if (event.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = tabs.length - 1;
+        if (next === null) return;
+        event.preventDefault();
+        stopAuto();
+        setMode(tabs[next].dataset.mode);
+        tabs[next].focus();
+      });
+    });
+    if (reduceMotion || !('IntersectionObserver' in window)) return;
+    let played = false;
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting || played) return;
+        played = true;
+        root.classList.add('is-resetting');
+        void root.offsetWidth;
+        setMode('before');
+        void root.offsetWidth;
+        root.classList.remove('is-resetting');
+        autoTimer = window.setTimeout(() => {
+          autoTimer = null;
+          if (root.dataset.mode === 'before') setMode('after');
+        }, 1600);
+        observer.disconnect();
+      });
+    }, { threshold: 0.35 });
+    observer.observe(root);
+  }
   /* ---------------------------------------------------------------- init */
   function init() {
     captureOriginals();
-    renderMarquee();
     wireMatrix();
     wireCommands();
     wireCopy();
@@ -1173,9 +1395,9 @@
     wireScroll();
     wireNav();
     wireActiveNav();
-    wireCursor();
     wireReveal();
     wireTerminalVisibility();
+    wireLoopSwap();
     initReel();
 
     $$('.term-tab').forEach((tab) => {
@@ -1187,6 +1409,7 @@
 
     const initial = readStoredLang();
     applyLanguage(initial);
+    focusCommandFromHash();
     if (initial === 'en') {
       // applyLanguage resets English from the captured DOM; the initial render is already correct.
       updateStatValues();
@@ -1196,7 +1419,13 @@
     if (terminalVisible) playTerminal(activeScene);
 
     $('#lang-toggle')?.addEventListener('click', () => {
-      applyLanguage(lang === 'zh' ? 'en' : 'zh');
+      const next = lang === 'zh' ? 'en' : 'zh';
+      applyLanguage(next);
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('lang', next);
+        window.history.replaceState(null, '', url.toString());
+      } catch { /* ignore */ }
     });
   }
 

@@ -31,7 +31,7 @@ Verification is done via:
 6. **Local mock ADT server** — offline end-to-end checks (no SAP needed)
 7. **Real SAP integration** — protocol-level verification against a live system (`tests/<run-id>-*` directories)
 8. **`npm run docs:check`** — 生成物（`docs/commands.md`、skill quick refs、命令索引）与命令 schema 一致，并跑 `scripts/check-docs.mjs`：wiki 命令页 frontmatter / 章节契约、相对链接死链、重复长行与重复表行、命令 `--help` 选项 ⊆ `--schema` 契约（已并入 `npm run verify`）
-9. **`npm run site:check`** — `site/assets/objects.js` 与 `docs/supported.md` 的类型矩阵一致（已并入 `npm run verify`）
+9. **`npm run site:check`** — `site/assets/objects.js` 与 `docs/supported.md` 的类型矩阵一致，`site/assets/commands.js` 与各命令的 `--schema --json` 契约一致（已并入 `npm run verify`）
 
 ## Test Layout
 
@@ -75,12 +75,13 @@ npm run docs:check   # 只校验不写；已并入 npm run verify，CI / 发布�
 项目主页源码在 `site/`，是无需构建的静态页面；`.github/workflows/pages.yml` 把该目录发布到 GitHub Pages（`https://chunrichi.github.io/abap-cli/`）。
 
 ```bash
-npm run site:data    # 从 docs/supported.md 生成 site/assets/objects.js
+npm run build && npm run site:data   # 生成 objects.js（类型矩阵）与 commands.js（命令 schema）
 npm run site:check   # 校验生成物；已并入 npm run verify
 python3 -m http.server 4173 --directory site   # 本地预览
 ```
 
 - 改 `docs/supported.md` 的类型矩阵后必须重跑 `site:data` 并提交 `site/assets/objects.js`。
+- 改命令 param schema 后必须重跑 `npm run build && npm run site:data` 并提交 `site/assets/commands.js`。
 - 新增类型时同步 `scripts/gen-site-data.mjs` 里的 `categoryByType`，否则生成器会直接报错。
 - 页面里的数字、矩阵和筛选都由这份生成数据驱动，不要手改 `objects.js`。
 
@@ -133,7 +134,7 @@ site/                     # GitHub Pages project page (static; deployed by .gith
 packs/                    # optional stage skill packs (not installed by default): <id>/pack.json + skills/ + agents/ + rules/
 skills/                   # core Agent layer: 6 development-oriented skills (shipped with npm)
 agents/                   # core agents/abap-developer.agent.md (shipped with npm)
-scripts/gen-site-data.mjs # docs/supported.md → site/assets/objects.js
+scripts/gen-site-data.mjs # docs/supported.md → objects.js；CLI --schema → commands.js
 ```
 
 ## ICF Service Development

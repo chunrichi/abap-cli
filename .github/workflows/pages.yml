@@ -1,8 +1,9 @@
 name: pages
 
 # Deploy the static project page to GitHub Pages.
-# Source: site/ (no build step). The object matrix is generated into
-# site/assets/objects.js by scripts/gen-site-data.mjs and checked by verify.
+# Source: site/ (no build step). The object matrix and command browser data are
+# generated into site/assets/{objects,commands}.js by scripts/gen-site-data.mjs
+# and checked by verify.
 on:
   push:
     branches: [main]

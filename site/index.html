@@ -4,17 +4,27 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>abap-cli — Vibe coding for ABAP</title>
-  <meta name="description" content="Pull SAP objects into your editor, edit them anywhere, and push back with locks, activation and transports handled. 50+ object types, JSON-first, agent-ready.">
+  <meta name="description" content="Pull SAP objects into your editor, edit them anywhere, and push back with locks, activation and transports handled. 52 object types, one CLI contract, agent-ready.">
   <meta name="theme-color" content="#f7f7f3">
   <link rel="canonical" href="https://chunrichi.github.io/abap-cli/">
+  <link rel="alternate" hreflang="en" href="https://chunrichi.github.io/abap-cli/">
+  <link rel="alternate" hreflang="zh-CN" href="https://chunrichi.github.io/abap-cli/?lang=zh">
+  <link rel="alternate" hreflang="x-default" href="https://chunrichi.github.io/abap-cli/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="abap-cli — Vibe coding for ABAP">
-  <meta property="og:description" content="Pull SAP objects into your editor. Let an agent run the loop. 50+ object types, one JSON contract.">
+  <meta property="og:description" content="Pull SAP objects into your editor. Let an agent run the loop. 52 object types, one CLI contract.">
   <meta property="og:url" content="https://chunrichi.github.io/abap-cli/">
   <meta property="og:site_name" content="abap-cli">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta property="og:image" content="https://chunrichi.github.io/abap-cli/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="abap-cli — Vibe coding for ABAP">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="abap-cli — Vibe coding for ABAP">
   <meta name="twitter:description" content="Pull SAP objects into your editor. Let an agent run the loop.">
+  <meta name="twitter:image" content="https://chunrichi.github.io/abap-cli/assets/og-card.png">
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
   <script>
     document.documentElement.classList.add('js');
@@ -70,7 +80,6 @@
   <a class="skip-link" href="#main" data-i18n="nav.skip">Skip to content</a>
   <div class="page-glow" aria-hidden="true"></div>
   <div class="page-grid" aria-hidden="true"></div>
-  <div class="cursor-glow" id="cursor-glow" aria-hidden="true"></div>
   <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
 
   <header class="site-header" id="site-header">
@@ -94,11 +103,11 @@
       </a>
 
       <nav class="nav-links" id="nav-links" aria-label="Primary">
-        <a href="#loop" data-i18n="nav.loop">The loop</a>
-        <a href="#features" data-i18n="nav.features">Features</a>
+        <a href="#loop" data-i18n="nav.loop">How it works</a>
         <a href="#types" data-i18n="nav.types">Object types</a>
         <a href="#commands" data-i18n="nav.commands">Commands</a>
         <a href="#architecture" data-i18n="nav.architecture">Architecture</a>
+        <a href="#trust" data-i18n="nav.trust">Security</a>
         <a href="https://github.com/chunrichi/abap-cli/tree/main/docs" target="_blank" rel="noreferrer" data-i18n="nav.docs">Docs</a>
       </nav>
 
@@ -165,7 +174,7 @@
             <li><strong data-stat="total">52</strong> <span data-i18n="hero.fact1">object types</span></li>
             <li><strong>39</strong> <span data-i18n="hero.fact2">commands</span></li>
             <li><strong>6</strong> <span data-i18n="hero.fact3">agent skills</span></li>
-            <li><strong>1</strong> <span data-i18n="hero.fact4">JSON contract</span></li>
+            <li><strong>1</strong> <span data-i18n="hero.fact4">output contract</span></li>
           </ul>
         </div>
 
@@ -178,10 +187,10 @@
               <span class="terminal-status"><i aria-hidden="true"></i><span data-i18n="terminal.connected">connected</span></span>
             </div>
             <div class="terminal-tabs" role="tablist" aria-label="Terminal demo">
-              <button class="term-tab active" type="button" role="tab" aria-selected="true" data-term="cli">CLI</button>
-              <button class="term-tab" type="button" role="tab" aria-selected="false" data-term="agent">Agent</button>
+              <button class="term-tab active" type="button" role="tab" aria-selected="true" data-term="cli"><span data-i18n="terminal.tabYou">You</span></button>
+              <button class="term-tab" type="button" role="tab" aria-selected="false" data-term="agent"><span data-i18n="terminal.tabAgent">Agent</span></button>
               <span class="term-tab-spacer"></span>
-              <span class="term-hint" data-i18n="terminal.auto">auto-playing</span>
+              <span class="term-hint" data-i18n="terminal.hint">same CLI · same text output</span>
             </div>
             <div class="terminal-body" id="terminal-body" aria-live="off"></div>
             <div class="terminal-foot">
@@ -209,30 +218,6 @@
       </div>
     </section>
 
-    <section class="stats-band" aria-label="Project stats">
-      <div class="shell stats-grid">
-        <div class="stat" data-reveal>
-          <strong><span data-count="52">52</span></strong>
-          <span data-i18n="stats.types">Object types</span>
-        </div>
-        <div class="stat" data-reveal style="--d:60ms">
-          <strong><span data-count="39">39</span></strong>
-          <span data-i18n="stats.commands">CLI commands</span>
-        </div>
-        <div class="stat" data-reveal style="--d:120ms">
-          <strong><span data-count="6">6</span></strong>
-          <span data-i18n="stats.skills">Agent skills</span>
-        </div>
-        <div class="stat" data-reveal style="--d:180ms">
-          <strong><span data-count="2">2</span></strong>
-          <span data-i18n="stats.channels">SAP channels · ADT + ICF</span>
-        </div>
-      </div>
-      <div class="marquee" aria-hidden="true">
-        <div class="marquee-track" id="type-marquee"></div>
-      </div>
-    </section>
-
     <section class="section" id="loop">
       <div class="shell">
         <div class="section-head split">
@@ -240,111 +225,96 @@
             <p class="eyebrow" data-i18n="loop.eyebrow">The loop</p>
             <h2 data-i18n-html="loop.title">Your editor is the new <span class="mark">SE80</span>.</h2>
           </div>
-          <p class="section-lede" data-reveal style="--d:80ms" data-i18n="loop.lede">A change used to mean a GUI tour. abap-cli turns it into a file edit and one push.</p>
+          <p class="section-lede" data-reveal style="--d:80ms" data-i18n-html="loop.lede">A change used to mean a GUI tour. abap-cli turns it into <strong>a file edit and one push</strong>.</p>
         </div>
 
-        <div class="compare-grid">
-          <article class="compare-card gui-card" data-reveal>
-            <header class="compare-head">
-              <span class="compare-label" data-i18n="loop.before">Without abap-cli</span>
-              <span class="compare-meta">SAP GUI</span>
-            </header>
-            <h3 data-i18n="loop.beforeTitle">One change, seven context switches.</h3>
-            <ol class="gui-steps">
-              <li><span>01</span><span data-i18n="loop.beforeStep1">Launch SAP GUI</span></li>
-              <li><span>02</span><span data-i18n="loop.beforeStep2">Open SE80 / SE11</span></li>
-              <li><span>03</span><span data-i18n="loop.beforeStep3">Find and lock the object</span></li>
-              <li><span>04</span><span data-i18n="loop.beforeStep4">Edit in the ABAP editor</span></li>
-              <li><span>05</span><span data-i18n="loop.beforeStep5">Save, check, activate</span></li>
-              <li><span>06</span><span data-i18n="loop.beforeStep6">Unlock and assign a transport</span></li>
-              <li><span>07</span><span data-i18n="loop.beforeStep7">Repeat for the next object</span></li>
-            </ol>
-            <footer class="compare-foot"><span class="cross" aria-hidden="true">×</span><span data-i18n="loop.beforeFoot">Every step is a context switch.</span></footer>
-          </article>
-
-          <article class="compare-card cli-card" data-reveal style="--d:90ms">
-            <header class="compare-head">
-              <span class="compare-label" data-i18n="loop.after">With abap-cli</span>
-              <span class="compare-meta">terminal</span>
-            </header>
-            <h3 data-i18n="loop.afterTitle">One file, one push.</h3>
-            <div class="mini-term" aria-hidden="true">
-              <p><span class="prompt">$</span> abap pull ZCL_MY_CLASS</p>
-              <p class="ok"><span class="tick">✓</span> 4 files → src/</p>
-              <p class="comment"># <span data-i18n="loop.afterComment">edit in any editor</span></p>
-              <p><span class="prompt">$</span> abap push src/zcl_my_class.clas.abap</p>
-              <p class="cont">  --tr DEVK900001</p>
-              <p class="ok"><span class="tick">✓</span> locked → written → activated → unlocked</p>
-              <p><span class="prompt">$</span> abap test ZCL_MY_CLASS</p>
-              <p class="ok"><span class="tick">✓</span> 12 tests passed</p>
+        <div class="loop-swap" id="loop-swap" data-mode="after" data-reveal>
+          <div class="loop-swap-bar">
+            <div class="swap-tabs" role="tablist" aria-label="Workflow comparison">
+              <button class="swap-tab" id="swap-tab-before" type="button" role="tab" aria-selected="false" aria-controls="swap-before" data-mode="before" tabindex="-1">
+                <span class="swap-dot" aria-hidden="true"></span>
+                <span data-i18n="loop.before">Without abap-cli</span>
+              </button>
+              <button class="swap-tab active" id="swap-tab-after" type="button" role="tab" aria-selected="true" aria-controls="swap-after" data-mode="after" tabindex="0">
+                <span class="swap-dot" aria-hidden="true"></span>
+                <span data-i18n="loop.after">With abap-cli</span>
+              </button>
             </div>
-            <footer class="compare-foot"><span class="check" aria-hidden="true">✓</span><span data-i18n="loop.afterFoot">Locks, activation and the transport are handled.</span></footer>
-            <div class="compare-metrics" aria-hidden="true">
-              <span><strong>2</strong><small data-i18n="loop.metricCommands">commands</small></span>
-              <span><strong>0</strong><small data-i18n="loop.metricGui">GUI screens</small></span>
-              <span><strong>1</strong><small data-i18n="loop.metricTransport">transport</small></span>
-            </div>
-          </article>
-        </div>
-
-        <div class="loop-panel" data-reveal>
-          <div class="loop-panel-head">
-            <div>
-              <p class="eyebrow" data-i18n="loop.pipelineEyebrow">The six-step loop</p>
-              <h3 data-i18n="loop.pipelineTitle">One file. Six moves. Repeat.</h3>
-            </div>
-            <p class="pipeline-note" data-i18n="loop.pipelineNote">Text for agents. JSON when scripts ask. Same loop for both.</p>
+            <span class="swap-hint" data-i18n="loop.swapHint">switch to compare</span>
           </div>
-          <ol class="pipeline">
-            <li class="pipe-step" data-reveal>
-              <span class="pipe-index">01</span>
-              <h4 data-i18n="loop.step1">Pull</h4>
-              <code>abap pull</code>
-              <p data-i18n="loop.step1Desc">Object → flat AFF files under src/.</p>
-            </li>
-            <li class="pipe-step" data-reveal style="--d:50ms">
-              <span class="pipe-index">02</span>
-              <h4 data-i18n="loop.step2">Edit</h4>
-              <code>your editor</code>
-              <p data-i18n="loop.step2Desc">Any editor, any agent, normal diffs.</p>
-            </li>
-            <li class="pipe-step" data-reveal style="--d:100ms">
-              <span class="pipe-index">03</span>
-              <h4 data-i18n="loop.step3">Check</h4>
-              <code>abap check</code>
-              <p data-i18n="loop.step3Desc">Syntax, ATC and local content before writing.</p>
-            </li>
-            <li class="pipe-step" data-reveal style="--d:150ms">
-              <span class="pipe-index">04</span>
-              <h4 data-i18n="loop.step4">Push</h4>
-              <code>abap push</code>
-              <p data-i18n="loop.step4Desc">Lock, write, activate, unlock in one transaction.</p>
-            </li>
-            <li class="pipe-step" data-reveal style="--d:200ms">
-              <span class="pipe-index">05</span>
-              <h4 data-i18n="loop.step5">Run</h4>
-              <code>abap run</code>
-              <p data-i18n="loop.step5Desc">Classrun or a public static method.</p>
-            </li>
-            <li class="pipe-step" data-reveal style="--d:250ms">
-              <span class="pipe-index">06</span>
-              <h4 data-i18n="loop.step6">Verify</h4>
-              <code>abap test</code>
-              <p data-i18n="loop.step6Desc">ABAP Unit results, exit codes, JSON.</p>
-            </li>
-          </ol>
+
+          <div class="swap-stage">
+            <article class="swap-pane swap-before" id="swap-before" role="tabpanel" aria-labelledby="swap-tab-before">
+              <header class="swap-head">
+                <div>
+                  <p class="swap-kicker"><span class="swap-tag">SAP GUI</span></p>
+                  <h3 data-i18n="loop.beforeTitle">One change, seven context switches.</h3>
+                </div>
+                <span class="swap-count"><strong>7</strong><small data-i18n="loop.beforeCount">steps</small></span>
+              </header>
+              <ol class="swap-gui-steps">
+                <li class="gui-step" style="--i:0"><span class="gui-step-no">01</span><span data-i18n="loop.beforeStep1">Launch SAP GUI</span></li>
+                <li class="gui-step" style="--i:1"><span class="gui-step-no">02</span><span data-i18n="loop.beforeStep2">Open the right transaction (SE80 / SE24 / SE38 / SE11)</span></li>
+                <li class="gui-step" style="--i:2"><span class="gui-step-no">03</span><span data-i18n="loop.beforeStep3">Enter change mode (object is locked)</span></li>
+                <li class="gui-step" style="--i:3"><span class="gui-step-no">04</span><span data-i18n="loop.beforeStep4">Edit the source or definition</span></li>
+                <li class="gui-step" style="--i:4"><span class="gui-step-no">05</span><span data-i18n="loop.beforeStep5">Save and choose a transport request</span></li>
+                <li class="gui-step" style="--i:5"><span class="gui-step-no">06</span><span data-i18n="loop.beforeStep6">Check syntax and activate</span></li>
+                <li class="gui-step" style="--i:6"><span class="gui-step-no">07</span><span data-i18n="loop.beforeStep7">Exit change mode (lock is released)</span></li>
+              </ol>
+              <footer class="swap-foot"><span class="cross" aria-hidden="true">×</span><span data-i18n="loop.beforeFoot">Every step is a context switch.</span></footer>
+            </article>
+
+            <article class="swap-pane swap-after" id="swap-after" role="tabpanel" aria-labelledby="swap-tab-after">
+              <header class="swap-head">
+                <div>
+                  <p class="swap-kicker"><span class="swap-tag">abap-cli</span></p>
+                  <h3 data-i18n="loop.afterTitle">One file, one push.</h3>
+                </div>
+              </header>
+              <div class="swap-after-grid">
+                <div class="swap-after-main">
+                  <ol class="cli-flow">
+                    <li style="--i:0"><span class="flow-index">01</span><div><strong data-i18n="loop.flowPull">Pull</strong><code>abap pull ZCL_MY_CLASS</code></div></li>
+                    <li style="--i:1"><span class="flow-index">02</span><div><strong data-i18n="loop.flowEdit">Edit</strong><code>src/zcl_my_class.clas.abap</code></div></li>
+                    <li style="--i:2"><span class="flow-index">03</span><div><strong data-i18n="loop.flowPush">Push</strong><code>abap push ... --tr DEVK900001 --yes</code></div></li>
+                  </ol>
+                  <div class="compare-outcome">
+                    <span class="check" aria-hidden="true">✓</span>
+                    <strong data-i18n="loop.afterFoot">Locks, activation and the transport are handled.</strong>
+                  </div>
+                </div>
+                <div class="swap-after-side">
+                  <div class="compare-metrics" aria-label="abap-cli by the numbers">
+                    <span><strong>2</strong><small data-i18n="loop.metricCommands">commands</small></span>
+                    <span><strong>0</strong><small data-i18n="loop.metricGui">GUI screens</small></span>
+                    <span><strong>1</strong><small data-i18n="loop.metricTransport">transport</small></span>
+                  </div>
+                  <div class="mini-term" aria-hidden="true">
+                    <p><span class="prompt">$</span> abap pull ZCL_MY_CLASS</p>
+                    <p class="ok">Pulled ZCL_MY_CLASS (CLAS):</p>
+                    <p class="ok cont">src/zcl_my_class.clas.abap</p>
+                    <p class="comment"># <span data-i18n="loop.afterComment">edit in any editor</span></p>
+                    <p><span class="prompt">$</span> abap push src/zcl_my_class.clas.abap --tr DEVK900001 --yes</p>
+                    <p class="ok">Pushed 1 file(s):</p>
+                    <p class="ok cont">src/zcl_my_class.clas.abap → activated</p>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
         </div>
+
       </div>
     </section>
 
     <section class="section features-section" id="features">
       <div class="shell">
-        <div class="section-head split">
-          <div data-reveal>
+        <div class="reel-head" data-reveal>
+          <div>
             <p class="eyebrow" data-i18n="features.eyebrow">Feature reel</p>
-            <h2 data-i18n-html="features.title">Watch the loop.<br>Less reading.</h2>
+            <h3 data-i18n-html="features.title">Watch the loop.<br>Less reading.</h3>
           </div>
-          <p class="section-lede" data-reveal style="--d:80ms" data-i18n="features.lede">Four short scenes show how files, channels, transports and agents fit together. Click a scene or let it play.</p>
+          <p class="reel-lede" data-i18n="features.lede">Four short scenes show how files, channels, transports and agents fit together. Click a scene or let it play.</p>
         </div>
 
         <div class="feature-reel" id="feature-reel" data-reveal>
@@ -367,27 +337,27 @@
             <div class="reel-copy">
               <div class="reel-copy-panel is-active" data-reel-copy="files">
                 <p class="reel-kicker" data-i18n="reel.kicker1">Local files · AFF flat layout</p>
-                <h3 data-i18n="reel.filesTitle">Edit ABAP like files.</h3>
+                <h4 data-i18n="reel.filesTitle">Edit ABAP like files.</h4>
                 <p data-i18n-html="reel.filesDesc">One <code>src/</code> tree, every artifact in the open. Edit in any editor, then let <code>abap push</code> handle lock → write → activate → unlock.</p>
                 <ul class="reel-chips"><li>src/</li><li>AFF</li><li>abap diff</li></ul>
               </div>
               <div class="reel-copy-panel" data-reel-copy="channels" hidden>
                 <p class="reel-kicker" data-i18n="reel.kicker2">Two channels · one CLI</p>
-                <h3 data-i18n="reel.channelsTitle">ADT for source. ICF for the rest.</h3>
+                <h4 data-i18n="reel.channelsTitle">ADT for source. ICF for the rest.</h4>
                 <p data-i18n-html="reel.channelsDesc">Standard ADT REST covers source objects. The bundled service under <code>/sap/abap_cli</code> adds DDIC, table data, reports and runtime reads.</p>
                 <ul class="reel-chips"><li>ADT</li><li>ICF</li><li>abap deploy --yes</li></ul>
               </div>
               <div class="reel-copy-panel" data-reel-copy="transports" hidden>
                 <p class="reel-kicker" data-i18n="reel.kicker3">Transports · built in</p>
-                <h3 data-i18n="reel.transportsTitle">One push, transport resolved.</h3>
+                <h4 data-i18n="reel.transportsTitle">One push, transport resolved.</h4>
                 <p data-i18n-html="reel.transportsDesc">Create, list, resolve and assign requests. <code>abap push</code> resolves per object or takes <code>--tr</code>.</p>
                 <ul class="reel-chips"><li>--tr</li><li>abap transport create</li><li>--dry-run</li></ul>
               </div>
               <div class="reel-copy-panel" data-reel-copy="agent" hidden>
                 <p class="reel-kicker" data-i18n="reel.kicker4">Agent loop · self-describing</p>
-                <h3 data-i18n="reel.agentsTitle">The CLI is the tool. The agent drives.</h3>
-                <p data-i18n-html="reel.agentsDesc">Agents discover flags from <code>--schema</code>, branch on <code>Error [&lt;CODE&gt;]:</code>, and recover without parsing prose.</p>
-                <ul class="reel-chips"><li>--schema</li><li>--json</li><li>exit 0–9</li></ul>
+                <h4 data-i18n="reel.agentsTitle">The CLI is the tool. The agent drives.</h4>
+                <p data-i18n-html="reel.agentsDesc">Agents read the compact default text, branch on <code>Error [&lt;CODE&gt;]:</code>, and recover without parsing prose. <code>--json</code> is for scripts.</p>
+                <ul class="reel-chips"><li>text-first</li><li>--schema</li><li>exit 0–9</li></ul>
               </div>
             </div>
 
@@ -429,7 +399,7 @@
                 <div class="flow-source">
                   <span class="flow-source-mark">$</span>
                   <div><strong>abap-cli</strong><small data-i18n="reel.oneSurface">one command surface</small></div>
-                  <span class="flow-checks"><i>--json</i><i>--schema</i></span>
+                  <span class="flow-checks"><i>text</i><i>--schema</i></span>
                 </div>
                 <div class="flow-wires" aria-hidden="true">
                   <span class="flow-wire adt"><i></i></span>
@@ -486,12 +456,14 @@
                     <span class="scene-tag">live</span>
                   </div>
                   <div class="agent-lines">
-                    <div class="agent-line prompt" style="--i:0"><span>$</span> abap pull ZCL_MY_CLASS --json</div>
-                    <div class="agent-line ok" style="--i:1">✓ { "status": "success", "files": 4 }</div>
-                    <div class="agent-line prompt" style="--i:2"><span>$</span> abap push src/zcl_my_class.clas.abap</div>
-                    <div class="agent-line err" style="--i:3">Error [NO_TRANSPORT]: No open transport</div>
+                    <div class="agent-line prompt" style="--i:0"><span>$</span> abap pull ZCL_MY_CLASS</div>
+                    <div class="agent-line ok" style="--i:1">Pulled ZCL_MY_CLASS (CLAS): src/zcl_my_class.clas.abap</div>
+                    <div class="agent-line prompt" style="--i:2"><span>$</span> abap push src/zcl_my_class.clas.abap --tr DEVK900001 --yes</div>
+                    <div class="agent-line err" style="--i:3">Error [NO_TRANSPORT]: No open transport request found for package ZDEV</div>
                     <div class="agent-line prompt" style="--i:4"><span>$</span> abap transport create "Feature work" --yes</div>
-                    <div class="agent-line ok" style="--i:5">✓ DEVK900001 → push activated · exit 0</div>
+                    <div class="agent-line ok" style="--i:5">Created transport request DEVK900123 ($TMP)</div>
+                    <div class="agent-line prompt" style="--i:6"><span>$</span> abap push src/zcl_my_class.clas.abap --tr DEVK900123 --yes</div>
+                    <div class="agent-line ok" style="--i:7">Pushed 1 file(s): src/zcl_my_class.clas.abap → activated (DEVK900123)</div>
                   </div>
                 </div>
                 <div class="agent-loop-row">
@@ -525,7 +497,7 @@
           <div class="agent-copy">
             <p class="eyebrow" data-i18n="agent.eyebrow">Designed for agents</p>
             <h2 data-i18n-html="agent.title">The CLI is the tool.<br>The agent is the driver.</h2>
-            <p data-i18n-html="agent.lede">The binary describes itself. Agents run the loop, branch on exit codes, and recover from <code>Error [&lt;CODE&gt;]:</code> without scraping docs.</p>
+            <p data-i18n-html="agent.lede">Default output is compact text built for agents: recover from <code>Error [&lt;CODE&gt;]:</code> and exit codes without parsing JSON. Add <code>--json</code> only when a script needs fields.</p>
             <ul class="check-list">
               <li><span class="check-bullet" aria-hidden="true">✓</span><span data-i18n-html="agent.bullet1"><strong>Self-describing.</strong> <code>abap &lt;cmd&gt; --schema --json</code> returns arguments, options, allowed values, examples and errors.</span></li>
               <li><span class="check-bullet" aria-hidden="true">✓</span><span data-i18n-html="agent.bullet2"><strong>Stable exits.</strong> Codes 0–9 map 1:1 to error categories, so retries and escalation are deterministic.</span></li>
@@ -565,31 +537,27 @@
           </div>
 
           <div class="agent-code">
-            <div class="code-tabs" role="tablist" aria-label="JSON output examples">
+            <div class="code-tabs" role="tablist" aria-label="Default text output examples">
               <button class="code-tab active" type="button" role="tab" aria-selected="true" data-code="success">success</button>
               <button class="code-tab" type="button" role="tab" aria-selected="false" data-code="error">error</button>
+              <span class="code-tabs-note" data-i18n="agent.outputNote">default text output</span>
               <span class="code-tab-spacer"></span>
-              <button class="copy-code" type="button" aria-label="Copy JSON example">
+              <button class="copy-code" type="button" aria-label="Copy output example">
                 <svg class="icon icon-xs" aria-hidden="true"><use href="#i-copy"/></svg>
                 <span data-i18n="common.copy">Copy</span>
               </button>
             </div>
-            <pre class="code-block" data-panel="success" id="agent-code-text"><code>{
-  <span class="j-key">"status"</span>: <span class="j-str">"success"</span>,
-  <span class="j-key">"data"</span>: {
-    <span class="j-key">"files"</span>: <span class="j-num">4</span>
-  }
-}</code></pre>
-            <pre class="code-block" data-panel="error" id="agent-code-error" hidden><code>{
-  <span class="j-key">"status"</span>: <span class="j-str">"error"</span>,
-  <span class="j-key">"error"</span>: {
-    <span class="j-key">"code"</span>: <span class="j-str">"NO_TRANSPORT"</span>,
-    <span class="j-key">"message"</span>: <span class="j-str">"No open transport. Create one or pass --tr."</span>,
-    <span class="j-key">"nextSteps"</span>: [
-      <span class="j-str">"abap transport create &quot;Feature work&quot; --yes"</span>
-    ]
-  }
-}</code></pre>
+            <pre class="code-block" data-panel="success" id="agent-code-text"><code><span class="t-prompt">$</span> abap pull ZCL_MY_CLASS
+Pulled ZCL_MY_CLASS (CLAS):
+  src/zcl_my_class.clas.json
+  src/zcl_my_class.clas.abap
+
+<span class="t-prompt">$</span> abap push src/zcl_my_class.clas.abap --tr DEVK900001 --yes
+Pushed 1 file(s):
+  src/zcl_my_class.clas.abap → activated (DEVK900001)</code></pre>
+            <pre class="code-block" data-panel="error" id="agent-code-error" hidden><code><span class="t-prompt">$</span> abap push src/zcl_my_class.clas.abap --tr DEVK900001 --yes
+<span class="t-error">Error [NO_TRANSPORT]: No open transport request found for package ZDEV</span>
+  Try: abap transport create "Feature work" --yes</code></pre>
             <div class="exit-strip" aria-label="Exit codes">
               <span class="exit-label" data-i18n="agent.exitLabel">exit codes</span>
               <span class="exit-chip"><b>0</b>success</span>
@@ -690,23 +658,37 @@
         <div class="section-head split">
           <div data-reveal>
             <p class="eyebrow" data-i18n="commands.eyebrow">Command surface</p>
-            <h2 data-i18n-html="commands.title">39 commands.<br>Every one speaks <span class="mark">JSON</span>.</h2>
+            <h2 data-i18n-html="commands.title">39 commands.<br>Every one self-describes.</h2>
           </div>
-          <p class="section-lede" data-reveal style="--d:80ms" data-i18n-html="commands.lede">Grouped by what you are doing, not by which SAP transaction you used to open. Every top-level command also answers <code>--schema --json</code>.</p>
+          <p class="section-lede" data-reveal style="--d:80ms" data-i18n-html="commands.lede">Search, expand and copy real flags and examples from each command's <code>--schema --json</code> contract.</p>
         </div>
 
         <div class="commands-shell" data-reveal>
           <div class="command-tabs" id="command-tabs" role="tablist" aria-label="Command groups"></div>
           <div class="command-panel">
             <div class="command-panel-head">
-              <h3 id="command-group-title">Setup &amp; connect</h3>
-              <p id="command-group-hint">Profiles, diagnostics and the bundled service.</p>
+              <div class="command-panel-title">
+                <h3 id="command-group-title">Setup &amp; connect</h3>
+                <p id="command-group-hint">Profiles, diagnostics and the bundled service.</p>
+              </div>
+              <label class="search-field command-search">
+                <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+                <input id="command-search" type="search" autocomplete="off" spellcheck="false" placeholder="Search commands or flags…" aria-label="Search commands">
+              </label>
             </div>
             <div class="command-grid" id="command-grid"></div>
-            <a class="text-link" href="https://github.com/chunrichi/abap-cli/blob/main/docs/commands.md" target="_blank" rel="noreferrer">
-              <span data-i18n="commands.full">Full command reference</span>
-              <svg class="icon icon-xs" aria-hidden="true"><use href="#i-arrow"/></svg>
-            </a>
+            <div class="command-empty" id="command-empty" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+              <p data-i18n="commands.empty">No commands match that search.</p>
+              <button type="button" class="text-btn" id="command-reset" data-i18n="commands.reset">Clear search</button>
+            </div>
+            <div class="command-panel-foot">
+              <span class="command-count" id="command-count">39 commands</span>
+              <a class="text-link" href="https://github.com/chunrichi/abap-cli/blob/main/docs/commands.md" target="_blank" rel="noreferrer">
+                <span data-i18n="commands.full">Full command reference</span>
+                <svg class="icon icon-xs" aria-hidden="true"><use href="#i-arrow"/></svg>
+              </a>
+            </div>
           </div>
         </div>
       </div>
@@ -749,7 +731,7 @@
                 </span>
                 <div><strong>abap-cli</strong><span>TypeScript · npm</span></div>
               </div>
-              <div class="arch-tags"><span>--json</span><span>--schema</span><span>transports</span><span>AFF</span></div>
+              <div class="arch-tags"><span>text</span><span>--json</span><span>--schema</span><span>transports</span></div>
             </div>
             <div class="arch-link-symbol" aria-hidden="true">⇄</div>
             <div class="arch-files">
@@ -779,7 +761,7 @@
 
           <div class="arch-sap">
             <span class="icon-badge dark"><svg class="icon" aria-hidden="true"><use href="#i-database"/></svg></span>
-            <div><strong data-i18n="arch.sap">Your SAP system</strong><span>S/4HANA · ECC · one deploy, then JSON all the way</span></div>
+            <div><strong data-i18n="arch.sap">Your SAP system</strong><span data-i18n="arch.sapDetail">S/4HANA · ECC · one deploy, then plain text all the way</span></div>
             <span class="arch-sap-badge">no middleware</span>
           </div>
         </div>
@@ -1025,6 +1007,7 @@ abap push src/zcl_my_class.clas.abap --tr DEVK900001</code>
     <div class="noscript">This page uses JavaScript for the animated terminal and the filterable object matrix. The full reference lives in the <a href="https://github.com/chunrichi/abap-cli/blob/main/docs/supported.md">documentation</a>.</div>
   </noscript>
   <script src="./assets/objects.js"></script>
+  <script src="./assets/commands.js"></script>
   <script src="./assets/app.js"></script>
 </body>
 </html>
