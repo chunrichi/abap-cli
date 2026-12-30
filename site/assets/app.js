@@ -47,7 +47,7 @@
     'stats.channels': 'SAP 通道 · ADT + ICF',
     'loop.eyebrow': '工作流',
     'loop.title': '你的编辑器，<br>就是新的 <span class="mark">SE80</span>。',
-    'loop.lede': '以前改一行 ABAP 要逛一圈 GUI：找对象、加锁、编辑、激活、解锁、找传输请求。abap-cli 把它压缩成一次文件编辑和一次 push。',
+    'loop.lede': '以前改一行 ABAP 要逛一圈 GUI；abap-cli 把它压缩成一次文件编辑和一次 push。',
     'loop.before': '没有 abap-cli',
     'loop.beforeTitle': '一次修改，七次上下文切换。',
     'loop.beforeStep1': '启动 SAP GUI',
@@ -67,7 +67,7 @@
     'loop.metricTransport': '传输请求',
     'loop.pipelineEyebrow': '六步循环',
     'loop.pipelineTitle': '一个文件。六步。重复。',
-    'loop.pipelineNote': '每条命令都说 JSON，所以同一套循环既给人用，也给 agent 用。',
+    'loop.pipelineNote': '默认文本给 agent，脚本需要时加 --json。人机同一套循环。',
     'loop.step1': '拉取',
     'loop.step1Desc': '对象 → 扁平 AFF 文件，落在 src/。',
     'loop.step2': '编辑',
@@ -80,27 +80,50 @@
     'loop.step5Desc': 'classrun 或 PUBLIC STATIC 方法。',
     'loop.step6': '验证',
     'loop.step6Desc': 'ABAP Unit 结果、退出码、JSON。',
-    'features.eyebrow': '引擎盖下面',
-    'features.title': '命令面很小，<br>管线很完整。',
-    'features.lede': '那些本来要围绕 ADT API 自己搭的东西：传输请求、激活、本地文件格式、schema，以及给 agent 的稳定契约。',
-    'features.card1Title': '契约天生面向 agent',
-    'features.card1Desc': '每条命令都说 <code>--json</code>；每个顶层命令都发布 <code>--schema</code>。稳定的退出码和错误类别让 agent 不用解析散文，也能正确恢复。',
-    'features.card2Title': '文件，而不是 GUI 会话',
-    'features.card2Desc': 'AFF 扁平布局：每个对象的一组产物直接放在 <code>src/</code>。命名空间对象用括号 token，<code>/UI2/CL_JSON</code> 变成 <code>(ui2)cl_json.clas.abap</code>。',
-    'features.card3Title': '两条通道，一个 CLI',
-    'features.card3Desc': '源对象走 ADT REST；DDIC、SICF、表数据和运行时读取走内置 ICF 服务，补上 ADT 没有的端点。',
-    'features.card4Title': '传输请求内置',
-    'features.card4Desc': '创建、列出、解析、分配传输请求。push 按对象解析；已经知道请求号时直接传 <code>--tr</code>。',
-    'features.card5Title': '默认安全',
-    'features.card5Desc': '只读命令保持只读。东西到 SAP 之前，<code>--dry-run</code>、<code>--check-only</code> 和 <code>--atomic</code> 已经就位。',
-    'features.card6Title': 'Agent 上下文，随包分发',
-    'features.card6Desc': 'npm 包自带 6 个渐进披露 skills 和 <code>abap-developer</code> agent 定义。可安装到 Claude、Copilot、Cursor 或中立的 <code>agents/</code> 布局。',
+    'features.eyebrow': '功能短片',
+    'features.title': '看它跑起来。<br>少读一点。',
+    'features.lede': '四个短片串起文件、双通道、传输请求与 agent 循环。点选场景，或让它自动播放。',
+    'reel.tab1': '文件',
+    'reel.tab2': '通道',
+    'reel.tab3': '传输',
+    'reel.tab4': 'Agent',
+    'reel.kicker1': '本地文件 · AFF 扁平布局',
+    'reel.filesTitle': '像改文件一样改 ABAP。',
+    'reel.filesDesc': '一个 <code>src/</code>，所有产物都在明面上。用任意编辑器修改，<code>abap push</code> 负责锁 → 写 → 激活 → 解锁。',
+    'reel.kicker2': '两条通道 · 一个 CLI',
+    'reel.channelsTitle': '源码走 ADT，其余走 ICF。',
+    'reel.channelsDesc': '标准 ADT REST 覆盖源对象；捆绑在 <code>/sap/abap_cli</code> 的服务补齐 DDIC、表数据、报表与运行时读取。',
+    'reel.kicker3': '传输请求 · 内置',
+    'reel.transportsTitle': '一次 push，传输请求自动落地。',
+    'reel.transportsDesc': '创建、列出、解析、分配传输请求。<code>abap push</code> 按对象解析，也可以直接传 <code>--tr</code>。',
+    'reel.kicker4': 'Agent 循环 · 自描述',
+    'reel.agentsTitle': 'CLI 是工具，agent 负责驱动。',
+    'reel.agentsDesc': 'agent 从 <code>--schema</code> 发现参数，按 <code>Error [&lt;CODE&gt;]:</code> 分支，不靠解析散文也能恢复。',
+    'reel.hint': '自动播放',
+    'reel.paused': '已暂停',
+    'reel.pause': '暂停',
+    'reel.play': '播放',
+    'reel.oneSurface': '一个命令入口',
+    'reel.adtLabel': '源对象',
+    'reel.adtDetail': '搜索 · 加锁 · 激活',
+    'reel.icfLabel': 'DDIC · 数据 · 运行时',
+    'reel.icfDetail': 'abap deploy --yes · 每个系统一次',
+    'reel.request': '传输请求',
+    'reel.requestCard': '请求',
+    'reel.requestName': '功能开发',
+    'reel.tStep1': '解析',
+    'reel.loop2': '发现',
+    'reel.loop3': '分支',
+    'reel.loop4': '恢复',
     'agent.eyebrow': '为 agent 设计',
     'agent.title': 'CLI 是工具。<br>Agent 负责驱动。',
-    'agent.lede': 'agent 从二进制本身发现命令面，用 <code>--json</code> 跑循环；SAP 拒绝时拿到的是可操作的错误码。不用爬文档，不用猜参数。',
+    'agent.lede': '二进制自己描述命令面。agent 跑循环、按退出码分支，用 <code>Error [&lt;CODE&gt;]:</code> 直接恢复，不用翻文档。',
     'agent.bullet1': '<strong>自描述。</strong> <code>abap &lt;cmd&gt; --schema --json</code> 返回参数、选项、允许值、示例和错误。',
     'agent.bullet2': '<strong>稳定退出码。</strong> 0–9 与错误类别一一对应，重试和升级路径是确定的。',
     'agent.bullet3': '<strong>渐进上下文。</strong> 6 个 skills 先按名称和描述加载，只有任务需要时才读正文。',
+    'agent.mcpTitle': '作为 MCP 服务器使用',
+    'agent.mcpDesc': '默认暴露 12 个只读 CLI 工具；加 <code>--allow-write</code> 启用写与执行工具。同一个 CLI，同一套契约。',
+    'agent.mcpLink': 'MCP 说明',
     'agent.exitLabel': '退出码',
     'types.eyebrow': '覆盖范围',
     'types.title': '<span data-stat="total">52</span> 种对象类型。一个扁平 <span class="mark">src/</span>。',
@@ -129,7 +152,7 @@
     'types.foot': '<strong>50</strong> 种可创建 · <strong>48</strong> 种可写 · <strong>2</strong> 种只读。矩阵由 <code>docs/supported.md</code> 生成。',
     'types.full': '完整类型参考',
     'commands.eyebrow': '命令面',
-    'commands.title': '32 个命令。<br>每一个都说 <span class="mark">JSON</span>。',
+    'commands.title': '39 个命令。<br>每一个都说 <span class="mark">JSON</span>。',
     'commands.lede': '按你要做的事分组，而不是按 SAP 事务码。每个顶层命令也支持 <code>--schema --json</code>。',
     'commands.full': '完整命令参考',
     'arch.eyebrow': '架构',
@@ -142,6 +165,26 @@
     'arch.icf': '内置 ABAP 服务',
     'arch.icfDesc': 'DDIC、SICF、表数据、报表、MIME 和运行时读取。',
     'arch.sap': '你的 SAP 系统',
+    'trust.eyebrow': '安全与边界',
+    'trust.title': '默认安全。<br>边界讲清楚。',
+    'trust.lede': '密码不进项目文件，守卫拦在每次写入之前。细节都在文档里。',
+    'trust.credTitle': '密码不落项目文件',
+    'trust.password': '密码',
+    'trust.keychain': 'OS keychain',
+    'trust.vault': '加密 vault',
+    'trust.never': '绝不写入',
+    'trust.credDesc': '密码写入 OS keychain，或在无头主机回退到 AES-256-GCM vault（<code>~/.abap-cli/vault/</code>，0600）——绝不进 <code>.abap.json</code>、<code>.env</code> 或日志。',
+    'trust.cred1': '环境变量覆盖（<code>SAP_URL</code>、<code>SAP_USER</code>、<code>SAP_PASSWORD</code> 等）仅运行时有效；只有显式 <code>--with-passwords</code> 才会导出密码。',
+    'trust.cred2': 'TLS 信任按 profile 管理（<code>--ca</code>；<code>--insecure</code> 仅供开发）。仅支持 basic 认证。',
+    'trust.limitsTitle': '边界，先讲清楚',
+    'trust.limit1': '<strong>仅 basic 认证</strong>——不支持 X.509 客户端证书、浏览器 SSO 或 Kerberos。',
+    'trust.limit2': '<strong>一次部署。</strong> DDIC、表数据、报表与 <code>run --method</code> 需要 <code>abap deploy</code>；较旧的 ECC 系统 ADT 端点更少。',
+    'trust.limit3': '<strong>通道有边界。</strong> SM59 只覆盖 HTTP 目标；<code>ENHO</code> / <code>ENHS</code> 只读拉取。textpool 写入取决于 ADT text-elements 端点。',
+    'trust.limit4': '<strong>不在范围：</strong>SAPscript / Smart Forms、Web Dynpro、BAdI、IDoc 与 workflow。',
+    'trust.credLink': '凭证配置参考',
+    'trust.secLink': '安全策略',
+    'trust.fullLink': '支持范围与注意事项',
+    'trust.matrixLink': '覆盖率矩阵',
     'start.eyebrow': '快速开始',
     'start.title': '从零开始，<br>第一次 push。',
     'start.lede': '需要 Node.js 22.23.4+（22 LTS）或 24.22.1+（24 LTS）、开启 ADT 的 SAP 系统，以及有开发权限的用户。密码写入 OS keychain，不落项目文件。',
@@ -172,6 +215,7 @@
     'footer.commands': '命令',
     'footer.types': '对象类型',
     'footer.architecture': '架构',
+    'footer.trust': '安全与限制',
     'footer.community': '社区',
     'footer.issues': 'Issues',
     'footer.contributing': '参与贡献',
@@ -237,9 +281,13 @@
     { group: 'setup', name: 'session', en: 'Inspect the cookie jar for the active profile.', zh: '查看当前 profile 的会话 cookie。' },
     { group: 'setup', name: 'deploy', en: 'Install or inspect the bundled ICF service; --dev installs the development tree.', zh: '安装或检查内置 ICF 服务；--dev 安装开发形态。' },
     { group: 'setup', name: 'whoami', en: 'Ask SAP who you really are — user, system, client and release.', zh: '由 SAP 返回真实登录身份：用户、系统、客户端与版本。' },
+    { group: 'setup', name: 'pack', en: 'Install optional local skill packs and track them in .abap/packs.json.', zh: '安装可选的本地技能包并记录到 .abap/packs.json。' },
+    { group: 'setup', name: 'mcp', en: 'Serve 19 curated tools to any MCP host over stdio (read-only by default).', zh: '通过 stdio 向任意 MCP 宿主暴露 19 个精选工具（默认只读）。' },
     { group: 'source', name: 'pull', en: 'Download an object, package or transport into flat AFF files.', zh: '把对象、包或传输请求下载为扁平 AFF 文件。' },
     { group: 'source', name: 'push', en: 'Lock, write, activate and unlock; resolves the transport per object.', zh: '加锁、写入、激活、解锁；按对象解析传输请求。' },
     { group: 'source', name: 'check', en: 'Syntax, local content or ATC before you write.', zh: '写入前做语法、本地内容或 ATC 检查。' },
+    { group: 'source', name: 'atc', en: "Read one ATC finding's ADT documentation on demand.", zh: '按需读取单条 ATC finding 的 ADT 说明文档。' },
+    { group: 'source', name: 'project', en: 'Deterministic quality gate: content, syntax, ATC and ABAP Unit.', zh: '确定性质量门禁：content、syntax、ATC 与 ABAP Unit。' },
     { group: 'source', name: 'diff', en: 'Read-only local ↔ SAP comparison.', zh: '只读比较本地与 SAP。' },
     { group: 'source', name: 'status', en: 'See which local objects differ from SAP.', zh: '查看哪些本地对象与 SAP 不一致。' },
     { group: 'source', name: 'create', en: 'Create and activate source or data-driven objects; local drafts off SAP.', zh: '创建并激活源对象或数据驱动对象；可离线生成本地草稿。' },
@@ -251,6 +299,9 @@
     { group: 'explore', name: 'list', en: 'List the objects in a package.', zh: '列出某个包里的对象。' },
     { group: 'explore', name: 'tcode', en: 'Resolve a transaction code to its entry program and screen.', zh: '把事务码解析成入口程序和屏幕。' },
     { group: 'explore', name: 'dumps', en: 'List recent ST22 runtime dumps.', zh: '列出最近的 ST22 运行时 dump。' },
+    { group: 'explore', name: 'traces', en: 'Read ABAP Profiler (SAT) runs, statements and DB accesses.', zh: '只读 ABAP Profiler（SAT）运行、语句与 DB 访问。' },
+    { group: 'explore', name: 'screens', en: 'List Dynpro screens and titles, with optional field/flow detail.', zh: '列出 Dynpro 屏幕与标题，可读取字段与流逻辑。' },
+    { group: 'explore', name: 'analyze', en: 'Offline source facts with line evidence: calls, tables, authorities.', zh: '离线源码事实（带行号证据）：调用、表、权限检查。' },
     { group: 'explore', name: 'select', en: 'Read-only table query — the SE16N equivalent.', zh: '只读表查询，等价于 SE16N。' },
     { group: 'explore', name: 'fields', en: 'List table or view fields, or reverse-look-up a field name.', zh: '列出表 / 视图字段，或按字段名反查。' },
     { group: 'explore', name: 'types', en: 'Print the CLI type ↔ TADIR / DDIC mapping, offline.', zh: '离线打印 CLI 类型 ↔ TADIR / DDIC 映射。' },
@@ -324,6 +375,7 @@
     renderCategories();
     renderMatrix();
     renderCommands();
+    syncReelControls();
     try { localStorage.setItem('abap-site-lang', lang); } catch { /* ignore */ }
   }
 
@@ -783,6 +835,192 @@
     }
   }
 
+  /* ---------------------------------------------------------------- feature reel */
+  const REEL_MS = 6500;
+  const reel = {
+    root: null,
+    tabs: [],
+    scenes: [],
+    copies: [],
+    index: 0,
+    userPaused: false,
+    visible: false,
+    remaining: REEL_MS,
+    startedAt: 0,
+    timer: null,
+    running: false,
+  };
+
+  function updateReelDom() {
+    const current = reel.tabs[reel.index]?.dataset.reel;
+    reel.tabs.forEach((tab, index) => {
+      const active = index === reel.index;
+      tab.classList.toggle('active', active);
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+    });
+    reel.scenes.forEach((scene) => {
+      const active = scene.dataset.reelScene === current;
+      scene.classList.toggle('is-active', active);
+      scene.hidden = !active;
+    });
+    reel.copies.forEach((panel) => {
+      const active = panel.dataset.reelCopy === current;
+      panel.classList.toggle('is-active', active);
+      panel.hidden = !active;
+    });
+  }
+
+  function restartReelProgress() {
+    const bar = $('#reel-progress');
+    if (!bar) return;
+    bar.classList.remove('run');
+    void bar.offsetWidth;
+    bar.classList.add('run');
+  }
+
+  function stopReelTimer() {
+    if (reel.running) {
+      reel.remaining = Math.max(0, reel.remaining - (performance.now() - reel.startedAt));
+      window.clearTimeout(reel.timer);
+      reel.timer = null;
+      reel.running = false;
+    }
+    if (reel.root) reel.root.classList.add('is-paused');
+  }
+
+  function startReelTimer() {
+    const root = reel.root;
+    if (!root) return;
+    if (reduceMotion || reel.userPaused || !reel.visible) {
+      root.classList.add('is-paused');
+      return;
+    }
+    if (reel.running) return;
+    if (reel.remaining <= 0) reel.remaining = REEL_MS;
+    reel.running = true;
+    root.classList.remove('is-paused');
+    reel.startedAt = performance.now();
+    reel.timer = window.setTimeout(() => {
+      reel.timer = null;
+      reel.running = false;
+      showReel((reel.index + 1) % reel.tabs.length);
+    }, reel.remaining);
+  }
+
+  function showReel(index) {
+    if (!reel.tabs.length) return;
+    window.clearTimeout(reel.timer);
+    reel.timer = null;
+    reel.running = false;
+    reel.index = ((index % reel.tabs.length) + reel.tabs.length) % reel.tabs.length;
+    reel.remaining = REEL_MS;
+    updateReelDom();
+    restartReelProgress();
+    startReelTimer();
+  }
+
+  function syncReelControls() {
+    const root = reel.root;
+    if (!root) return;
+    const label = $('#reel-pause-label');
+    const button = $('#reel-pause');
+    const hint = $('.reel-hint', root);
+    const zh = lang === 'zh';
+    const paused = zh ? ZH['reel.paused'] : 'paused';
+    const playing = zh ? ZH['reel.hint'] : 'auto-playing';
+    if (label) {
+      label.textContent = zh
+        ? (reel.userPaused ? ZH['reel.play'] : ZH['reel.pause'])
+        : (reel.userPaused ? 'Play' : 'Pause');
+    }
+    if (button) {
+      button.setAttribute('aria-label', label ? label.textContent : '');
+      button.classList.toggle('is-paused', reel.userPaused);
+      button.hidden = reduceMotion;
+    }
+    if (hint) {
+      hint.textContent = reel.userPaused ? paused : playing;
+      hint.hidden = reduceMotion;
+    }
+  }
+
+  function initReel() {
+    const root = $('#feature-reel');
+    if (!root) return;
+    reel.root = root;
+    reel.tabs = $$('.reel-tab', root);
+    reel.scenes = $$('[data-reel-scene]', root);
+    reel.copies = $$('[data-reel-copy]', root);
+    if (!reel.tabs.length) return;
+    reel.index = Math.max(0, reel.tabs.findIndex((tab) => tab.classList.contains('active')));
+    reel.remaining = REEL_MS;
+
+    const selectTab = (index, focus) => {
+      const next = (index + reel.tabs.length) % reel.tabs.length;
+      reel.index = next;
+      reel.remaining = REEL_MS;
+      updateReelDom();
+      restartReelProgress();
+      if (focus) reel.tabs[next].focus();
+      if (reduceMotion) return;
+      window.clearTimeout(reel.timer);
+      reel.timer = null;
+      reel.running = false;
+      startReelTimer();
+    };
+
+    reel.tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => selectTab(index, false));
+      tab.addEventListener('keydown', (event) => {
+        let next = null;
+        if (event.key === 'ArrowRight') next = (reel.index + 1) % reel.tabs.length;
+        else if (event.key === 'ArrowLeft') next = (reel.index - 1 + reel.tabs.length) % reel.tabs.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = reel.tabs.length - 1;
+        if (next === null) return;
+        event.preventDefault();
+        selectTab(next, true);
+      });
+    });
+
+    $('#reel-pause')?.addEventListener('click', () => {
+      if (reduceMotion) return;
+      reel.userPaused = !reel.userPaused;
+      if (reel.userPaused) stopReelTimer();
+      else startReelTimer();
+      syncReelControls();
+    });
+
+    updateReelDom();
+    restartReelProgress();
+    if (reduceMotion) {
+      root.classList.add('is-static');
+      syncReelControls();
+      return;
+    }
+    syncReelControls();
+    root.classList.add('is-paused');
+
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver((entries) => {
+        const entry = entries[0];
+        reel.visible = Boolean(entry && entry.isIntersecting);
+        if (reel.visible) startReelTimer();
+        else stopReelTimer();
+      }, { threshold: 0.25 });
+      observer.observe(root);
+    } else {
+      reel.visible = true;
+      startReelTimer();
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopReelTimer();
+      else if (reel.visible) startReelTimer();
+    });
+  }
+
   /* ---------------------------------------------------------------- reveal */
   function wireReveal() {
     const nodes = $$('[data-reveal]');
@@ -938,6 +1176,7 @@
     wireCursor();
     wireReveal();
     wireTerminalVisibility();
+    initReel();
 
     $$('.term-tab').forEach((tab) => {
       tab.addEventListener('click', () => setTerminalTab(tab.dataset.term));
