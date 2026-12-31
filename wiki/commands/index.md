@@ -18,7 +18,7 @@ Per-command knowledge pages (prerequisites, gotchas, real-system evidence) live 
 | `abap atc` | [atc.md](atc.md) | Read one ATC finding documentation page by its ADT URI (read-only) |
 | `abap test` | [test.md](test.md) | Run ABAP Unit tests for an object (read-only) |
 | `abap search` | [search.md](search.md) | Search for ABAP objects in SAP system |
-| `abap create` | [create.md](create.md) | Create a new ABAP object (CLAS, INTF, PROG, FUGR, DEVC, DDIC, HTTP, TRAN, VIEW, SHLP, XSLT, CDS, AFF) |
+| `abap create` | [create.md](create.md) | Create a new ABAP object (source, DDIC, CDS/RAP, ICF services, AFF JSON types) |
 | `abap status` | [status.md](status.md) | Show local vs SAP sync status |
 | `abap transport` | [transport.md](transport.md) | Manage transport requests |
 | `abap deploy` | [deploy.md](deploy.md) | Deploy bundled ICF ABAP service to SAP |

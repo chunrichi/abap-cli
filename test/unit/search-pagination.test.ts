@@ -109,4 +109,38 @@ describe('abap search pagination', () => {
     expect(searchObject).toHaveBeenCalledWith('*ZPAGE*', undefined, SEARCH_EXACT_SCAN_LIMIT);
     expect(json.data.items.map((i: { name: string }) => i.name)).toEqual(['ZPAGE']);
   });
+
+  it('normalizes non-string search result fields instead of crashing', async () => {
+    searchObject.mockImplementationOnce(async () => [
+      {
+        'adtcore:name': 12345,
+        'adtcore:type': { bad: true },
+        'adtcore:uri': null,
+        'adtcore:description': 7,
+        'adtcore:packageName': ['ZPKG'],
+      },
+      {
+        'adtcore:name': 'ZPAGE_OK',
+        'adtcore:type': 'PROG/P',
+        'adtcore:uri': '/sap/bc/adt/programs/programs/zpage_ok',
+        'adtcore:description': 'ok',
+        'adtcore:packageName': '$TMP',
+      },
+    ]);
+    const program = makeProgram();
+    registerSearchCommand(program);
+    const res = await runCommand(program, ['search', 'ZPAGE', '--json']);
+    const { json, exitCode } = parseJsonOutput(res);
+    expect(exitCode).toBeUndefined();
+    expect(json.status).toBe('success');
+    expect(json.data.items[0]).toMatchObject({
+      name: '12345',
+      type: '',
+      category: '',
+      uri: '',
+      description: '7',
+      packageName: '',
+    });
+    expect(json.data.items[1]).toMatchObject({ name: 'ZPAGE_OK', type: 'PROG/P' });
+  });
 });

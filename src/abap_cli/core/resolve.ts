@@ -4,6 +4,7 @@ import { getObjectPartsWithMeta, type ObjectPart } from '../formats/object-parts
 import { resolveFugrMemberSource } from '../formats/fugr-layout.js';
 import { toCanonicalFuncSource } from '../formats/func-pseudo.js';
 import { SEARCH_RESULT_LIMIT } from './limits.js';
+import { asSearchString } from './search-result.js';
 
 export interface ResolvedObject {
   name: string;
@@ -34,7 +35,7 @@ export async function resolveObject(
     // Real ADT needs wildcards; fall back to *NAME* so exact objects resolve.
     results = await client.searchObject(`*${normalized}*`, type, SEARCH_RESULT_LIMIT);
   }
-  const matches = results.filter((r) => r['adtcore:name'] === normalized);
+  const matches = results.filter((r) => asSearchString(r['adtcore:name']).toUpperCase() === normalized);
   if (matches.length === 0) {
     throw new CliError('OBJECT_NOT_FOUND', `Object ${normalized} not found in system`, {
       details: { object: normalized },
@@ -45,12 +46,22 @@ export async function resolveObject(
   if (matches.length > 1 && !type) {
     throw new CliError('AMBIGUOUS_OBJECT', `Object ${normalized} matches multiple types; specify --type`, {
       object: normalized,
-      types: matches.map((m) => m['adtcore:type']),
+      types: matches.map((m) => asSearchString(m['adtcore:type'])),
     });
   }
   // matches.length > 0 guaranteed by the checks above
   const hit = matches[0]!;
-  return { name: hit['adtcore:name'], type: hit['adtcore:type'], objectUrl: hit['adtcore:uri'], packageName: hit['adtcore:packageName'], parts: [] };
+  const hitName = asSearchString(hit['adtcore:name']);
+  const hitType = asSearchString(hit['adtcore:type']);
+  const hitUrl = asSearchString(hit['adtcore:uri']);
+  const hitPackage = asSearchString(hit['adtcore:packageName']);
+  return {
+    name: hitName || normalized,
+    type: hitType,
+    objectUrl: hitUrl,
+    ...(hitPackage ? { packageName: hitPackage } : {}),
+    parts: [],
+  };
 }
 
 /** Fetch all source parts (class includes or the single main part) of an object. */

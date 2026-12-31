@@ -21,6 +21,7 @@ import type { ErrorCode } from '../../output/error-codes.js';
 import { collectWarning } from '../../output/meta.js';
 import { toOutputPath } from '../../core/path-output.js';
 import type { PullEntry, PullOptions, PullResult } from './pull-shared.js';
+import { asSearchString } from '../../core/search-result.js';
 
 export interface TextpoolPullOutcome {
   route: TextpoolRoute;
@@ -52,6 +53,64 @@ function appendPaths(current: unknown, extra: string[]): unknown {
   if (typeof current === 'number') return current + extra.length;
   if (extra.length === 0) return current;
   return extra;
+}
+
+
+type TextpoolPullElement = {
+  id: string;
+  text: string;
+  maxLength?: number;
+  ddicReference?: string;
+};
+
+interface TextpoolElementLike {
+  id?: unknown;
+  text?: unknown;
+  maxLength?: unknown;
+  ddicReference?: unknown;
+}
+
+function normalizeTextpoolElements(raw: readonly TextpoolElementLike[] | undefined): TextpoolPullElement[] {
+  const out: TextpoolPullElement[] = [];
+  for (const element of raw ?? []) {
+    const id = asSearchString(element?.id);
+    const text = asSearchString(element?.text);
+    if (!id) continue;
+    const ddicReference = asSearchString(element.ddicReference);
+    out.push({
+      id,
+      text,
+      ...(typeof element.maxLength === 'number' ? { maxLength: element.maxLength } : {}),
+      ...(ddicReference ? { ddicReference } : {}),
+    });
+  }
+  return out;
+}
+
+type IcfTextpoolRead =
+  | { kind: 'ok'; elements: TextpoolPullElement[] }
+  | { kind: 'missing' }
+  | { kind: 'unavailable' }
+  | { kind: 'error'; code: string; message: string };
+
+async function readIcfTextpool(
+  icf: IcfClient | undefined,
+  category: string,
+  objectName: string,
+  objType: string,
+): Promise<IcfTextpoolRead> {
+  if (!icf || typeof icf.getTextpool !== 'function') return { kind: 'unavailable' };
+  try {
+    const resp = await icf.getTextpool<{ elements?: TextpoolElementLike[] }>(category, objectName, objType);
+    if (resp.status !== 'success' || !resp.data) {
+      const code = resp.error?.code;
+      if (code === 'TEXTPOOL_OBJECT_NOT_FOUND') return { kind: 'missing' };
+      return { kind: 'error', code: (code as string | undefined) ?? 'SAP_ERROR', message: resp.error?.message ?? 'textpool read failed' };
+    }
+    return { kind: 'ok', elements: normalizeTextpoolElements(resp.data.elements) };
+  } catch (error: unknown) {
+    return { kind: 'error', code: errorCodeOf(error), message: errorMessage(error) };
+  }
 }
 
 /**
@@ -98,15 +157,20 @@ export async function pullTextpoolForObject(args: {
     { adt: 'headings', file: 'headings' },
   ];
   let icf = args.icf;
-  if (route === 'icf') {
-    if (!icf || typeof icf.getTextpool !== 'function') {
+  let icfTried = Boolean(icf);
+  const ensureIcf = async (): Promise<IcfClient | undefined> => {
+    if (!icfTried) {
+      icfTried = true;
       try {
         icf = await IcfClient.create();
       } catch {
         icf = undefined;
       }
     }
-    if (!icf || typeof icf.getTextpool !== 'function') return outcome;
+    return icf && typeof icf.getTextpool === 'function' ? icf : undefined;
+  };
+  if (route === 'icf') {
+    if (!(await ensureIcf())) return outcome;
   } else if (typeof client.getTextElements !== 'function') {
     return outcome;
   }
@@ -123,34 +187,41 @@ export async function pullTextpoolForObject(args: {
       continue;
     }
 
-    let elements: Array<{ id: string; text: string }>;
+    let elements: TextpoolPullElement[];
     if (route === 'adt') {
       try {
         const res = await client.getTextElements(objType, objectName, adtCat);
-        elements = (res.textElements ?? []).map((e) => ({ id: e.id, text: e.text }));
+        elements = normalizeTextpoolElements(res.textElements as TextpoolElementLike[] | undefined);
       } catch (error: unknown) {
         if (isNotFoundTextpoolError(error)) {
-          markCategoryMissing(outcome, objectName, objType, fileCat, outPath);
-          continue;
-        }
-        markCategoryFailed(outcome, objectName, objType, outPath, errorCodeOf(error), errorMessage(error));
-        continue;
-      }
-    } else {
-      try {
-        const resp = await icf!.getTextpool<{ elements?: Array<{ id: string; text: string }> }>(fileCat, objectName, objType);
-        if (resp.status !== 'success' || !resp.data) {
-          const code = resp.error?.code;
-          if (code === 'TEXTPOOL_OBJECT_NOT_FOUND') {
+          // The ADT text-elements resource can answer 404 even when the
+          // capability probe saw it; fall back to the bundled ICF endpoint.
+          const fallback = await readIcfTextpool(await ensureIcf(), fileCat, objectName, objType);
+          if (fallback.kind === 'ok') {
+            elements = fallback.elements;
+            outcome.route = 'icf';
+            outcome.writable = false;
+          } else if (fallback.kind === 'error') {
+            markCategoryFailed(outcome, objectName, objType, outPath, fallback.code as ErrorCode, fallback.message);
+            continue;
+          } else {
             markCategoryMissing(outcome, objectName, objType, fileCat, outPath);
             continue;
           }
-          markCategoryFailed(outcome, objectName, objType, outPath, (code as ErrorCode | undefined) ?? 'SAP_ERROR', resp.error?.message ?? 'textpool read failed');
+        } else {
+          markCategoryFailed(outcome, objectName, objType, outPath, errorCodeOf(error), errorMessage(error));
           continue;
         }
-        elements = (resp.data.elements ?? []).map((e) => ({ id: e.id, text: e.text }));
-      } catch (error: unknown) {
-        markCategoryFailed(outcome, objectName, objType, outPath, errorCodeOf(error), errorMessage(error));
+      }
+    } else {
+      const read = await readIcfTextpool(await ensureIcf(), fileCat, objectName, objType);
+      if (read.kind === 'ok') {
+        elements = read.elements;
+      } else if (read.kind === 'error') {
+        markCategoryFailed(outcome, objectName, objType, outPath, read.code as ErrorCode, read.message);
+        continue;
+      } else {
+        markCategoryMissing(outcome, objectName, objType, fileCat, outPath);
         continue;
       }
     }

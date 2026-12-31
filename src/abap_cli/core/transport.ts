@@ -14,6 +14,13 @@ export function isLocalPackageName(packageName: string | undefined | null): bool
   return (packageName ?? '').trim().startsWith('$');
 }
 
+/** Normalize a transport metadata value that may arrive with a non-string type. */
+export function asTransportString(value: unknown): string {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  return '';
+}
+
 /**
  * The transport request to attach to a write: `$`-prefixed local packages are
  * transport-free, so a stray `--tr` is dropped instead of reaching the wire
@@ -51,27 +58,29 @@ export async function resolveTransport(
   const wanted = user.trim().toUpperCase();
   const result = await client.userTransports(user);
   type ModifiableRequest = {
-    'tm:number'?: string;
-    'tm:owner'?: string;
-    tasks?: { 'tm:number'?: string; 'tm:owner'?: string }[];
+    'tm:number'?: unknown;
+    'tm:owner'?: unknown;
+    tasks?: { 'tm:number'?: unknown; 'tm:owner'?: unknown }[];
   };
+  const upper = (value: unknown): string => asTransportString(value).trim().toUpperCase();
   let fallback: string | undefined;
   for (const target of [...result.workbench, ...result.customizing]) {
     const modifiable = (target.modifiable ?? []) as unknown as ModifiableRequest[];
     for (const request of modifiable) {
-      const number = request['tm:number'];
+      const number = asTransportString(request['tm:number']).trim();
       if (!number) continue;
       fallback ??= number;
-      const owner = (request['tm:owner'] ?? '').trim().toUpperCase();
-      if (owner === wanted) return number;
-      // Request owned by someone else: the current user's own task under it is
-      // the valid corrNr for writes, not the foreign request number.
+      const owner = upper(request['tm:owner']);
+      // Prefer the current user's own modifiable task inside the request: the
+      // transport task — not the enclosing request header — is the corrNr SAP
+      // expects for writes, including requests owned by another user.
       for (const task of request.tasks ?? []) {
-        const taskNumber = task['tm:number'];
-        if (taskNumber && (task['tm:owner'] ?? '').trim().toUpperCase() === wanted) {
+        const taskNumber = asTransportString(task['tm:number']).trim();
+        if (taskNumber && upper(task['tm:owner']) === wanted) {
           return taskNumber;
         }
       }
+      if (owner === wanted) return number;
     }
   }
   if (fallback) return fallback;
@@ -89,14 +98,19 @@ export async function resolveTransport(
  * fall back to the first entry when no owner is reported.
  */
 export function pickCurrentUserTransport(
-  transports: readonly { TRKORR?: string; AS4USER?: string }[] | undefined,
+  transports: readonly { TRKORR?: unknown; AS4USER?: unknown }[] | undefined,
   user: string,
 ): string | undefined {
-  const list = (transports ?? []).filter((entry) => Boolean(entry?.TRKORR));
+  const list = (transports ?? [])
+    .map((entry) => ({
+      number: asTransportString(entry?.TRKORR).trim(),
+      owner: asTransportString(entry?.AS4USER).trim().toUpperCase(),
+    }))
+    .filter((entry) => entry.number !== '');
   const wanted = user.trim().toUpperCase();
   if (wanted) {
-    const own = list.find((entry) => (entry.AS4USER ?? '').trim().toUpperCase() === wanted);
-    if (own?.TRKORR) return own.TRKORR;
+    const own = list.find((entry) => entry.owner === wanted);
+    if (own) return own.number;
   }
-  return list[0]?.TRKORR;
+  return list[0]?.number;
 }

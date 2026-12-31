@@ -19,6 +19,7 @@ import { resolveFile } from '../../formats/file-resolver.js';
 import { readAbapFile } from '../../formats/abap-source.js';
 import { resolveLocalTargets } from '../../core/local-targets.js';
 import { resolveObject, resolveSourceTarget, validateLocalFile } from '../../core/resolve.js';
+import { asSearchString } from '../../core/search-result.js';
 import { toOutputPath, toRelativeOutputPath } from '../../core/path-output.js';
 import { runAtcCheck } from './atc.js';
 
@@ -364,14 +365,14 @@ async function describeRepositoryName(
     // DEVCLASS is both a data element and an authorization object), and the
     // type-relevant ones must not be hidden behind an unrelated first hit.
     const hits = await client.searchObject(`${token}*`, undefined, 20);
-    const exact = hits.filter((h) => String(h['adtcore:name'] ?? '').toUpperCase() === token);
+    const exact = hits.filter((h) => asSearchString(h['adtcore:name']).toUpperCase() === token);
     if (exact.length > 0) {
       const preferred = ['DTEL', 'TTYP', 'TABL', 'STRU', 'DOMA', 'VIEW', 'INTF', 'CLAS', 'PROG', 'FUGR'];
       const rank = (type: string): number => {
         const i = preferred.findIndex((p) => type.startsWith(p));
         return i < 0 ? preferred.length : i;
       };
-      const types = [...new Set(exact.map((h) => String(h['adtcore:type'] ?? '')))].sort(
+      const types = [...new Set(exact.map((h) => asSearchString(h['adtcore:type'])))].sort(
         (a, b) => rank(a) - rank(b) || a.localeCompare(b),
       );
       return `exists in this system as ${token} (${types.slice(0, 3).join(', ')}) — the rejection is a release/kernel limitation, not a typo`;
@@ -379,7 +380,7 @@ async function describeRepositoryName(
     if (hits.length > 0) {
       const nearest = hits
         .slice(0, 3)
-        .map((h) => `${h['adtcore:name']} (${h['adtcore:type']})`)
+        .map((h) => `${asSearchString(h['adtcore:name'])} (${asSearchString(h['adtcore:type'])})`)
         .join(', ');
       return `no exact match; nearest names: ${nearest}`;
     }

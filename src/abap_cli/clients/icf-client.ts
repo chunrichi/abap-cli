@@ -35,6 +35,7 @@ export class IcfClient {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
         'sap-client': config.sap.client,
+        ...(config.sap.language ? { 'sap-language': config.sap.language } : {}),
         ...(auth.options.headers ?? {}),
       },
       httpsAgent: auth.options.httpsAgent,

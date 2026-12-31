@@ -212,12 +212,12 @@ export async function pushFugrOne(
         );
       }
       onStage('activate');
+      const isInclude = !isFunc && target.objectUrl.replace(/\/+$/, '') !== object.objectUrl.replace(/\/+$/, '');
       try {
-        // Function-module activation goes through `activateAll` on the FM
-        // child (with parent URI = the group); non-FM pushes use the
-        // existing single-object activate, which routes through the array
-        // overload internally (see AdtClientWrapper#activate).
-        // `requireExecuted` hard-fails the HTTP-200 silent no-op on push.
+        // Sub-objects are independent ADT activation items: function modules
+        // and includes activate their child URI (with the group as parent).
+        // Activating only the group main URI leaves an edited include
+        // written-but-inactive (SAP answers activationExecuted=false).
         const activation = isFunc
           ? await client.activateAll(
               [
@@ -230,9 +230,21 @@ export async function pushFugrOne(
               ],
               { requireExecuted: true },
             )
-          : await client.activate(object.objectUrl, object.type, object.name, {
-              requireExecuted: true,
-            });
+          : isInclude
+            ? await client.activateAll(
+                [
+                  {
+                    uri: target.objectUrl,
+                    type: 'FUGR/I',
+                    name: targetName,
+                    parentUri: object.objectUrl,
+                  },
+                ],
+                { requireExecuted: true },
+              )
+            : await client.activate(object.objectUrl, object.type, object.name, {
+                requireExecuted: true,
+              });
         // Only fail when the activation result explicitly reports failure.
         // Some ADT builds return void / an empty string when activation
         // succeeded; treat those as success.

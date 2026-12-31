@@ -121,6 +121,32 @@ describe('textpool push (ICF route — write=false cached)', () => {
     expect(out.data.results[0].stage).toBe('textpool-icf');
   });
 
+  it('rejects malformed textpool files before POSTing to ICF', async () => {
+    fs.writeFileSync(path.join(cwd, 'src/zprog.prog.texts.en.properties'), 'not a valid line\n');
+    const program = makeProgram();
+    registerPushCommand(program);
+    const res = await runCommand(program, ['push', 'src/zprog.prog.texts.en.properties', '--yes', '--json'], { cwd });
+    expect(res.exitCode).toBe(2);
+    expect(JSON.parse(res.stderr).error.code).toBe('FILE_PARSE_ERROR');
+    expect(icfPostTextpool).not.toHaveBeenCalled();
+  });
+
+  it('rejects duplicate keys and over-long texts before POSTing to ICF', async () => {
+    fs.writeFileSync(path.join(cwd, 'src/zprog.prog.texts.en.properties'), '001=First\n001=Second\n');
+    const program = makeProgram();
+    registerPushCommand(program);
+    const dup = await runCommand(program, ['push', 'src/zprog.prog.texts.en.properties', '--yes', '--json'], { cwd });
+    expect(dup.exitCode).toBe(7);
+    expect(JSON.parse(dup.stderr).error.code).toBe('VALIDATION_ERROR');
+    expect(JSON.parse(dup.stderr).error.message).toMatch(/Duplicate/);
+
+    fs.writeFileSync(path.join(cwd, 'src/zprog.prog.texts.en.properties'), `001=${'x'.repeat(133)}\n`);
+    const tooLong = await runCommand(program, ['push', 'src/zprog.prog.texts.en.properties', '--yes', '--json'], { cwd });
+    expect(tooLong.exitCode).toBe(7);
+    expect(JSON.parse(tooLong.stderr).error.message).toMatch(/maximum length of 132/);
+    expect(icfPostTextpool).not.toHaveBeenCalled();
+  });
+
   it('propagates ICF failure as a structured error', async () => {
     icfPostTextpool.mockResolvedValue({
       status: 'error',
@@ -305,5 +331,23 @@ describe('textpool pull (ADT route — read=true cached)', () => {
     const out = JSON.parse(second.stdout);
     expect(out.data.skipped).toContain('src/zprog.prog.texts.en.properties');
     expect(out.data.textpool).toEqual({ route: 'adt', writable: true });
+  });
+
+  it('falls back to ICF when the ADT text-elements endpoint returns 404', async () => {
+    getTextElements.mockRejectedValue(Object.assign(new Error('not found'), { details: { httpStatus: 404 } }));
+    icfGetTextpool.mockImplementation(async (category: string) => {
+      if (category === 'headings') return { status: 'success', data: { elements: [{ id: 'LISTHEADER', text: 'Report header' }] } };
+      if (category === 'selections') return { status: 'success', data: { elements: [{ id: 'SEL1', text: 'Choice one' }] } };
+      return { status: 'success', data: { elements: [{ id: '001', text: 'Example' }] } };
+    });
+    const program = makeProgram();
+    registerPullCommand(program);
+    const res = await runCommand(program, ['pull', 'ZPROG', '--type', 'PROG', '--json'], { cwd });
+    expect(res.exitCode).toBeUndefined();
+    const out = JSON.parse(res.stdout);
+    expect(out.data.textpool).toEqual({ route: 'icf', writable: false });
+    expect(out.data.written).toContain('src/zprog.prog.texts.en.properties');
+    expect(fs.readFileSync(path.join(cwd, 'src/zprog.prog.texts.en.properties'), 'utf-8')).toContain('001=Example');
+    expect(icfGetTextpool).toHaveBeenCalledWith('texts', 'ZPROG', 'PROG');
   });
 });

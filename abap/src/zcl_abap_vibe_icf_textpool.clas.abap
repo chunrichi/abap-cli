@@ -44,9 +44,16 @@ CLASS zcl_abap_vibe_icf_textpool IMPLEMENTATION.
     DATA(lv_query) = io_server->request->get_header_field( '~query_string' ).
     IF lv_query IS NOT INITIAL.
       FIND FIRST OCCURRENCE OF REGEX 'object=([^&]+)' IN lv_query IGNORING CASE SUBMATCHES lv_obj.
-      IF sy-subrc = 0. lv_object = to_upper( lv_obj ). ENDIF.
+      IF sy-subrc = 0.
+        " Query values are URL-encoded; decode namespaced names (%2FNS%2FNAME).
+        lv_obj = zcl_abap_vibe_icf_response=>decode_path_segment( lv_obj ).
+        lv_object = to_upper( lv_obj ).
+      ENDIF.
       FIND FIRST OCCURRENCE OF REGEX 'type=([^&]+)' IN lv_query IGNORING CASE SUBMATCHES lv_type.
-      IF sy-subrc = 0. lv_objtype = to_upper( lv_type ). ENDIF.
+      IF sy-subrc = 0.
+        lv_type = zcl_abap_vibe_icf_response=>decode_path_segment( lv_type ).
+        lv_objtype = to_upper( lv_type ).
+      ENDIF.
     ENDIF.
     IF lv_object IS INITIAL.
       zcl_abap_vibe_icf_response=>respond_error( io_server = io_server

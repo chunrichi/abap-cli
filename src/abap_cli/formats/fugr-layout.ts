@@ -1,5 +1,6 @@
 import type { AdtClientWrapper } from '../clients/adt-client.js';
 import { CliError } from '../output/json.js';
+import { asSearchString } from '../core/search-result.js';
 import { affObjectNameFromToken, affObjectToken } from './file-resolver.js';
 import type { FuncComponent } from './func-pseudo.js';
 
@@ -164,11 +165,13 @@ interface SearchHit {
 /** Search sub-objects via the untyped quickSearch (real ADT returns them per query). */
 async function searchHits(client: AdtClientWrapper, query: string): Promise<SearchHit[]> {
   const results = await client.searchObject(query, '', 200);
-  return results.map((r) => ({
-    name: r['adtcore:name'],
-    type: r['adtcore:type'],
-    uri: r['adtcore:uri'],
-  }));
+  return results
+    .map((r) => ({
+      name: asSearchString(r['adtcore:name']),
+      type: asSearchString(r['adtcore:type']),
+      uri: asSearchString(r['adtcore:uri']),
+    }))
+    .filter((hit) => hit.name !== '' && hit.uri !== '');
 }
 
 /**

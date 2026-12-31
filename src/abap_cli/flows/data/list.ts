@@ -18,6 +18,7 @@
 import { AdtClientWrapper } from '../../clients/adt-client.js';
 import { CliError } from '../../output/json.js';
 import { SEARCH_RESULT_LIMIT } from '../../core/limits.js';
+import { asSearchString } from '../../core/search-result.js';
 import { normalizeTypeInput } from '../../cli/type-alias.js';
 
 export interface ListOptions {
@@ -67,10 +68,10 @@ export async function runList(opts: ListOptions): Promise<ListResult> {
   const target = opts.package.trim().toUpperCase();
   const filtered = hits
     .map((h) => ({
-      name: String(h['adtcore:name'] ?? ''),
-      type: String(h['adtcore:type'] ?? ''),
-      packageName: String(h['adtcore:packageName'] ?? ''),
-      description: String(h['adtcore:description'] ?? ''),
+      name: asSearchString(h['adtcore:name']),
+      type: asSearchString(h['adtcore:type']),
+      packageName: asSearchString(h['adtcore:packageName']),
+      description: asSearchString(h['adtcore:description']),
     }))
     .filter((h) => h.name !== '')
     .filter((h) => h.packageName.toUpperCase() === target);

@@ -11,6 +11,7 @@ import { AdtClientWrapper } from '../../clients/adt-client.js';
 import { CliError } from '../../output/json.js';
 import { collectWarning } from '../../output/meta.js';
 import { SEARCH_RESULT_LIMIT, PAGE_ALL_DEFAULT_MAX, SEARCH_EXACT_SCAN_LIMIT } from '../../core/limits.js';
+import { asSearchString } from '../../core/search-result.js';
 import type { SearchResult } from 'abap-adt-api';
 
 export interface SearchResultItem {
@@ -141,7 +142,7 @@ export async function runSearch(query: string | undefined, opts: SearchRunOption
 }
 
 function toResultItem(r: SearchResult): SearchResultItem {
-  const rawType = r['adtcore:type'] ?? '';
+  const rawType = asSearchString(r['adtcore:type']);
   // Split ADT "category/subtype" (e.g. "TABL/DT") into a separate `ddicSubtype`
   // so agents can distinguish transparent tables (DT) from pooled (DB),
   // append structures (DY), etc. without parsing the slash on their own.
@@ -149,12 +150,12 @@ function toResultItem(r: SearchResult): SearchResultItem {
   const category = slash >= 0 ? rawType.slice(0, slash) : rawType;
   const ddicSubtype = slash >= 0 ? rawType.slice(slash + 1) : undefined;
   const item: SearchResultItem = {
-    name: r['adtcore:name'] ?? '',
+    name: asSearchString(r['adtcore:name']),
     type: rawType,
     category,
-    uri: r['adtcore:uri'] ?? '',
-    description: r['adtcore:description'] ?? '',
-    packageName: r['adtcore:packageName'] ?? '',
+    uri: asSearchString(r['adtcore:uri']),
+    description: asSearchString(r['adtcore:description']),
+    packageName: asSearchString(r['adtcore:packageName']),
   };
   if (ddicSubtype !== undefined) item.ddicSubtype = ddicSubtype;
   return item;

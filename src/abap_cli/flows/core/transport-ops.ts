@@ -2,6 +2,7 @@ import { AdtClientWrapper } from '../../clients/adt-client.js';
 import { CliError } from '../../output/json.js';
 import { resolveObject, getObjectParts } from '../../core/resolve.js';
 import { requireWriteConfirmation } from '../../core/confirmation.js';
+import { asTransportString } from '../../core/transport.js';
 
 export interface TransportObjectInfo {
   name: string;
@@ -70,19 +71,19 @@ interface RawTransportDetails {
 
 function toObjectInfo(o: RawTransportObject, owner: string): TransportObjectInfo {
   return {
-    name: o['tm:name'],
-    type: o['tm:type'],
-    status: o['tm:obj_info'] ?? '',
+    name: asTransportString(o['tm:name']),
+    type: asTransportString(o['tm:type']),
+    status: asTransportString(o['tm:obj_info']),
     owner: owner || undefined,
   };
 }
 
 function toTaskInfo(t: RawTransportTask): TransportTaskInfo {
-  const taskOwner = t['tm:owner'] ?? '';
+  const taskOwner = asTransportString(t['tm:owner']);
   return {
-    number: t['tm:number'] ?? '',
-    description: t['tm:desc'] ?? '',
-    status: t['tm:status'] ?? '',
+    number: asTransportString(t['tm:number']),
+    description: asTransportString(t['tm:desc']),
+    status: asTransportString(t['tm:status']),
     owner: taskOwner,
     objects: (t.objects ?? []).map((o) => toObjectInfo(o, taskOwner)),
   };
@@ -90,9 +91,9 @@ function toTaskInfo(t: RawTransportTask): TransportTaskInfo {
 
 /** Collect every object reference across the request and its nested tasks. */
 function collectAllReferences(details: RawTransportDetails): TransportObjectInfo[] {
-  const transportOwner = details['tm:owner'] ?? '';
+  const transportOwner = asTransportString(details['tm:owner']);
   const direct = (details.objects ?? []).map((o) => toObjectInfo(o, transportOwner));
-  const fromTasks = (details.tasks ?? []).flatMap((t) => (t.objects ?? []).map((o) => toObjectInfo(o, t['tm:owner'] ?? transportOwner)));
+  const fromTasks = (details.tasks ?? []).flatMap((t) => (t.objects ?? []).map((o) => toObjectInfo(o, asTransportString(t['tm:owner']) || transportOwner)));
   return [...direct, ...fromTasks];
 }
 
@@ -100,16 +101,16 @@ function collectAllReferences(details: RawTransportDetails): TransportObjectInfo
 export async function showTransport(client: AdtClientWrapper, number: string): Promise<TransportRequestInfo> {
   try {
     const details = (await client.transportDetails(number)) as RawTransportDetails;
-    const transportOwner = details['tm:owner'] ?? '';
+    const transportOwner = asTransportString(details['tm:owner']);
     const directObjects = (details.objects ?? []).map((o) => toObjectInfo(o, transportOwner));
     const tasks = (details.tasks ?? []).map(toTaskInfo);
     const references = collectAllReferences(details);
     const deduplicated = references.length - directObjects.length;
     return {
-      number: details['tm:number'],
-      description: details['tm:desc'],
-      status: details['tm:status'],
-      owner: details['tm:owner'],
+      number: asTransportString(details['tm:number']),
+      description: asTransportString(details['tm:desc']),
+      status: asTransportString(details['tm:status']),
+      owner: transportOwner,
       objects: directObjects,
       tasks,
       deduplicated,
@@ -129,10 +130,10 @@ export async function resolveObjectTransport(
   const mainUrl = (parts.find((p) => p.subtype === 'main') ?? parts[0]!).sourceUrl;
   const info = await client.transportInfo(mainUrl);
   const transports = (info.TRANSPORTS ?? []).map((t) => ({
-    number: t.TRKORR,
-    status: t.TRSTATUS,
-    owner: t.AS4USER,
-    text: t.AS4TEXT,
+    number: asTransportString(t.TRKORR),
+    status: asTransportString(t.TRSTATUS),
+    owner: asTransportString(t.AS4USER),
+    text: asTransportString(t.AS4TEXT),
   }));
   return { object: object.name, transports };
 }
@@ -153,7 +154,7 @@ export async function assignObjectToTransport(
 
   // Already assigned to the target transport → report a no-op.
   const info = await client.transportInfo(mainPart.sourceUrl);
-  if ((info.TRANSPORTS ?? []).some((t) => t.TRKORR === transport)) {
+  if ((info.TRANSPORTS ?? []).some((t) => asTransportString(t.TRKORR) === transport)) {
     return { object: object.name, transport, assigned: false };
   }
 
@@ -246,12 +247,12 @@ export async function runTransportList(openOnly: boolean): Promise<TransportEnve
   const user = client.getConfig().sap.username;
   const result = await client.userTransports(user);
 
-  const toEntries = (requests: { 'tm:number': string; 'tm:desc': string; 'tm:status': string; 'tm:owner': string }[]) =>
+  const toEntries = (requests: { 'tm:number'?: unknown; 'tm:desc'?: unknown; 'tm:status'?: unknown; 'tm:owner'?: unknown }[]) =>
     requests.map((r) => ({
-      number: r['tm:number'],
-      description: r['tm:desc'],
-      status: r['tm:status'],
-      owner: r['tm:owner'],
+      number: asTransportString(r['tm:number']),
+      description: asTransportString(r['tm:desc']),
+      status: asTransportString(r['tm:status']),
+      owner: asTransportString(r['tm:owner']),
     }));
 
   const collect = (targets: typeof result.workbench, open: boolean) => {
@@ -414,10 +415,10 @@ export interface TransportCheckOptions {
 }
 
 interface RawTransportInfo {
-  RECORDING?: string;
-  KORRFLAG?: string;
-  MESSAGES?: { SEVERITY?: string; TEXT?: string }[];
-  TRANSPORTS?: { TRKORR?: string; TRSTATUS?: string; AS4USER?: string; AS4TEXT?: string }[];
+  RECORDING?: unknown;
+  KORRFLAG?: unknown;
+  MESSAGES?: { SEVERITY?: unknown; TEXT?: unknown }[];
+  TRANSPORTS?: { TRKORR?: unknown; TRSTATUS?: unknown; AS4USER?: unknown; AS4TEXT?: unknown }[];
 }
 
 function formatTransportCheck(data: TransportCheckResult): string {
@@ -463,17 +464,20 @@ export async function runTransportCheck(
     throw error;
   }
 
-  const messages = (raw.MESSAGES ?? []).map((m) => ({ severity: m.SEVERITY ?? '', text: m.TEXT ?? '' }));
+  const messages = (raw.MESSAGES ?? []).map((m) => ({
+    severity: asTransportString(m.SEVERITY),
+    text: asTransportString(m.TEXT),
+  }));
   const data: TransportCheckResult = {
     object: object.name,
     ok: !messages.some((m) => /[EAX]/.test(m.severity)),
-    recording: raw.RECORDING ?? '',
-    korrflag: raw.KORRFLAG ?? '',
+    recording: asTransportString(raw.RECORDING),
+    korrflag: asTransportString(raw.KORRFLAG),
     transports: (raw.TRANSPORTS ?? []).map((t) => ({
-      number: t.TRKORR ?? '',
-      status: t.TRSTATUS ?? '',
-      owner: t.AS4USER ?? '',
-      text: t.AS4TEXT ?? '',
+      number: asTransportString(t.TRKORR),
+      status: asTransportString(t.TRSTATUS),
+      owner: asTransportString(t.AS4USER),
+      text: asTransportString(t.AS4TEXT),
     })),
     messages,
   };

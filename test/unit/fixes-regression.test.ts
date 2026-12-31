@@ -12,6 +12,9 @@ import { toCanonicalFuncSource } from '../../src/abap_cli/formats/func-pseudo.js
 import { verifyActivatedSources } from '../../src/abap_cli/clients/activation.js';
 import { computeDiff } from '../../src/abap_cli/flows/search/diff.js';
 import { pickCurrentUserTransport, resolveTransport } from '../../src/abap_cli/core/transport.js';
+import { showTransport } from '../../src/abap_cli/flows/core/transport-ops.js';
+import { asSearchString } from '../../src/abap_cli/core/search-result.js';
+import { mapUsageReference } from '../../src/abap_cli/flows/search/where-used-ops.js';
 
 const GROUP = '/sap/bc/adt/functions/groups/zfg';
 
@@ -288,5 +291,88 @@ describe('transport selection under another user request', () => {
       })),
     } as never;
     await expect(resolveTransport(client)).resolves.toBe('MY_TASK');
+  });
+});
+
+describe('non-string search result fields', () => {
+  it('normalizes scalar values and rejects non-scalar names', () => {
+    expect(asSearchString('ZCL_X')).toBe('ZCL_X');
+    expect(asSearchString(123)).toBe('123');
+    expect(asSearchString({})).toBe('');
+    expect(asSearchString(null)).toBe('');
+    expect(asSearchString(['a'])).toBe('');
+  });
+
+  it('drops where-used references whose name is not a scalar string', () => {
+    expect(mapUsageReference({ 'adtcore:name': { bad: true }, uri: '/x' } as never)).toBeUndefined();
+    expect(mapUsageReference({ 'adtcore:name': 'ZCL_X', uri: '/x' } as never)).toMatchObject({ name: 'ZCL_X', uri: '/x' });
+    expect(mapUsageReference({ 'adtcore:name': 42, uri: '/x' } as never)).toMatchObject({ name: '42', uri: '/x' });
+  });
+});
+
+describe('transport metadata type normalization and task selection', () => {
+  it('prefers the current user task even when the request itself is owned by the user', async () => {
+    const client = {
+      getConfig: () => ({ sap: { username: 'ME' } }),
+      userTransports: vi.fn(async () => ({
+        workbench: [
+          {
+            modifiable: [
+              {
+                'tm:number': 'REQ_OWN',
+                'tm:owner': 'ME',
+                tasks: [
+                  { 'tm:number': 'TASK_OTHER', 'tm:owner': 'OTHER' },
+                  { 'tm:number': 'TASK_OWN', 'tm:owner': 'ME' },
+                ],
+              },
+            ],
+          },
+        ],
+        customizing: [],
+      })),
+    } as never;
+    await expect(resolveTransport(client)).resolves.toBe('TASK_OWN');
+  });
+
+  it('accepts non-string transport metadata values', async () => {
+    const client = {
+      getConfig: () => ({ sap: { username: 'ME' } }),
+      userTransports: vi.fn(async () => ({
+        workbench: [
+          {
+            modifiable: [
+              {
+                'tm:number': 123456,
+                'tm:owner': { prefixed: true },
+                tasks: [{ 'tm:number': 654321, 'tm:owner': 'ME' }],
+              },
+            ],
+          },
+        ],
+        customizing: [],
+      })),
+    } as never;
+    await expect(resolveTransport(client)).resolves.toBe('654321');
+    expect(pickCurrentUserTransport([{ TRKORR: 111, AS4USER: 'ME' }], 'me')).toBe('111');
+  });
+
+  it('normalizes numeric metadata fields returned by transportDetails', async () => {
+    const client = {
+      transportDetails: vi.fn(async () => ({
+        'tm:number': 500001,
+        'tm:desc': { bad: true },
+        'tm:status': 'D',
+        'tm:owner': 42,
+        objects: [{ 'tm:name': 99, 'tm:type': 'PROG/P', 'tm:obj_info': 7 }],
+        tasks: [{ 'tm:number': 500002, 'tm:desc': 'task', 'tm:status': 'D', 'tm:owner': 'ME', objects: [] }],
+      })),
+    } as never;
+    const shown = await showTransport(client, '500001');
+    expect(shown.number).toBe('500001');
+    expect(shown.description).toBe('');
+    expect(shown.owner).toBe('42');
+    expect(shown.objects[0]).toEqual({ name: '99', type: 'PROG/P', status: '7', owner: '42' });
+    expect(shown.tasks[0]).toMatchObject({ number: '500002', owner: 'ME' });
   });
 });

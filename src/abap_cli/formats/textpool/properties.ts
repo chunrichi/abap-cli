@@ -47,23 +47,53 @@ export function parseTextpoolProperties(category: TextpoolCategoryArg, content: 
   const elements: TextElement[] = [];
   let currentMaxLength: number | undefined;
   let currentDdicReference: string | undefined;
-  for (const raw of content.split('\n')) {
+  const lines = content.split('\n');
+  for (const [index, raw] of lines.entries()) {
     const line = raw.trim();
+    if (line === '' || line.startsWith('#') || line.startsWith('!')) continue;
     if (line.startsWith('@MaxLength:')) {
-      const n = parseInt(line.slice('@MaxLength:'.length), 10);
-      currentMaxLength = Number.isNaN(n) ? undefined : n;
+      const value = line.slice('@MaxLength:'.length).trim();
+      if (!/^\d+$/.test(value) || Number(value) <= 0) {
+        throw new CliError(
+          'FILE_PARSE_ERROR',
+          `Invalid @MaxLength directive on line ${index + 1}: expected a positive integer, got "${value}"`,
+        );
+      }
+      currentMaxLength = Number(value);
       continue;
     }
     if (line.startsWith('@DDICReference:')) {
-      currentDdicReference = line.slice('@DDICReference:'.length);
+      const reference = line.slice('@DDICReference:'.length).trim();
+      if (reference === '') {
+        throw new CliError(
+          'FILE_PARSE_ERROR',
+          `Invalid @DDICReference directive on line ${index + 1}: name is required`,
+        );
+      }
+      currentDdicReference = reference;
       continue;
     }
-    if (line === '' || line.startsWith('#') || line.startsWith('!')) continue;
+    if (line.startsWith('@')) {
+      throw new CliError(
+        'FILE_PARSE_ERROR',
+        `Unknown textpool directive on line ${index + 1}: "${line}"`,
+      );
+    }
     const eq = line.indexOf('=');
-    if (eq <= 0) continue;
+    if (eq <= 0) {
+      throw new CliError(
+        'FILE_PARSE_ERROR',
+        `Invalid textpool entry on line ${index + 1}: expected KEY=text, got "${line}"`,
+      );
+    }
     const id = line.slice(0, eq).trim();
     const text = line.slice(eq + 1);
-    if (!id) continue;
+    if (!id) {
+      throw new CliError(
+        'FILE_PARSE_ERROR',
+        `Invalid textpool entry on line ${index + 1}: key must not be empty`,
+      );
+    }
     elements.push({
       id,
       text,
@@ -80,13 +110,25 @@ export function parseTextpoolProperties(category: TextpoolCategoryArg, content: 
 /** Validate text elements against the category constraints. */
 export function validateTextElements(elements: TextElement[], category: TextpoolCategoryArg): void {
   const adt = toAdtCategory(category);
+  const seen = new Set<string>();
   for (const el of elements) {
     const id = el.id.toUpperCase();
+    if (seen.has(id)) {
+      throw new CliError('VALIDATION_ERROR', `Duplicate ${adt} key "${el.id}"`);
+    }
+    seen.add(id);
     if (adt === 'symbols') {
       if (id.length !== 3) throw new CliError('VALIDATION_ERROR', `Symbol key "${el.id}" must be exactly 3 characters`);
       if (/\s/.test(id)) throw new CliError('VALIDATION_ERROR', `Symbol key "${el.id}" must not contain blanks`);
-      if (el.maxLength !== undefined && el.text.length > el.maxLength) {
-        throw new CliError('VALIDATION_ERROR', `Symbol "${el.id}" text exceeds maxLength ${el.maxLength}`);
+      if (el.maxLength !== undefined) {
+        if (!Number.isInteger(el.maxLength) || el.maxLength <= 0) {
+          throw new CliError('VALIDATION_ERROR', `Symbol "${el.id}" maxLength must be a positive integer`);
+        }
+        if (el.text.length > el.maxLength) {
+          throw new CliError('VALIDATION_ERROR', `Symbol "${el.id}" text exceeds maxLength ${el.maxLength}`);
+        }
+      } else if (el.text.length > 132) {
+        throw new CliError('VALIDATION_ERROR', `Symbol "${el.id}" text exceeds maximum length of 132`);
       }
     } else if (adt === 'headings') {
       if (!VALID_HEADINGS.has(id)) {

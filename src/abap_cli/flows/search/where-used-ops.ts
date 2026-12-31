@@ -2,6 +2,7 @@ import type { UsageReference } from 'abap-adt-api/build/api/syntax.js';
 import { AdtClientWrapper } from '../../clients/adt-client.js';
 import { CliError } from '../../output/json.js';
 import { resolveObject, type ResolvedObject } from '../../core/resolve.js';
+import { asSearchString } from '../../core/search-result.js';
 
 export const SUPPORTED_WHERE_USED_TYPES = ['CLAS', 'INTF', 'PROG', 'FUGR', 'TABL'] as const;
 export type WhereUsedType = (typeof SUPPORTED_WHERE_USED_TYPES)[number];
@@ -75,20 +76,24 @@ export function targetFromResolvedObject(object: ResolvedObject): WhereUsedTarge
 }
 
 export function mapUsageReference(reference: UsageReference): WhereUsedReference | undefined {
-  const name = reference['adtcore:name']?.trim();
-  const uri = reference.uri?.trim();
+  const name = asSearchString(reference['adtcore:name']).trim();
+  const uri = asSearchString(reference.uri).trim();
   if (!name || !uri) return undefined;
-  const type = reference['adtcore:type']?.trim() || rootObjectType(uri);
+  const type = asSearchString(reference['adtcore:type']).trim() || rootObjectType(uri);
+  const description = asSearchString(reference['adtcore:description']);
+  const packageName = asSearchString(reference.packageRef?.['adtcore:name']);
+  const responsible = asSearchString(reference['adtcore:responsible']);
+  const usageInformation = asSearchString(reference.usageInformation);
   return {
     name,
     type,
     uri,
-    ...(reference.parentUri ? { parentUri: reference.parentUri } : {}),
-    ...(reference.objectIdentifier ? { objectIdentifier: reference.objectIdentifier } : {}),
-    ...(reference['adtcore:description'] ? { description: reference['adtcore:description'] } : {}),
-    ...(reference.packageRef?.['adtcore:name'] ? { packageName: reference.packageRef['adtcore:name'] } : {}),
-    ...(reference['adtcore:responsible'] ? { responsible: reference['adtcore:responsible'] } : {}),
-    ...(reference.usageInformation ? { usageInformation: reference.usageInformation } : {}),
+    ...(reference.parentUri ? { parentUri: asSearchString(reference.parentUri) } : {}),
+    ...(reference.objectIdentifier ? { objectIdentifier: asSearchString(reference.objectIdentifier) } : {}),
+    ...(description ? { description } : {}),
+    ...(packageName ? { packageName } : {}),
+    ...(responsible ? { responsible } : {}),
+    ...(usageInformation ? { usageInformation } : {}),
     ...(typeof reference.isResult === 'boolean' ? { isResult: reference.isResult } : {}),
     ...(typeof reference.canHaveChildren === 'boolean' ? { canHaveChildren: reference.canHaveChildren } : {}),
   };

@@ -3,7 +3,7 @@ import { IcfClient } from '../../clients/icf-client.js';
 import { CliError } from '../../output/json.js';
 import type { ErrorCode } from '../../output/error-codes.js';
 import { readAbapFile } from '../../formats/abap-source.js';
-import { parseTextpoolProperties, supportsTextpool, textpoolCategoryFromExtension } from '../../formats/textpool/properties.js';
+import { parseTextpoolProperties, supportsTextpool, textpoolCategoryFromExtension, validateTextElements } from '../../formats/textpool/properties.js';
 import { routeTextpool } from '../../clients/textpool-router.js';
 import { ensureTextpoolCapability, readCapability } from '../../clients/textpool-capability.js';
 import type { PushStage } from './push-object.js';
@@ -104,8 +104,10 @@ export async function pushTextpoolFile(
 
   if (opts.dryRun) return; // plan only — no mutating call
 
+  const elements = parseTextpoolProperties(fileCat, content);
+  validateTextElements(elements, adtCat);
+
   if (route === 'adt') {
-    const elements = parseTextpoolProperties(fileCat, content);
     // Lock, write and activate all address the text-elements resource; a
     // class/function group does not live under /programs.
     const url = client.textElementsUrl(resolved.objectType, resolved.objectName);
@@ -137,7 +139,6 @@ export async function pushTextpoolFile(
 
   // ICF route: POST /textpool/<category>?object=<name>&type=<type>
   // (the endpoint uses the .properties file category name: texts|selections|headings)
-  const elements = parseTextpoolProperties(fileCat, content);
   const icf = await IcfClient.create();
   const resp = await icf.postTextpool<{ written?: number }>(fileCat, resolved.objectName, resolved.objectType, { elements });
   if (resp.status !== 'success') {

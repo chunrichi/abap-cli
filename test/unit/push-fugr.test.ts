@@ -140,6 +140,19 @@ describe('abap push FUGR (sub-object mapping)', () => {
       'TRN001',
     );
     expect(unLock).toHaveBeenCalledWith(`${GROUP}/includes/lzfg_wechat_tabletop`, 'lock-1');
+    // The include child must be activated itself; activating only the group
+    // leaves the include written-but-inactive on real SAP.
+    expect(activateAll).toHaveBeenCalledWith(
+      [
+        expect.objectContaining({
+          uri: `${GROUP}/includes/lzfg_wechat_tabletop`,
+          type: 'FUGR/I',
+          name: 'LZFG_WECHAT_TABLETOP',
+          parentUri: GROUP,
+        }),
+      ],
+      { requireExecuted: true },
+    );
   });
 
   it('unknown FUGR subtype fails without writing', async () => {

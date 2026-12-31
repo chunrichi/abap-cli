@@ -7,6 +7,7 @@ import { resolveLocalTargets } from '../../core/local-targets.js';
 import { resolveObject, resolveSourceTarget, normalizeRemoteSourceForCompare } from '../../core/resolve.js';
 import { SEARCH_RESULT_LIMIT } from '../../core/limits.js';
 import { toRelativeOutputPath } from '../../core/path-output.js';
+import { asSearchString } from '../../core/search-result.js';
 
 export type ChangeDirection = 'local-only' | 'remote-only' | 'divergent' | 'unchanged';
 
@@ -81,8 +82,10 @@ export async function computeChangedParts(client: AdtClientWrapper, opts: Status
   const remoteAll = await client.searchObject('', undefined, limit);
   const localNames = new Set(targets.files.map((f) => resolveFile(f).objectName));
   for (const r of remoteAll) {
-    if (!localNames.has(r['adtcore:name'])) {
-      parts.push({ object: r['adtcore:name'], part: 'object', direction: 'remote-only' });
+    const name = asSearchString(r['adtcore:name']);
+    if (!name) continue;
+    if (!localNames.has(name)) {
+      parts.push({ object: name, part: 'object', direction: 'remote-only' });
     }
   }
 

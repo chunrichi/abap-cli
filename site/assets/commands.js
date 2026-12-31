@@ -884,7 +884,7 @@ window.ABAP_COMMANDS = {
     ]
   },
   "create": {
-    "description": "Create a new ABAP source object (CLAS, INTF, PROG, FUGR) and activate it",
+    "description": "Create a new ABAP object and activate it (source objects, DDIC, ICF services, CDS/RAP and AFF JSON types)",
     "usage": "abap create <type> <name> [options]",
     "options": [
       {

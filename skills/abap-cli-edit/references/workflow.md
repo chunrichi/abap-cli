@@ -206,7 +206,7 @@ abap push src/zcl_foo.clas.texts.en.properties
 
 **选择屏幕文本的变通做法（A4H 实测）**：`TEXT-xxx` / 选择文本无法通过 CLI 定义时，用 `SELECTION-SCREEN COMMENT <pos>(<len>) lbl_xxx` 声明字段标签，并在 `INITIALIZATION` 里给 `lbl_xxx` 赋值。
 
-混合模式：ADT 文本元素服务可用时走 ADT（lock → write → unlock → activate），否则 ICF `/textpool/*`。能力记录在 profile 上，缓存过期时先重判再路由，无按请求回退。单对象 pull JSON 结果汇总在 `data.textpool: { route: 'adt' | 'icf', writable: boolean }`。`push` 与源码分开：`abap push src/zcl_foo.clas.abap` 不会推 `.properties`，文本变更需单独 `abap push src/zcl_foo.clas.texts.en.properties`。
+混合模式：ADT 文本元素服务可用时走 ADT（lock → write → unlock → activate），否则 ICF `/textpool/*`。能力记录在 profile 上，缓存过期时先重判再路由；读路径若 ADT 端点返回 404 会按请求回退到 ICF `/textpool/*`（回退成功时 `route` 变为 `icf`、`writable` 变为 `false`）。单对象 pull JSON 结果汇总在 `data.textpool: { route: 'adt' | 'icf', writable: boolean }`。`push` 与源码分开：`abap push src/zcl_foo.clas.abap` 不会推 `.properties`，文本变更需单独 `abap push src/zcl_foo.clas.texts.en.properties`；push 前会校验格式、重复 key 与长度。
 
 ## 变体 9 — FUGR 包含错误
 

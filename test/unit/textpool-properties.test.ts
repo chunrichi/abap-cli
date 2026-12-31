@@ -117,4 +117,30 @@ describe('textpool-properties', () => {
       expect(serializeTextpoolProperties('texts', parseTextpoolProperties('texts', src))).toBe(src);
     });
   });
+
+  describe('strict format / duplicate / length validation', () => {
+    it('rejects malformed entries without KEY=text', () => {
+      expect(() => parseTextpoolProperties('texts', 'this is not a textpool entry\n')).toThrow(/Invalid textpool entry/);
+      expect(() => parseTextpoolProperties('texts', '=no key\n')).toThrow(/Invalid textpool entry/);
+    });
+
+    it('rejects invalid @MaxLength and unknown directives', () => {
+      expect(() => parseTextpoolProperties('texts', '@MaxLength:abc\n001=Hi\n')).toThrow(/@MaxLength/);
+      expect(() => parseTextpoolProperties('texts', '@MaxLength:0\n001=Hi\n')).toThrow(/@MaxLength/);
+      expect(() => parseTextpoolProperties('texts', '@Unknown:1\n001=Hi\n')).toThrow(/Unknown textpool directive/);
+      expect(() => parseTextpoolProperties('selections', '@DDICReference:\nSEL1=Hi\n')).toThrow(/@DDICReference/);
+    });
+
+    it('rejects duplicate keys (case-insensitive)', () => {
+      expect(() => validateTextElements([{ id: '001', text: 'a' }, { id: '001', text: 'b' }], 'symbols')).toThrow(/Duplicate symbols key/);
+      expect(() => validateTextElements([{ id: 'SEL1', text: 'a' }, { id: 'sel1', text: 'b' }], 'selections')).toThrow(/Duplicate selections key/);
+      expect(() => validateTextElements([{ id: 'LISTHEADER', text: 'a' }, { id: 'listheader', text: 'b' }], 'headings')).toThrow(/Duplicate headings key/);
+    });
+
+    it('enforces the default symbol length limit when @MaxLength is absent', () => {
+      expect(() => validateTextElements([{ id: '001', text: 'x'.repeat(132) }], 'symbols')).not.toThrow();
+      expect(() => validateTextElements([{ id: '001', text: 'x'.repeat(133) }], 'symbols')).toThrow(/maximum length of 132/);
+      expect(() => validateTextElements([{ id: '001', text: 'ok', maxLength: 0 }], 'symbols')).toThrow(/positive integer/);
+    });
+  });
 });
