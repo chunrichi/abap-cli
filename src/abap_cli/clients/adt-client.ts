@@ -8,10 +8,8 @@ import {
   type ActivationItem,
 } from './activation.js';
 import { fetchDumpsFeed } from './dumps-feed.js';
-import {
-  getTextElements as adtGetTextElements,
-  setTextElements as adtSetTextElements,
-} from 'abap-adt-api/build/api/textelements.js';
+import { setTextElements as adtSetTextElements } from 'abap-adt-api/build/api/textelements.js';
+import { parseTextpoolProperties } from '../formats/textpool/properties.js';
 import { detectTextpoolEndpoint } from './textpool-capability.js';
 import { AxiosHttpClient } from 'abap-adt-api/build/AxiosHttpClient.js';
 import { loadConfig, type ProjectConfig } from '../config/project-config.js';
@@ -1453,11 +1451,25 @@ export class AdtClientWrapper {
 
   // --- Text elements ---
 
-  /** Read text elements (symbols/selections/headings) for an object. */
+  /**
+   * Read text elements (symbols/selections/headings) for an object.
+   *
+   * Uses the raw ADT resource instead of abap-adt-api's helper because the
+   * helper swallows HTTP 404 and returns an empty list; the pull flow needs to
+   * distinguish a missing ADT resource (fallback to ICF) from an empty pool.
+   */
   getTextElements(objectType: string, objectName: string, category: TextElementCategory = 'symbols') {
     return this._call(async () => {
       const url = this.textElementsUrlFor(objectType, objectName);
-      return adtGetTextElements(this.client.httpClient, url, category);
+      const accept = `application/vnd.sap.adt.textelements.${category}.v1`;
+      const response = await this.client.httpClient.request(`${url}/source/${category}`, {
+        headers: { Accept: accept },
+      });
+      const body = typeof response.body === 'string' ? response.body : String(response.body ?? '');
+      return {
+        textElements: parseTextpoolProperties(category, body) as TextElement[],
+        programName: decodeURIComponent(url.split('/').pop() || url),
+      };
     });
   }
 

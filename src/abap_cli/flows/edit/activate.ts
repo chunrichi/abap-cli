@@ -7,8 +7,9 @@
  * the ADT inactive-objects list and activates them together.
  */
 import { AdtClientWrapper } from '../../clients/adt-client.js';
+import { verifyActivatedSources } from '../../clients/activation.js';
 import { CliError } from '../../output/json.js';
-import { resolveObject } from '../../core/resolve.js';
+import { resolveObject, getObjectParts } from '../../core/resolve.js';
 
 export interface ActivateRunOptions {
   type?: string;
@@ -52,6 +53,23 @@ export async function runActivate(object: string, opts: ActivateRunOptions): Pro
     return { uri: o['adtcore:uri'], type: o['adtcore:type'], name: o['adtcore:name'], parentUri: o['adtcore:uri'].split('#')[0] ?? o['adtcore:uri'] };
   });
   const res = await client.activateAll(items);
+  // Verify the active version actually matches the latest source — SAP can
+  // answer activation without replacing the active version.
+  let sourceUrls: string[] = [];
+  try {
+    const parts = await getObjectParts(client, resolved);
+    sourceUrls = parts.map((part) => part.sourceUrl);
+  } catch {
+    // If the parts cannot be listed (e.g. a type whose structure omits
+    // sourceUri), skip the verification instead of failing the activation.
+  }
+  if (
+    sourceUrls.length > 0 &&
+    typeof client.getObjectSource === 'function' &&
+    typeof client.getActiveObjectSource === 'function'
+  ) {
+    await verifyActivatedSources(client, sourceUrls, resolved.name);
+  }
   return {
     data: { object: resolved.name, activated: items.length, messages: res.messages },
     human: `Activated ${items.length} inactive item(s) of ${resolved.name}.`,

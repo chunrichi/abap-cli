@@ -14,6 +14,13 @@ export function isLocalPackageName(packageName: string | undefined | null): bool
   return (packageName ?? '').trim().startsWith('$');
 }
 
+/** Normalize a transport metadata value that may arrive with a non-string type. */
+export function asTransportString(value: unknown): string {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  return '';
+}
+
 /**
  * The transport request to attach to a write: `$`-prefixed local packages are
  * transport-free, so a stray `--tr` is dropped instead of reaching the wire
@@ -48,14 +55,62 @@ export async function resolveTransport(
   if (configTransport) return configTransport;
 
   const user = client.getConfig().sap.username;
+  const wanted = user.trim().toUpperCase();
   const result = await client.userTransports(user);
+  type ModifiableRequest = {
+    'tm:number'?: unknown;
+    'tm:owner'?: unknown;
+    tasks?: { 'tm:number'?: unknown; 'tm:owner'?: unknown }[];
+  };
+  const upper = (value: unknown): string => asTransportString(value).trim().toUpperCase();
+  let fallback: string | undefined;
   for (const target of [...result.workbench, ...result.customizing]) {
-    const first = target.modifiable[0];
-    if (first?.['tm:number']) return first['tm:number'];
+    const modifiable = (target.modifiable ?? []) as unknown as ModifiableRequest[];
+    for (const request of modifiable) {
+      const number = asTransportString(request['tm:number']).trim();
+      if (!number) continue;
+      fallback ??= number;
+      const owner = upper(request['tm:owner']);
+      // Prefer the current user's own modifiable task inside the request: the
+      // transport task — not the enclosing request header — is the corrNr SAP
+      // expects for writes, including requests owned by another user.
+      for (const task of request.tasks ?? []) {
+        const taskNumber = asTransportString(task['tm:number']).trim();
+        if (taskNumber && upper(task['tm:owner']) === wanted) {
+          return taskNumber;
+        }
+      }
+      if (owner === wanted) return number;
+    }
   }
+  if (fallback) return fallback;
   throw new CliError('NO_TRANSPORT', 'No transport request available; specify one with --tr', {
     nextSteps: ['Re-run with --tr <request> (e.g. --tr NDK123456).', "Create one with 'abap transport create'."],
     example: 'abap push src/foo.abap --tr NDK123456',
     references: 'skills/abap-cli-setup/references/errors.md#no_transport',
   });
+}
+
+/**
+ * Pick the transport number for the current user from a `transportInfo`
+ * TRANSPORTS list. Entries can include a foreign request header plus the
+ * current user's task; prefer the entry owned by the current user and only
+ * fall back to the first entry when no owner is reported.
+ */
+export function pickCurrentUserTransport(
+  transports: readonly { TRKORR?: unknown; AS4USER?: unknown }[] | undefined,
+  user: string,
+): string | undefined {
+  const list = (transports ?? [])
+    .map((entry) => ({
+      number: asTransportString(entry?.TRKORR).trim(),
+      owner: asTransportString(entry?.AS4USER).trim().toUpperCase(),
+    }))
+    .filter((entry) => entry.number !== '');
+  const wanted = user.trim().toUpperCase();
+  if (wanted) {
+    const own = list.find((entry) => entry.owner === wanted);
+    if (own) return own.number;
+  }
+  return list[0]?.number;
 }

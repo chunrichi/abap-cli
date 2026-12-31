@@ -153,8 +153,8 @@ CLASS zcl_abap_vibe_icf_oa2p IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    lv_name = to_upper( condense( val = substring( val = iv_path
-                                                   off = strlen( '/oa2p/' ) ) del = ` ` ) ).
+    lv_name = to_upper( condense( val = zcl_abap_vibe_icf_response=>decode_path_segment( substring( val = iv_path
+                                                   off = strlen( '/oa2p/' ) ) ) del = ` ` ) ).
     validate_name( EXPORTING iv_name  = lv_name
                    IMPORTING ev_error = lv_error ).
     IF lv_error IS NOT INITIAL.

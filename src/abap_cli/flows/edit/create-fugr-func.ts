@@ -11,6 +11,7 @@
 import { AdtClientWrapper } from '../../clients/adt-client.js';
 import { CliError, printResult, type OutputMode } from '../../output/json.js';
 import { resolveObject, type ResolvedObject } from '../../core/resolve.js';
+import { asSearchString } from '../../core/search-result.js';
 import { isLocalPackageName, resolveTransport } from '../../core/transport.js';
 import { toOutputPath } from '../../core/path-output.js';
 import type { CreateOptions } from './create.js';
@@ -21,9 +22,9 @@ async function fugrFuncExists(client: AdtClientWrapper, group: string, funcName:
   const groupLow = group.toLowerCase();
   return results.some(
     (r) =>
-      r['adtcore:type']?.startsWith('FUGR/FF')
-      && r['adtcore:name'] === funcName
-      && String(r['adtcore:uri']).includes(`/functions/groups/${groupLow}/fmodules/`),
+      asSearchString(r['adtcore:type']).startsWith('FUGR/FF')
+      && asSearchString(r['adtcore:name']) === funcName
+      && asSearchString(r['adtcore:uri']).includes(`/functions/groups/${groupLow}/fmodules/`),
   );
 }
 

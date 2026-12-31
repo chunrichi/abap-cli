@@ -101,6 +101,7 @@ CLASS zcl_abap_vibe_icf_aff IMPLEMENTATION.
     ENDIF.
 
     lv_type = to_upper( condense( val = lv_type del = ` ` ) ).
+    lv_name = zcl_abap_vibe_icf_response=>decode_path_segment( lv_name ).
     lv_name = to_upper( condense( val = lv_name del = ` ` ) ).
 
     IF type_supported( lv_type ) = abap_false.

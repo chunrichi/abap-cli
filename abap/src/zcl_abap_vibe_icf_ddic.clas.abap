@@ -266,7 +266,7 @@ CLASS zcl_abap_vibe_icf_ddic IMPLEMENTATION.
       SUBMATCHES lv_docu_type lv_docu_name.
     IF sy-subrc = 0.
       lv_docu_type = to_upper( lv_docu_type ).
-      lv_docu_name = to_upper( lv_docu_name ).
+      lv_docu_name = to_upper( zcl_abap_vibe_icf_response=>decode_path_segment( lv_docu_name ) ).
       IF iv_method = 'GET'.
         read_ddic_docu( EXPORTING iv_type    = lv_docu_type
                                   iv_name    = lv_docu_name
@@ -334,7 +334,7 @@ CLASS zcl_abap_vibe_icf_ddic IMPLEMENTATION.
     ENDIF.
     lv_type = to_upper( lv_match_type ).
     IF lv_match_name IS NOT INITIAL.
-      lv_name = to_upper( lv_match_name ).
+      lv_name = to_upper( zcl_abap_vibe_icf_response=>decode_path_segment( lv_match_name ) ).
     ENDIF.
 
     DATA lv_package TYPE devclass.
@@ -367,7 +367,17 @@ CLASS zcl_abap_vibe_icf_ddic IMPLEMENTATION.
     IF ( iv_method = 'POST' OR iv_method = 'PUT' ) AND ( lv_type = 'TTYP' OR lv_type = 'MSAG' ).
       FIND FIRST OCCURRENCE OF REGEX '"package"\s*:\s*"([^"]+)"' IN iv_body IGNORING CASE
         SUBMATCHES lv_pkg.
-      lv_package = COND devclass( WHEN sy-subrc = 0 THEN lv_pkg ELSE '$TMP' ).
+      IF sy-subrc = 0.
+        lv_package = lv_pkg.
+      ELSE.
+        " Update without a package: keep the existing object's package rather
+        " than silently moving it to the local package $TMP.
+        SELECT SINGLE devclass FROM tadir INTO lv_package
+          WHERE pgmid = 'R3TR' AND object = lv_type AND obj_name = lv_name.
+        IF lv_package IS INITIAL.
+          lv_package = '$TMP'.
+        ENDIF.
+      ENDIF.
       FIND FIRST OCCURRENCE OF REGEX '"transport(?:Request)?"\s*:\s*"([^"]+)"' IN iv_body IGNORING CASE
         SUBMATCHES lv_req.
       IF sy-subrc = 0.
@@ -412,7 +422,13 @@ CLASS zcl_abap_vibe_icf_ddic IMPLEMENTATION.
       IF sy-subrc = 0.
         lv_package = lv_pkg.
       ELSE.
-        lv_package = '$TMP'.
+        " A payload without package on an existing object is an update: keep
+        " the object's current package instead of falling back to $TMP.
+        SELECT SINGLE devclass FROM tadir INTO lv_package
+          WHERE pgmid = 'R3TR' AND object = lv_type AND obj_name = lv_name.
+        IF lv_package IS INITIAL.
+          lv_package = '$TMP'.
+        ENDIF.
       ENDIF.
       FIND FIRST OCCURRENCE OF REGEX '"transportRequest"\s*:\s*"([^"]+)"' IN iv_body IGNORING CASE
         SUBMATCHES lv_req.

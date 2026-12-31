@@ -101,18 +101,32 @@ describe('abap create --schema (introspection)', () => {
       'AUTH', 'SUSC', 'SUCU', 'SUSH', 'SUSO',
       'NROB',
       'HTTP', 'TRAN', 'SM59', 'SRFC', 'OA2P', 'UCON_HTTP', 'XSLT',
-      // Generic AFF types (registry order).
-      'APLO', 'CHDO', 'EVTB', 'SMBC', 'ENHO', 'ENHS',
+      // Generic AFF types (registry order); ENHO/ENHS are pull-only and have no create path.
+      'APLO', 'CHDO', 'EVTB', 'SMBC',
       'TTYP', 'MSAG', 'DDLS',
       'SRVB', 'SRVD', 'BDEF', 'DCLS', 'DDLX', 'DDLA',
       'CHKC', 'CHKO', 'CHKV',
       'DTDC', 'DTEB', 'DSFD', 'DSFI', 'DRTY', 'TYPE',
       'SAJC', 'SAJT',
     ]);
+    expect(data.arguments[0].allowedValues).not.toContain('ENHO');
+    expect(data.arguments[0].allowedValues).not.toContain('ENHS');
+    expect(data.description).toContain('ABAP object');
+    expect(data.description).not.toContain('(CLAS, INTF, PROG, FUGR)');
     expect(data.options.map((o: { name: string }) => o.name)).toEqual(
       expect.arrayContaining(['--package', '--description', '--tr', '--no-activate', '--template', '--no-pull', '--check-only', '--audit']),
     );
     expect(createObject).not.toHaveBeenCalled();
+  });
+
+  it('reports pull-only AFF types as unsupported for create', async () => {
+    const program = makeProgram();
+    registerCreateCommand(program);
+    for (const t of ['ENHO', 'ENHS']) {
+      const res = await runCommand(program, ['create', '--schema', t]);
+      const { data } = parseStdout(res);
+      expect(data).toMatchObject({ type: t, supported: false, reason: 'TYPE_NOT_SUPPORTED' });
+    }
   });
 
   it('shows the type-specific schema with templates for CLAS', async () => {

@@ -28,7 +28,7 @@ import {
 } from '../../formats/file-resolver.js';
 import { readAbapFile } from '../../formats/abap-source.js';
 import { resolveObject, getObjectParts, validateLocalFile, type ResolvedObject } from '../../core/resolve.js';
-import { isLocalPackageName, resolveTransport } from '../../core/transport.js';
+import { isLocalPackageName, pickCurrentUserTransport, resolveTransport } from '../../core/transport.js';
 import { resolveLocalTargets } from '../../core/local-targets.js';
 import { requireWriteConfirmation } from '../../core/confirmation.js';
 import { pushObject, type PushStage } from './push-object.js';
@@ -339,7 +339,12 @@ async function resolveObjectTransport(
   let bound: string | undefined;
   try {
     const info = await client.transportInfo(object.objectUrl);
-    bound = info.TRANSPORTS?.[0]?.TRKORR;
+    // When the object sits in another user's request, TRANSPORTS also lists
+    // the current user's task; pick the entry owned by the current user.
+    bound = pickCurrentUserTransport(
+      info.TRANSPORTS as { TRKORR?: string; AS4USER?: string }[] | undefined,
+      client.getConfig().sap.username,
+    );
   } catch {
     // transportInfo is best-effort; fall through to normal resolution.
   }

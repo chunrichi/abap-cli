@@ -44,6 +44,8 @@ export type WarningCode =
   | 'TEXTPOOL_CATEGORY_MISSING'
   // push — local package object is transport-free; an explicit --tr is ignored
   | 'PUSH_TR_IGNORED_TMP'
+  // pull FUGR — search omitted members and direct ADT lookup could not read them
+  | 'FUGR_MEMBER_MISSING'
   // pull DOMA/DTEL — the 0..1 long-text companion could not be pulled; the
   // main object file was still written.
   | 'DOCU_PULL_FAILED'

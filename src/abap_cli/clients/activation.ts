@@ -330,3 +330,73 @@ export async function resolveActivationOutcome(
     { ...details, pendingInactiveVersion: pending },
   );
 }
+
+/** Minimal client surface needed to compare latest vs active source. */
+export interface ActivationSourceClient {
+  getObjectSource(sourceUrl: string): Promise<string>;
+  getActiveObjectSource(sourceUrl: string): Promise<string>;
+}
+
+/**
+ * Verify that activation actually replaced the active version: read the
+ * working-area (latest) and active source of every written part and fail with
+ * ACTIVATION_FAILED when they diverge. SAP can report a successful activation
+ * while the active version still serves the previous source.
+ */
+export async function verifyActivatedSources(
+  client: ActivationSourceClient,
+  sourceUrls: readonly string[],
+  label: string,
+): Promise<void> {
+  for (const sourceUrl of sourceUrls) {
+    let latest: string;
+    let active: string;
+    try {
+      [latest, active] = await Promise.all([
+        client.getObjectSource(sourceUrl),
+        client.getActiveObjectSource(sourceUrl),
+      ]);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new CliError(
+        'ACTIVATION_FAILED',
+        `Activation completed but could not be verified for ${label}`,
+        {
+          details: {
+            object: label,
+            sourceUrl,
+            stage: 'activate',
+            written: true,
+            activated: false,
+            detail: message,
+          },
+          nextSteps: [
+            `${label} was activated but the active version could not be checked.`,
+            `Inspect the pending state: abap inspect ${label} --activation`,
+          ],
+        },
+      );
+    }
+    if (latest !== active) {
+      throw new CliError(
+        'ACTIVATION_FAILED',
+        `Activation completed but active source is stale for ${label}`,
+        {
+          details: {
+            object: label,
+            sourceUrl,
+            stage: 'activate',
+            written: true,
+            activated: false,
+            detail: 'active source does not match latest source',
+          },
+          nextSteps: [
+            `${label} was written to SAP but the active version is still stale.`,
+            `Inspect the pending state: abap inspect ${label} --activation`,
+            `Re-run activation explicitly: abap activate ${label} --yes`,
+          ],
+        },
+      );
+    }
+  }
+}

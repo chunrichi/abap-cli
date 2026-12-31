@@ -38,6 +38,11 @@ CLASS zcl_abap_vibe_icf_response DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING iv_query TYPE string
                 iv_name  TYPE string
       RETURNING VALUE(rv_value) TYPE string.
+    " Decode one URL path segment exactly once (namespace '/' arrives either
+    " already decoded or as %2F depending on the ICF/HTTP stack).
+    CLASS-METHODS decode_path_segment
+      IMPORTING iv_value TYPE string
+      RETURNING VALUE(rv_value) TYPE string.
   PRIVATE SECTION.
     " vhcala4hci deploys an old /UI2/CL_JSON that does NOT escape JSON
     " string values — probe once and escape ourselves when needed.
@@ -242,5 +247,18 @@ CLASS zcl_abap_vibe_icf_response IMPLEMENTATION.
     IF sy-subrc = 0.
       rv_value = cl_http_utility=>if_http_utility~unescape_url( escaped = rv_value ).
     ENDIF.
+  ENDMETHOD.
+  METHOD decode_path_segment.
+    rv_value = iv_value.
+    IF rv_value IS INITIAL OR NOT rv_value CS '%'.
+      RETURN.
+    ENDIF.
+    " Only decode when a well-formed %xx escape is still present, so an
+    " already-decoded namespaced name (/NS/NAME) or a name with a literal '%'
+    " is never decoded a second time.
+    IF NOT matches( val = rv_value regex = '%[0-9A-Fa-f]{2}' ).
+      RETURN.
+    ENDIF.
+    rv_value = cl_http_utility=>if_http_utility~unescape_url( escaped = rv_value ).
   ENDMETHOD.
 ENDCLASS.

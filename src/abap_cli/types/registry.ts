@@ -509,6 +509,11 @@ export function allSupportedTypes(): string[] {
   return TYPE_REGISTRY.map((e) => e.type);
 }
 
+/** Type codes whose `create` path is actually available (excludes read-only types). */
+export function creatableTypes(): string[] {
+  return TYPE_REGISTRY.filter((e) => !e.createUnsupportedReason).map((e) => e.type);
+}
+
 /** DDIC types (TABL/STRU/DOMA/DTEL) subset — single source of truth.
  *  ENQU is NOT in this set: its wire format is a JSON document, not the
  *  DOMA / DTEL / TABL-shape payload produced by `localToWire<DdicSupportedType>`.

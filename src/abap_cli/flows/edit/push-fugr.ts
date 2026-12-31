@@ -1,4 +1,5 @@
 import { AdtClientWrapper } from '../../clients/adt-client.js';
+import { verifyActivatedSources } from '../../clients/activation.js';
 import { CliError } from '../../output/json.js';
 import type { Warning } from '../../output/meta.js';
 import {
@@ -211,12 +212,12 @@ export async function pushFugrOne(
         );
       }
       onStage('activate');
+      const isInclude = !isFunc && target.objectUrl.replace(/\/+$/, '') !== object.objectUrl.replace(/\/+$/, '');
       try {
-        // Function-module activation goes through `activateAll` on the FM
-        // child (with parent URI = the group); non-FM pushes use the
-        // existing single-object activate, which routes through the array
-        // overload internally (see AdtClientWrapper#activate).
-        // `requireExecuted` hard-fails the HTTP-200 silent no-op on push.
+        // Sub-objects are independent ADT activation items: function modules
+        // and includes activate their child URI (with the group as parent).
+        // Activating only the group main URI leaves an edited include
+        // written-but-inactive (SAP answers activationExecuted=false).
         const activation = isFunc
           ? await client.activateAll(
               [
@@ -229,9 +230,21 @@ export async function pushFugrOne(
               ],
               { requireExecuted: true },
             )
-          : await client.activate(object.objectUrl, object.type, object.name, {
-              requireExecuted: true,
-            });
+          : isInclude
+            ? await client.activateAll(
+                [
+                  {
+                    uri: target.objectUrl,
+                    type: 'FUGR/I',
+                    name: targetName,
+                    parentUri: object.objectUrl,
+                  },
+                ],
+                { requireExecuted: true },
+              )
+            : await client.activate(object.objectUrl, object.type, object.name, {
+                requireExecuted: true,
+              });
         // Only fail when the activation result explicitly reports failure.
         // Some ADT builds return void / an empty string when activation
         // succeeded; treat those as success.
@@ -277,38 +290,11 @@ export async function pushFugrOne(
       // post-activation verification — read latest and active sources
       // in parallel and ensure they match. A mismatch means SAP accepted the
       // activate call but did not actually commit the source.
-      let latest: string;
-      let active: string;
-      try {
-        [latest, active] = await Promise.all([
-          client.getObjectSource(target.sourceUrl),
-          client.getActiveObjectSource(target.sourceUrl),
-        ]);
-      } catch (error: unknown) {
-        const message = error instanceof Error ? error.message : String(error);
-        throw new CliError(
-          'ACTIVATION_FAILED',
-          `Activation completed but could not be verified for ${targetName}${targetContext}`,
-          {
-            object: targetName,
-            parentObject: object.name,
-            stage: 'activate',
-            detail: message,
-          },
-        );
-      }
-      if (latest !== active) {
-        throw new CliError(
-          'ACTIVATION_FAILED',
-          `Activation completed but active source is stale for ${targetName}${targetContext}`,
-          {
-            object: targetName,
-            parentObject: object.name,
-            stage: 'activate',
-            detail: `${resolved.subtype} active source does not match latest source`,
-          },
-        );
-      }
+      await verifyActivatedSources(
+        client,
+        [target.sourceUrl],
+        `${targetName}${targetContext}`,
+      );
     }
   } finally {
     await releaseLock();

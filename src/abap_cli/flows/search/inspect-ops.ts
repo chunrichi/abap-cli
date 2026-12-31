@@ -6,6 +6,7 @@ import { AdtClientWrapper } from '../../clients/adt-client.js';
 import { CliError } from '../../output/json.js';
 import { resolveObject } from '../../core/resolve.js';
 import { SEARCH_RESULT_LIMIT } from '../../core/limits.js';
+import { asSearchString } from '../../core/search-result.js';
 import { toRelativeOutputPath } from '../../core/path-output.js';
 import { parseVersionsFeed } from '../../formats/versions-feed.js';
 
@@ -191,7 +192,9 @@ export async function inspectObject(client: AdtClientWrapper, name: string, flag
   let packageName: string | undefined;
   if (flags.package) {
     const hits = await client.searchObject(resolved.name, resolved.type, SEARCH_RESULT_LIMIT);
-    packageName = hits.find((h) => h['adtcore:name'] === resolved.name)?.['adtcore:packageName'];
+    const match = hits.find((h) => asSearchString(h['adtcore:name']).toUpperCase() === resolved.name.toUpperCase());
+    const pkg = asSearchString(match?.['adtcore:packageName']);
+    packageName = pkg || undefined;
   }
 
   const structure = await client.objectStructure(resolved.objectUrl);
@@ -204,15 +207,20 @@ export async function inspectObject(client: AdtClientWrapper, name: string, flag
     'adtcore:responsible': string;
   }>;
 
+  const metaName = asSearchString(meta['adtcore:name']);
+  const metaType = asSearchString(meta['adtcore:type']);
+  const metaDescription = asSearchString(meta['adtcore:description']);
+  const metaChangedBy = asSearchString(meta['adtcore:changedBy']);
+  const metaResponsible = asSearchString(meta['adtcore:responsible']);
   const metadata: ObjectMetadata = {
-    object: meta['adtcore:name'] ?? resolved.name,
-    type: meta['adtcore:type'] ?? resolved.type,
+    object: metaName || resolved.name,
+    type: metaType || resolved.type,
     uri: resolved.objectUrl,
-    description: meta['adtcore:description'],
+    ...(metaDescription ? { description: metaDescription } : {}),
     packageName,
-    changedAt: meta['adtcore:changedAt'],
-    changedBy: meta['adtcore:changedBy'],
-    responsible: meta['adtcore:responsible'],
+    changedAt: typeof meta['adtcore:changedAt'] === 'number' ? meta['adtcore:changedAt'] : undefined,
+    ...(metaChangedBy ? { changedBy: metaChangedBy } : {}),
+    ...(metaResponsible ? { responsible: metaResponsible } : {}),
   };
 
   const result: InspectResult = { metadata };
@@ -234,10 +242,10 @@ export async function inspectObject(client: AdtClientWrapper, name: string, flag
     const main = resolved.parts.find((p) => p.subtype === 'main')?.sourceUrl ?? resolved.objectUrl;
     const info = await client.transportInfo(main);
     result.locks = (info.TRANSPORTS ?? []).map((t) => ({
-      transport: t.TRKORR,
-      status: t.TRSTATUS,
-      owner: t.AS4USER,
-      text: t.AS4TEXT,
+      transport: asSearchString(t.TRKORR),
+      status: asSearchString(t.TRSTATUS),
+      owner: asSearchString(t.AS4USER),
+      text: asSearchString(t.AS4TEXT),
     }));
   }
 

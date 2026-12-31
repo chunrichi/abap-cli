@@ -7,6 +7,7 @@ import {
   readFuncIncludeNumbers,
 } from './fugr-layout.js';
 import { assertAffMetadata } from '../aff/assert-metadata.js';
+import { collectWarning } from '../output/meta.js';
 import {
   componentsFromFuncSections,
   parseFuncPseudoSyntax,
@@ -154,6 +155,21 @@ export function fugrStrategy(): PullStrategy {
           .requestedFunctionModule,
       );
       const { groupFile } = layout;
+      const missingMembers = [
+        ...(layout.missingIncludes ?? []),
+        ...(layout.missingFuncs ?? []).filter((name) => name !== layout.missingFunctionModule),
+      ];
+      if (missingMembers.length > 0) {
+        collectWarning(
+          'FUGR_MEMBER_MISSING',
+          `Function group ${object.name}: ${missingMembers.length} member(s) could not be found by search or direct ADT lookup (${missingMembers.join(', ')}); the local layout is incomplete.`,
+          {
+            object: object.name,
+            missingIncludes: layout.missingIncludes ?? [],
+            ...(layout.missingFuncs?.length ? { missingFuncs: layout.missingFuncs } : {}),
+          },
+        );
+      }
       const files: OutputFile[] = [];
 
       const struc = await client.objectStructure(object.objectUrl);

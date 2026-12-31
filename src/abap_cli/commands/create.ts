@@ -16,7 +16,7 @@ import { isAuthType, authSpecOf } from '../formats/auth/registry.js';
 import { listTemplates } from '../formats/templates.js';
 import {
   isDdicSupportedType,
-  allSupportedTypes,
+  creatableTypes,
   createObjtypeFor,
   isSupportedType,
   createUnsupportedReasonFor,
@@ -29,9 +29,9 @@ import { schemaOption } from './schema-helpers.js';
 export function registerCreateCommand(program: Command): void {
   const createCmd = program
     .command('create')
-    .description('Create a new ABAP object (CLAS, INTF, PROG, FUGR, DEVC, DDIC, HTTP, TRAN, VIEW, SHLP, XSLT, CDS, AFF)')
+    .description('Create a new ABAP object (source, DDIC, CDS/RAP, ICF services, AFF JSON types)')
     // [type]/[name]（可选）是因为 --schema 模式下不需要 name；真实创建仍需两者。
-    .argument('[type]', 'Object type (CLAS, INTF, PROG, FUGR, DEVC, TABL, STRU, DOMA, DTEL, ENQU, VIEW, SHLP, NROB, HTTP, TRAN, XSLT, APLO, CHDO, EVTB, SMBC, ENHO, ENHS)')
+    .argument('[type]', 'Object type (see Supported types below or run --schema)')
     .argument('[name]', 'Object name')
     .addHelpText('after', [
       '',
@@ -39,33 +39,25 @@ export function registerCreateCommand(program: Command): void {
       '  CLAS  Class              (ADT route)',
       '  INTF  Interface          (ADT route)',
       '  PROG  Program            (ADT route)',
-      '  FUGR  Function group     (ADT route)',
-      '        + --func <name>    Create a function module inside an existing group (FUGR/FF)',
+      '  FUGR  Function group     (ADT route; + --func <name> creates a function module)',
       '  DEVC  Package            (ADT route; --package is the super package)',
       '        + --software-component / --transport-layer / --package-type',
-      '  DOMA  Domain             (ICF /ddic/doma — requires --file)',
-      '  DTEL  Data element       (ICF /ddic/dtel — requires --file)',
-      '  TABL  Database table     (ICF /ddic/tabl — requires --file)',
-      '  STRU  Structure          (ICF /ddic/stru — requires --file)',
-      '  VIEW  Database view      (ICF /ddic/view — requires --file; view-v1)',
-      '  SHLP  Search help        (ICF /ddic/shlp — requires --file; shlp-v1, elementary/collective)',
-      '  ENQU  Lock object        (ICF /ddic/enqu — requires --file)',
-      '  AUTH  Authorization field (ICF /auth/auth — requires --file; SU20)',
-      '  SUSC  Auth object class   (ICF /auth/susc — requires --file; SU21)',
-      '  SUCU  Authorization group (ICF /auth/sucu — requires --file; TBRG_AUTH)',
-      '  SUSH  Auth default assgmt (ICF /auth/sush — requires --file; SU22)',
-      '  SUSO  Authorization object(ICF /auth/suso — requires --file; SU21)',
-      '  NROB  Number range obj.  (ICF /ddic/nrob — requires --file; no abap-adt-api endpoint)',
+      '  TABL / STRU / DOMA / DTEL (ICF /ddic — requires --file)',
+      '  ENQU / VIEW / SHLP / NROB (ICF /ddic — requires --file)',
+      '  JOBD  Application job    (ICF /jobd — requires --file)',
       '  HTTP  SICF service node  (ICF /http/<name> — requires --file)',
       '  TRAN  Transaction code   (ICF /tran/<code> — requires --file)',
       '  XSLT  Transformation     (ICF /xslt/<name> — requires --file <name>.xslt.json + .xslt.xml)',
-      '  APLO  Application log obj.(ADT blueSource — official AFF JSON, requires --file)',
-      '  CHDO  Change document obj.(ADT blueSource — official AFF JSON, requires --file)',
-      '  EVTB  Event binding      (ADT blueSource — official AFF JSON, requires --file)',
-      '  SMBC  Business config    (ADT blueSource — official AFF JSON, requires --file)',
-      '  ENHO  Enhancement impl.  (ICF /aff — pull-only; create/push/delete unsupported)',
-      '  ENHS  Enhancement spot   (ICF /aff — pull-only; create/push/delete unsupported)',
-      '  TTYP / MSAG / DDLS       (requires --file; ADT, ICF fallback on ECC for TTYP/MSAG)',
+      '  SRFC / OA2P / UCON_HTTP  (ICF /srfc, /oa2p, /ucon_http — requires --file)',
+      '  SM59  HTTP destination   (ICF /sm59 — requires --file; no package/transport)',
+      '  AUTH / SUSC / SUCU / SUSH / SUSO (ICF /auth — requires --file)',
+      '  TTYP / MSAG / DDLS / SRVB / SRVD / BDEF / DCLS / DDLX / DDLA / DRTY / TYPE',
+      '        (ADT route — requires --file)',
+      '  DTDC / DTEB / DSFD / DSFI (CDS technical objects — ADT, requires --file)',
+      '  CHKC / CHKO / CHKV       (ATC configuration — ADT, requires --file)',
+      '  APLO / CHDO / EVTB / SMBC (ADT blueSource AFF JSON — requires --file)',
+      '  SAJC / SAJT              (Application jobs — ADT, requires --file)',
+      '  ENHO / ENHS              (pull-only; create/push/delete unsupported)',
       '',
       'Run `abap create <type> --schema` for the machine-readable contract of a specific type.',
       '',
@@ -166,11 +158,11 @@ export type CreateCommandSchema = CommandSchema & {
  */
 export function createSchema(type?: string): CreateCommandSchema {
   const t = type?.trim().toUpperCase();
-  const supportedTypes = allSupportedTypes();
+  const supportedTypes = creatableTypes();
   const base: CreateCommandSchema = {
     schemaVersion: 1,
     command: 'create',
-    description: 'Create a new ABAP source object (CLAS, INTF, PROG, FUGR) and activate it',
+    description: 'Create a new ABAP object and activate it (source objects, DDIC, ICF services, CDS/RAP and AFF JSON types)',
     usage: 'abap create <type> <name> [options]',
     arguments: [
       { name: 'type', required: true, description: 'Object type', allowedValues: supportedTypes },

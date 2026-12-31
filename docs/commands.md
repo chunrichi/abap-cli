@@ -32,7 +32,7 @@ Every command supports `--json` (compact envelope, default for agents) and `--pr
 | `abap atc` | sap | Read one ATC finding documentation page by its ADT URI (read-only) |
 | `abap test` | sap | Run ABAP Unit tests for an object (read-only) |
 | `abap search` | sap | Search for ABAP objects in SAP system |
-| `abap create` | sap | Create a new ABAP object (CLAS, INTF, PROG, FUGR, DEVC, DDIC, HTTP, TRAN, VIEW, SHLP, XSLT, CDS, AFF) |
+| `abap create` | sap | Create a new ABAP object (source, DDIC, CDS/RAP, ICF services, AFF JSON types) |
 | `abap status` | sap | Show local vs SAP sync status |
 | `abap transport` | sap | Manage transport requests |
 | `abap deploy` | sap | Deploy bundled ICF ABAP service to SAP |
@@ -680,7 +680,7 @@ abap search [options] <query>
 
 ## `abap create`
 
-Create a new ABAP source object (CLAS, INTF, PROG, FUGR) and activate it
+Create a new ABAP object and activate it (source objects, DDIC, ICF services, CDS/RAP and AFF JSON types)
 
 ```bash
 abap create <type> <name> [options]
@@ -690,7 +690,7 @@ abap create <type> <name> [options]
 
 | Argument | Required | Values | Description |
 | --- | --- | --- | --- |
-| `type` | yes | CLAS, INTF, PROG, FUGR, DEVC, TABL, STRU, DOMA, DTEL, ENQU, VIEW, SHLP, JOBD, AUTH, SUSC, SUCU, SUSH, SUSO, NROB, HTTP, TRAN, SM59, SRFC, OA2P, UCON_HTTP, XSLT, APLO, CHDO, EVTB, SMBC, ENHO, ENHS, TTYP, MSAG, DDLS, SRVB, SRVD, BDEF, DCLS, DDLX, DDLA, CHKC, CHKO, CHKV, DTDC, DTEB, DSFD, DSFI, DRTY, TYPE, SAJC, SAJT | Object type |
+| `type` | yes | CLAS, INTF, PROG, FUGR, DEVC, TABL, STRU, DOMA, DTEL, ENQU, VIEW, SHLP, JOBD, AUTH, SUSC, SUCU, SUSH, SUSO, NROB, HTTP, TRAN, SM59, SRFC, OA2P, UCON_HTTP, XSLT, APLO, CHDO, EVTB, SMBC, TTYP, MSAG, DDLS, SRVB, SRVD, BDEF, DCLS, DDLX, DDLA, CHKC, CHKO, CHKV, DTDC, DTEB, DSFD, DSFI, DRTY, TYPE, SAJC, SAJT | Object type |
 | `name` | yes |  | Object name |
 
 ### Options

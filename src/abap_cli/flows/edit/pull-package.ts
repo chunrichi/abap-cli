@@ -7,6 +7,7 @@
 import { AdtClientWrapper } from '../../clients/adt-client.js';
 import { resolveObject } from '../../core/resolve.js';
 import { SEARCH_RESULT_LIMIT } from '../../core/limits.js';
+import { asSearchString } from '../../core/search-result.js';
 import { normalizePullData } from '../../core/path-output.js';
 import type { PullEntry, PullOptions, PullResult } from './pull-shared.js';
 import { parsePositiveInt } from './pull-shared.js';
@@ -20,7 +21,7 @@ export async function runPackagePull(client: AdtClientWrapper, opts: PullOptions
   const pkg = opts.package!.trim().toUpperCase();
 
   const results = await client.searchObject('', opts.type, limit * page);
-  const matches = results.filter((r) => (r['adtcore:packageName'] ?? '').toUpperCase() === pkg);
+  const matches = results.filter((r) => asSearchString(r['adtcore:packageName']).toUpperCase() === pkg);
   const start = (page - 1) * limit;
   const window = matches.slice(start, start + limit);
   const truncated = matches.length >= limit * page;
@@ -30,7 +31,12 @@ export async function runPackagePull(client: AdtClientWrapper, opts: PullOptions
   const skipped: string[] = [];
   const failed: string[] = [];
   for (const hit of window) {
-    const object = { name: hit['adtcore:name'], type: hit['adtcore:type'], objectUrl: hit['adtcore:uri'] };
+    const object = {
+      name: asSearchString(hit['adtcore:name']),
+      type: asSearchString(hit['adtcore:type']),
+      objectUrl: asSearchString(hit['adtcore:uri']),
+    };
+    if (!object.name || !object.objectUrl) continue;
     try {
       const result = await pullObject(client, object, opts);
       entries.push(...result.entries);

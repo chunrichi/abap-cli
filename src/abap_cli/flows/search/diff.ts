@@ -5,7 +5,7 @@ import { CliError } from '../../output/json.js';
 import { SEARCH_RESULT_LIMIT } from '../../core/limits.js';
 import { resolveFile } from '../../formats/file-resolver.js';
 import { readAbapFile, normalizeLineEndings } from '../../formats/abap-source.js';
-import { resolveObject, getObjectParts } from '../../core/resolve.js';
+import { resolveObject, resolveSourceTarget, normalizeRemoteSourceForCompare } from '../../core/resolve.js';
 import { computeChangedParts, type ChangedPart, type ChangeDirection } from './status.js';
 
 /** Bounded line-change summary for one part (no full unified diff). */
@@ -96,12 +96,12 @@ async function diffSingleFile(client: AdtClientWrapper, file: string): Promise<D
     }
     throw error;
   }
-  const partsList = await getObjectParts(client, object);
-  const part = partsList.find((p) => p.subtype === resolved.subtype) ?? partsList.find((p) => p.subtype === 'main');
-  if (!part) {
+  const target = await resolveSourceTarget(client, object, resolved.subtype);
+  if (!target) {
     throw new CliError('OBJECT_NOT_FOUND', `No source part '${resolved.subtype}' for ${resolved.objectName}`);
   }
-  const remoteContent = await client.getObjectSource(part.sourceUrl);
+  const remoteRaw = await client.getObjectSource(target.sourceUrl);
+  const remoteContent = normalizeRemoteSourceForCompare(target, remoteRaw, object.name);
   const localContent = await readAbapFile(file);
   // Compare normalized so CRLF/LF differences alone never report divergence.
   if (normalizeLineEndings(remoteContent) === normalizeLineEndings(localContent)) {
@@ -128,6 +128,23 @@ export async function computeDiff(client: AdtClientWrapper, opts: DiffOptions = 
 
   if (opts.file) {
     const absFile = path.isAbsolute(opts.file) ? opts.file : path.join(cwd, opts.file);
+    // Validate the filename shape before touching the filesystem so a malformed
+    // path still reports FILE_PARSE_ERROR.
+    resolveFile(absFile);
+    // Relative paths resolve from the current directory first; a missing file
+    // is a structured NOT_FOUND, never a raw ENOENT.
+    try {
+      await fs.access(absFile);
+    } catch {
+      throw new CliError('NOT_FOUND', `File not found: ${opts.file}`, {
+        details: { file: opts.file, resolved: absFile },
+        nextSteps: [
+          'Check the path relative to the current directory.',
+          'List local files: abap status --local-only',
+        ],
+        example: 'abap diff src/zcl_demo.clas.abap',
+      });
+    }
     const parts = await diffSingleFile(client, absFile);
     return { parts, truncated: false, checked: 1 };
   }
@@ -171,9 +188,9 @@ async function divergentSummary(client: AdtClientWrapper, cp: ChangedPart, cwd: 
   const absLocal = path.resolve(cwd, localFile);
   const resolved = resolveFile(absLocal);
   const object = await resolveObject(client, resolved.objectName, resolved.objectType);
-  const partsList = await getObjectParts(client, object);
-  const part = partsList.find((p) => p.subtype === cp.part) ?? partsList.find((p) => p.subtype === 'main');
-  const remote = part ? await client.getObjectSource(part.sourceUrl) : '';
+  const target = await resolveSourceTarget(client, object, cp.part);
+  const remoteRaw = target ? await client.getObjectSource(target.sourceUrl) : '';
+  const remote = target ? normalizeRemoteSourceForCompare(target, remoteRaw, resolved.objectName) : remoteRaw;
   const local = await readAbapFile(absLocal);
   return lineDiffSummary(local, remote);
 }

@@ -136,7 +136,7 @@ abap project <gate> <object> [options]
 
 ## `abap create`
 
-Create a new ABAP source object (CLAS, INTF, PROG, FUGR) and activate it
+Create a new ABAP object and activate it (source objects, DDIC, ICF services, CDS/RAP and AFF JSON types)
 
 ```bash
 abap create <type> <name> [options]

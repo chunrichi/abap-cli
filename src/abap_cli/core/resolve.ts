@@ -1,7 +1,10 @@
 import type { AdtClientWrapper } from '../clients/adt-client.js';
 import { CliError } from '../output/json.js';
 import { getObjectPartsWithMeta, type ObjectPart } from '../formats/object-parts.js';
+import { resolveFugrMemberSource } from '../formats/fugr-layout.js';
+import { toCanonicalFuncSource } from '../formats/func-pseudo.js';
 import { SEARCH_RESULT_LIMIT } from './limits.js';
+import { asSearchString } from './search-result.js';
 
 export interface ResolvedObject {
   name: string;
@@ -32,7 +35,7 @@ export async function resolveObject(
     // Real ADT needs wildcards; fall back to *NAME* so exact objects resolve.
     results = await client.searchObject(`*${normalized}*`, type, SEARCH_RESULT_LIMIT);
   }
-  const matches = results.filter((r) => r['adtcore:name'] === normalized);
+  const matches = results.filter((r) => asSearchString(r['adtcore:name']).toUpperCase() === normalized);
   if (matches.length === 0) {
     throw new CliError('OBJECT_NOT_FOUND', `Object ${normalized} not found in system`, {
       details: { object: normalized },
@@ -43,12 +46,22 @@ export async function resolveObject(
   if (matches.length > 1 && !type) {
     throw new CliError('AMBIGUOUS_OBJECT', `Object ${normalized} matches multiple types; specify --type`, {
       object: normalized,
-      types: matches.map((m) => m['adtcore:type']),
+      types: matches.map((m) => asSearchString(m['adtcore:type'])),
     });
   }
   // matches.length > 0 guaranteed by the checks above
   const hit = matches[0]!;
-  return { name: hit['adtcore:name'], type: hit['adtcore:type'], objectUrl: hit['adtcore:uri'], packageName: hit['adtcore:packageName'], parts: [] };
+  const hitName = asSearchString(hit['adtcore:name']);
+  const hitType = asSearchString(hit['adtcore:type']);
+  const hitUrl = asSearchString(hit['adtcore:uri']);
+  const hitPackage = asSearchString(hit['adtcore:packageName']);
+  return {
+    name: hitName || normalized,
+    type: hitType,
+    objectUrl: hitUrl,
+    ...(hitPackage ? { packageName: hitPackage } : {}),
+    parts: [],
+  };
 }
 
 /** Fetch all source parts (class includes or the single main part) of an object. */
@@ -60,6 +73,73 @@ export async function getObjectParts(
 ): Promise<ObjectPart[]> {
   const result = await getObjectPartsWithMeta(client, object, retries, delayMs);
   return result.parts;
+}
+
+export interface ResolvedSourceTarget {
+  /** ADT source URI of the part the local file corresponds to. */
+  sourceUrl: string;
+  /** Main program / root source URI (used as the syntax-check main context). */
+  mainSourceUrl: string;
+  /** ADT object URL (lock/syntax-check object identity for FUGR members). */
+  objectUrl: string;
+  /** FUGR function-module files are stored locally in canonical AFF form. */
+  canonicalFunc?: boolean;
+  /** All parts of the object (empty for FUGR member lookups). */
+  parts: ObjectPart[];
+}
+
+/**
+ * Normalize a remote source string into the shape stored locally for that
+ * part. FUGR function-module files are persisted in canonical AFF pseudo form
+ * (`FUNCTION x` + explicit IMPORTING/... sections), while ADT returns the
+ * SAP-native `*"~` comment interface — comparing raw strings would always
+ * report divergence for an untouched pulled file.
+ */
+export function normalizeRemoteSourceForCompare(
+  target: Pick<ResolvedSourceTarget, 'canonicalFunc'>,
+  raw: string,
+  objectName: string,
+): string {
+  return target.canonicalFunc ? toCanonicalFuncSource(raw, objectName) : raw;
+}
+
+/**
+ * Resolve the ADT source target for one local file subtype.
+ *
+ * Function-group members (function modules and includes) are independent ADT
+ * objects whose structure only exposes the group main part through
+ * `getObjectParts`; comparing them against `main` would diff/check the wrong
+ * source. Resolve those through the FUGR layout first and only fall back to
+ * the object-parts list for regular source objects.
+ */
+export async function resolveSourceTarget(
+  client: AdtClientWrapper,
+  object: { name: string; type?: string; objectUrl: string },
+  subtype: string,
+): Promise<ResolvedSourceTarget | undefined> {
+  const fugrMember = await resolveFugrMemberSource(
+    client,
+    {
+      name: object.name,
+      type: object.type ?? '',
+      objectUrl: object.objectUrl,
+    },
+    subtype,
+  );
+  if (fugrMember) {
+    return {
+      sourceUrl: fugrMember.sourceUrl,
+      mainSourceUrl: fugrMember.saplUrl,
+      objectUrl: fugrMember.objectUrl,
+      canonicalFunc: subtype.endsWith('.func'),
+      parts: [],
+    };
+  }
+  const parts = await getObjectParts(client, object);
+  const part = parts.find((p) => p.subtype === subtype) ?? parts.find((p) => p.subtype === 'main');
+  if (!part) return undefined;
+  const main = parts.find((p) => p.subtype === 'main') ?? part;
+  return { sourceUrl: part.sourceUrl, mainSourceUrl: main.sourceUrl, objectUrl: object.objectUrl, parts };
 }
 
 /** DDIC types the CLI can create/pull via the ICF service.
