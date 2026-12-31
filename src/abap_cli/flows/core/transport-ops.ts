@@ -2,7 +2,7 @@ import { AdtClientWrapper } from '../../clients/adt-client.js';
 import { CliError } from '../../output/json.js';
 import { resolveObject, getObjectParts } from '../../core/resolve.js';
 import { requireWriteConfirmation } from '../../core/confirmation.js';
-import { asTransportString } from '../../core/transport.js';
+import { asTransportString, lockWithFugrFallback, mapTransportToRequest, transportInfoWithFugrFallback } from '../../core/transport.js';
 
 export interface TransportObjectInfo {
   name: string;
@@ -128,7 +128,9 @@ export async function resolveObjectTransport(
   const object = await resolveObject(client, objectName);
   const parts = await getObjectParts(client, object);
   const mainUrl = (parts.find((p) => p.subtype === 'main') ?? parts[0]!).sourceUrl;
-  const info = await client.transportInfo(mainUrl);
+  const info = await transportInfoWithFugrFallback<{
+    TRANSPORTS?: { TRKORR?: unknown; TRSTATUS?: unknown; AS4USER?: unknown; AS4TEXT?: unknown }[];
+  }>(client, mainUrl);
   const transports = (info.TRANSPORTS ?? []).map((t) => ({
     number: asTransportString(t.TRKORR),
     status: asTransportString(t.TRSTATUS),
@@ -151,30 +153,35 @@ export async function assignObjectToTransport(
   const parts = await getObjectParts(client, object);
   const mainPart = parts.find((p) => p.subtype === 'main') ?? parts[0]!;
   const content = await client.getObjectSource(mainPart.sourceUrl);
+  const targetTransport = await mapTransportToRequest(client, transport);
 
   // Already assigned to the target transport → report a no-op.
-  const info = await client.transportInfo(mainPart.sourceUrl);
-  if ((info.TRANSPORTS ?? []).some((t) => asTransportString(t.TRKORR) === transport)) {
-    return { object: object.name, transport, assigned: false };
+  const info = await transportInfoWithFugrFallback<{
+    TRANSPORTS?: { TRKORR?: unknown }[];
+  }>(client, mainPart.sourceUrl);
+  if ((info.TRANSPORTS ?? []).some((t) => asTransportString(t.TRKORR) === targetTransport)) {
+    return { object: object.name, transport: targetTransport, assigned: false };
   }
 
   let lockHandle: string | undefined;
+  let lockUrl = object.objectUrl;
   try {
-    const lock = await client.lock(object.objectUrl);
-    lockHandle = lock.LOCK_HANDLE;
-    await client.setObjectSource(mainPart.sourceUrl, content, lockHandle, transport);
+    const lockedResult = await lockWithFugrFallback(client, object.objectUrl);
+    lockHandle = lockedResult.lock.LOCK_HANDLE;
+    lockUrl = lockedResult.lockUrl;
+    await client.setObjectSource(mainPart.sourceUrl, content, lockHandle, targetTransport);
   } catch (error: unknown) {
-    throw mapAssignError(error, object.name, transport);
+    throw mapAssignError(error, object.name, targetTransport);
   } finally {
     if (lockHandle) {
       try {
-        await client.unLock(object.objectUrl, lockHandle);
+        await client.unLock(lockUrl, lockHandle);
       } catch {
         // Unlock failure after a successful assign is a warning, not a failure.
       }
     }
   }
-  return { object: object.name, transport, assigned: true };
+  return { object: object.name, transport: targetTransport, assigned: true };
 }
 
 function mapTransportError(error: unknown, number: string): never {

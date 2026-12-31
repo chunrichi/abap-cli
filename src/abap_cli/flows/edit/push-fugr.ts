@@ -8,6 +8,7 @@ import {
   requestedFunctionModuleFor,
 } from '../../formats/fugr-layout.js';
 import { toCanonicalFuncSource } from '../../formats/func-pseudo.js';
+import { lockWithFugrFallback, transportFromLock } from '../../core/transport.js';
 import type { PushStage } from './push-object.js';
 
 interface FugrResolved {
@@ -36,7 +37,7 @@ export async function pushFugrOne(
   opts: { checkOnly?: boolean; activate?: boolean; dryRun?: boolean },
   onStage: (s: PushStage) => void,
   onWarning: (w: Warning) => void,
-): Promise<void> {
+): Promise<string> {
   const requestedFunctionModule = requestedFunctionModuleFor(
     object.objectUrl,
     resolved.subtype,
@@ -73,17 +74,19 @@ export async function pushFugrOne(
     if (opts.checkOnly) onStage('check');
     else if (opts.activate !== false) onStage('activate');
     onStage('unlock');
-    return;
+    return transport;
   }
 
   let lockHandle: string | undefined;
+  let lockUrl = target.objectUrl;
+  let effectiveTransport = transport;
   let locked = false;
   let unlockWarningEmitted = false;
   const releaseLock = async (): Promise<boolean> => {
     if (!locked || !lockHandle) return true;
     onStage('unlock');
     try {
-      await client.unLock(target.objectUrl, lockHandle);
+      await client.unLock(lockUrl, lockHandle);
       locked = false;
       return true;
     } catch {
@@ -105,8 +108,10 @@ export async function pushFugrOne(
   };
   try {
     onStage('lock');
-    const lock = await client.lock(target.objectUrl);
-    lockHandle = lock.LOCK_HANDLE;
+    const lockedResult = await lockWithFugrFallback(client, target.objectUrl);
+    lockHandle = lockedResult.lock.LOCK_HANDLE;
+    lockUrl = lockedResult.lockUrl;
+    effectiveTransport = transportFromLock(lockedResult.lock, transport);
     locked = true;
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
@@ -132,7 +137,7 @@ export async function pushFugrOne(
   try {
     onStage('write');
     try {
-      await client.setObjectSource(target.sourceUrl, source, lockHandle, transport);
+      await client.setObjectSource(target.sourceUrl, source, lockHandle, effectiveTransport);
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
       throw new CliError(
@@ -174,7 +179,7 @@ export async function pushFugrOne(
           },
         );
       }
-      return;
+      return effectiveTransport;
     }
 
     if (opts.activate !== false) {
@@ -299,4 +304,5 @@ export async function pushFugrOne(
   } finally {
     await releaseLock();
   }
+  return effectiveTransport;
 }

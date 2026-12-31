@@ -10,10 +10,25 @@ const lock = vi.fn(async () => ({ LOCK_HANDLE: 'lock-1' }));
 const deleteObject = vi.fn(async () => undefined);
 const unLock = vi.fn(async () => undefined);
 const resolveObject = vi.fn();
+const getConfig = vi.fn(() => ({ sap: { username: 'ME' } }));
+const userTransports = vi.fn(async () => ({
+  workbench: [
+    {
+      modifiable: [
+        {
+          'tm:number': 'REQ_FROM_TASK',
+          'tm:owner': 'OTHER',
+          tasks: [{ 'tm:number': 'TASK_ME', 'tm:owner': 'ME' }],
+        },
+      ],
+    },
+  ],
+  customizing: [],
+}));
 
 vi.mock('../../src/abap_cli/clients/adt-client.js', () => ({
   AdtClientWrapper: {
-    create: async () => ({ lock, deleteObject, unLock, logout: async () => undefined }),
+    create: async () => ({ lock, deleteObject, unLock, getConfig, userTransports, logout: async () => undefined }),
   },
 }));
 
@@ -34,6 +49,7 @@ function resolved(packageName: string, name = 'ZCL_LOCAL', type = 'CLAS') {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  lock.mockImplementation(async () => ({ LOCK_HANDLE: 'lock-1' }));
   resolveObject.mockResolvedValue(resolved('$CRW'));
 });
 
@@ -70,5 +86,28 @@ describe('abap delete — local package transport rule', () => {
     const result = await runDelete('ZCL_LOCAL', { type: 'CLAS', tr: 'NDK900123', yes: true });
     expect(deleteObject).toHaveBeenCalledWith('/sap/bc/adt/oo/classes/zcl_local', 'lock-1', 'NDK900123');
     expect(result.data.transport).toBe('NDK900123');
+  });
+
+  it('maps a --tr task number to its request and prefers the lock CORRNR', async () => {
+    resolveObject.mockResolvedValue(resolved('ZPKG'));
+    lock.mockImplementationOnce(async () => {
+      throw new Error('fm lock refused');
+    }).mockImplementationOnce(async () => ({ LOCK_HANDLE: 'group-lock', CORRNR: 'REQ_LOCK' }));
+    const fmUrl = '/sap/bc/adt/functions/groups/zfg/fmodules/zfm';
+    resolveObject.mockResolvedValue({ ...resolved('ZPKG', 'ZFM', 'FUGR/FF'), objectUrl: fmUrl });
+    const result = await runDelete('ZFM', { type: 'FUGR/FF', tr: 'TASK_ME', yes: true });
+    expect(lock).toHaveBeenNthCalledWith(1, fmUrl);
+    expect(lock).toHaveBeenNthCalledWith(2, '/sap/bc/adt/functions/groups/zfg');
+    expect(deleteObject).toHaveBeenCalledWith(fmUrl, 'group-lock', 'REQ_LOCK');
+    expect(unLock).toHaveBeenCalledWith('/sap/bc/adt/functions/groups/zfg', 'group-lock');
+    expect(result.data.transport).toBe('REQ_LOCK');
+  });
+
+  it('uses the mapped request when the lock reports no CORRNR', async () => {
+    resolveObject.mockResolvedValue(resolved('ZPKG'));
+    lock.mockResolvedValueOnce({ LOCK_HANDLE: 'lock-1' });
+    const result = await runDelete('ZCL_LOCAL', { type: 'CLAS', tr: 'TASK_ME', yes: true });
+    expect(deleteObject).toHaveBeenCalledWith('/sap/bc/adt/oo/classes/zcl_local', 'lock-1', 'REQ_FROM_TASK');
+    expect(result.data.transport).toBe('REQ_FROM_TASK');
   });
 });

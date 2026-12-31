@@ -66,7 +66,7 @@ describe('push dry-run', () => {
         [{ subtype: 'main', sourceUrl: '/x/source/main', content: '' }],
         { transport: 'T1', checkOnly: true, onWarning: (w) => warnings.push(w) },
       ),
-    ).resolves.toBeUndefined(); // success — no throw for unlock failure
+    ).resolves.toBe('T1'); // success — no throw for unlock failure
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toMatchObject({ code: 'UNLOCK_WARNING', details: { unlock: 'failed' } });
   });
@@ -134,5 +134,42 @@ describe('push dry-run', () => {
     );
     expect(stages).toEqual(['lock', 'write', 'unlock']);
     expect(client.activate).not.toHaveBeenCalled();
+  });
+
+  it('writes with the lock CORRNR and returns it instead of the preselected task', async () => {
+    const client = mockClient();
+    (client.lock as ReturnType<typeof vi.fn>).mockResolvedValue({ LOCK_HANDLE: 'h1', CORRNR: 'REQ_LOCK' });
+    (client.setObjectSource as ReturnType<typeof vi.fn>).mockResolvedValue({});
+    (client.unLock as ReturnType<typeof vi.fn>).mockResolvedValue({});
+    const used = await pushObject(
+      client,
+      { name: 'ZCL_DEMO', type: 'CLAS', objectUrl: '/x' },
+      [{ subtype: 'main', sourceUrl: '/x/source/main', content: '' }],
+      { transport: 'TASK_SELECTED', checkOnly: true },
+    );
+    expect(used).toBe('REQ_LOCK');
+    expect(client.setObjectSource).toHaveBeenCalledWith('/x/source/main', '', 'h1', 'REQ_LOCK');
+  });
+
+  it('locks the parent function group when the FM URI refuses the lock', async () => {
+    const group = '/sap/bc/adt/functions/groups/zfg';
+    const fm = `${group}/fmodules/zfm`;
+    const client = mockClient();
+    (client.lock as ReturnType<typeof vi.fn>)
+      .mockRejectedValueOnce(new Error('not lockable'))
+      .mockResolvedValueOnce({ LOCK_HANDLE: 'group-lock', CORRNR: 'REQ_GROUP' });
+    (client.setObjectSource as ReturnType<typeof vi.fn>).mockResolvedValue({});
+    (client.unLock as ReturnType<typeof vi.fn>).mockResolvedValue({});
+    const used = await pushObject(
+      client,
+      { name: 'ZFM', type: 'FUGR/FF', objectUrl: fm },
+      [{ subtype: 'main', sourceUrl: `${fm}/source/main`, content: '' }],
+      { transport: 'TASK_SELECTED', checkOnly: true },
+    );
+    expect(client.lock).toHaveBeenNthCalledWith(1, fm);
+    expect(client.lock).toHaveBeenNthCalledWith(2, group);
+    expect(client.setObjectSource).toHaveBeenCalledWith(`${fm}/source/main`, '', 'group-lock', 'REQ_GROUP');
+    expect(client.unLock).toHaveBeenCalledWith(group, 'group-lock');
+    expect(used).toBe('REQ_GROUP');
   });
 });

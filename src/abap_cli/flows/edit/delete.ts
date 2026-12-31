@@ -21,7 +21,7 @@ import { AdtClientWrapper } from '../../clients/adt-client.js';
 import { IcfClient } from '../../clients/icf-client.js';
 import { CliError } from '../../output/json.js';
 import type { ErrorCode } from '../../output/error-codes.js';
-import { isLocalPackageName } from '../../core/transport.js';
+import { isLocalPackageName, lockWithFugrFallback, mapTransportToRequest, transportFromLock } from '../../core/transport.js';
 import { resolveObject } from '../../core/resolve.js';
 import { normalizeTypeInput } from '../../cli/type-alias.js';
 import { deleteUnsupportedReasonFor, isAffBundleType } from '../../types/registry.js';
@@ -224,11 +224,19 @@ export async function runDelete(objectName: string, opts: DeleteOptions): Promis
   }
 
   let lockHandle: string | undefined;
+  let lockUrl = resolved.objectUrl;
+  let effectiveTransport = opts.tr;
   let lockReleased = false;
   let result: DeleteResult | undefined;
   try {
-    const lock = await client.lock(resolved.objectUrl);
+    const requestedTransport = opts.tr
+      ? await mapTransportToRequest(client, opts.tr)
+      : undefined;
+    const lockedResult = await lockWithFugrFallback(client, resolved.objectUrl);
+    const lock = lockedResult.lock;
     lockHandle = lock.LOCK_HANDLE;
+    lockUrl = lockedResult.lockUrl;
+    effectiveTransport = transportFromLock(lock, requestedTransport) || undefined;
     if (typeof lockHandle !== 'string' || lockHandle === '') {
       throw new CliError('LOCK_FAILED', `SAP returned no LOCK_HANDLE for ${resolved.name}`, {
         details: { object: resolved.name, type: resolved.type },
@@ -239,7 +247,7 @@ export async function runDelete(objectName: string, opts: DeleteOptions): Promis
       });
     }
 
-    await client.deleteObject(resolved.objectUrl, lockHandle, opts.tr);
+    await client.deleteObject(resolved.objectUrl, lockHandle, effectiveTransport);
 
     // Build the result here so `finally` can amend `lockReleased` before the
     // object escapes the function.
@@ -249,10 +257,10 @@ export async function runDelete(objectName: string, opts: DeleteOptions): Promis
         type: resolved.type,
         packageName: resolved.packageName,
         deleted: true,
-        ...(opts.tr ? { transport: opts.tr } : {}),
+        ...(effectiveTransport ? { transport: effectiveTransport } : {}),
         lockReleased,
       },
-      human: `Deleted ${resolved.type} ${resolved.name}` + (opts.tr ? ` (transport ${opts.tr})` : ''),
+      human: `Deleted ${resolved.type} ${resolved.name}` + (effectiveTransport ? ` (transport ${effectiveTransport})` : ''),
     };
   } catch (error) {
     // Re-throw with the same CliError shape so `printError` can render it.
@@ -264,7 +272,7 @@ export async function runDelete(objectName: string, opts: DeleteOptions): Promis
   } finally {
     if (lockHandle && !lockReleased) {
       try {
-        await client.unLock(resolved.objectUrl, lockHandle);
+        await client.unLock(lockUrl, lockHandle);
         lockReleased = true;
       } catch {
         // Lock release is best-effort: leaking a lock is recoverable from

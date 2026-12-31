@@ -10,6 +10,7 @@
  * `push-ttyp` (existence check, then write the definition).
  */
 import type { AdtClientWrapper } from '../../clients/adt-client.js';
+import { lockWithFugrFallback, transportFromLock } from '../../core/transport.js';
 
 /** Write the DDIC content of an existing TTYP over ADT and activate it. */
 export async function writeTtypContent(
@@ -19,12 +20,13 @@ export async function writeTtypContent(
   transport?: string,
 ): Promise<void> {
   const url = `/sap/bc/adt/ddic/tabletypes/${name.toUpperCase()}`;
-  const lock = await client.lock(url);
+  const { lock, lockUrl } = await lockWithFugrFallback(client, url);
   const handle = lock.LOCK_HANDLE;
+  const effectiveTransport = transportFromLock(lock, transport);
   try {
-    await client.updateTtyp(name, body, handle, transport);
+    await client.updateTtyp(name, body, handle, effectiveTransport || undefined);
   } finally {
-    await client.unLock(url, handle).catch(() => undefined);
+    await client.unLock(lockUrl, handle).catch(() => undefined);
   }
   await client.activate(url, 'TTYP/DA', name);
 }

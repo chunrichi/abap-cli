@@ -2,6 +2,7 @@ import { AdtClientWrapper } from '../../clients/adt-client.js';
 import { verifyActivatedSources } from '../../clients/activation.js';
 import { CliError } from '../../output/json.js';
 import type { Warning } from '../../output/meta.js';
+import { lockWithFugrFallback, transportFromLock } from '../../core/transport.js';
 
 export type PushStage =
   | 'lock'
@@ -61,7 +62,7 @@ export async function pushObject(
   object: PushObject,
   parts: PushPart[],
   opts: PushOptions,
-): Promise<void> {
+): Promise<string> {
   // Dry-run: record every stage, perform no mutating calls.
   if (opts.dryRun) {
     opts.onStage?.('lock');
@@ -69,15 +70,19 @@ export async function pushObject(
     opts.onStage?.('check');
     if (!opts.checkOnly && opts.activate !== false) opts.onStage?.('activate');
     opts.onStage?.('unlock');
-    return;
+    return opts.transport;
   }
 
   let lockHandle: string | undefined;
+  let lockUrl = object.objectUrl;
+  let effectiveTransport = opts.transport;
   let locked = false;
   try {
     opts.onStage?.('lock');
-    const lock = await client.lock(object.objectUrl);
-    lockHandle = lock.LOCK_HANDLE;
+    const lockedResult = await lockWithFugrFallback(client, object.objectUrl);
+    lockHandle = lockedResult.lock.LOCK_HANDLE;
+    lockUrl = lockedResult.lockUrl;
+    effectiveTransport = transportFromLock(lockedResult.lock, opts.transport);
     locked = true;
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
@@ -93,11 +98,12 @@ export async function pushObject(
   }
 
   try {
-    // Write each part's source (locked)
+    // Write each part's source (locked) with the transport actually reported
+    // by the lock header, not a preselected task/request.
     for (const part of parts) {
       opts.onStage?.('write');
       try {
-        await client.setObjectSource(part.sourceUrl, part.content, lockHandle, opts.transport);
+        await client.setObjectSource(part.sourceUrl, part.content, lockHandle, effectiveTransport);
       } catch (error: unknown) {
         const message = error instanceof Error ? error.message : String(error);
         throw new CliError('SAP_ERROR', `Failed to write source of ${object.name} (${part.subtype}): ${message}`, {
@@ -132,12 +138,12 @@ export async function pushObject(
           errors: checkErrors,
         });
       }
-      return;
+      return effectiveTransport;
     }
 
     // Write-only mode (create --no-activate): persist source, skip activation.
     if (opts.activate === false) {
-      return;
+      return effectiveTransport;
     }
 
     // Release the edit lock BEFORE activating. SAP's activation service refuses
@@ -148,7 +154,7 @@ export async function pushObject(
     // every push written-but-inactive while still reporting success.
     opts.onStage?.('unlock');
     try {
-      await client.unLock(object.objectUrl, lockHandle);
+      await client.unLock(lockUrl, lockHandle);
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
       throw new CliError('SAP_ERROR', `Cannot activate ${object.name}: the edit lock could not be released`, {
@@ -215,13 +221,14 @@ export async function pushObject(
         object.name,
       );
     }
+    return effectiveTransport;
   } finally {
     // Lock is always released on every completion path (check-only, write-only,
     // activate); a failed unlock is a non-fatal UNLOCK_WARNING, never an error.
     if (locked && lockHandle) {
       opts.onStage?.('unlock');
       try {
-        await client.unLock(object.objectUrl, lockHandle);
+        await client.unLock(lockUrl, lockHandle);
       } catch {
         opts.onWarning?.({
           code: 'UNLOCK_WARNING',

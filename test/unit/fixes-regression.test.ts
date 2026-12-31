@@ -7,11 +7,19 @@ import {
   isFugrTopInclude,
   resolveFugrMemberSource,
 } from '../../src/abap_cli/formats/fugr-layout.js';
-import { resolveSourceTarget, normalizeRemoteSourceForCompare } from '../../src/abap_cli/core/resolve.js';
+import { resolveObject, resolveSourceTarget, normalizeRemoteSourceForCompare } from '../../src/abap_cli/core/resolve.js';
 import { toCanonicalFuncSource } from '../../src/abap_cli/formats/func-pseudo.js';
 import { verifyActivatedSources } from '../../src/abap_cli/clients/activation.js';
 import { computeDiff } from '../../src/abap_cli/flows/search/diff.js';
-import { pickCurrentUserTransport, resolveTransport } from '../../src/abap_cli/core/transport.js';
+import {
+  fugrParentUrl,
+  lockWithFugrFallback,
+  mapTransportToRequest,
+  pickCurrentUserTransport,
+  resolveTransport,
+  transportFromLock,
+  transportInfoWithFugrFallback,
+} from '../../src/abap_cli/core/transport.js';
 import { showTransport } from '../../src/abap_cli/flows/core/transport-ops.js';
 import { asSearchString } from '../../src/abap_cli/core/search-result.js';
 import { mapUsageReference } from '../../src/abap_cli/flows/search/where-used-ops.js';
@@ -269,7 +277,7 @@ describe('transport selection under another user request', () => {
     expect(pickCurrentUserTransport(transports, 'nobody')).toBe('FOREIGN_REQ');
   });
 
-  it('resolveTransport returns the current user task under a foreign request', async () => {
+  it('resolveTransport returns the lock header request under a foreign request', async () => {
     const client = {
       getConfig: () => ({ sap: { username: 'ME' } }),
       userTransports: vi.fn(async () => ({
@@ -290,7 +298,7 @@ describe('transport selection under another user request', () => {
         customizing: [],
       })),
     } as never;
-    await expect(resolveTransport(client)).resolves.toBe('MY_TASK');
+    await expect(resolveTransport(client)).resolves.toBe('FOREIGN_REQ');
   });
 });
 
@@ -311,7 +319,7 @@ describe('non-string search result fields', () => {
 });
 
 describe('transport metadata type normalization and task selection', () => {
-  it('prefers the current user task even when the request itself is owned by the user', async () => {
+  it('returns the request header even when a current user task exists under it', async () => {
     const client = {
       getConfig: () => ({ sap: { username: 'ME' } }),
       userTransports: vi.fn(async () => ({
@@ -332,7 +340,7 @@ describe('transport metadata type normalization and task selection', () => {
         customizing: [],
       })),
     } as never;
-    await expect(resolveTransport(client)).resolves.toBe('TASK_OWN');
+    await expect(resolveTransport(client)).resolves.toBe('REQ_OWN');
   });
 
   it('accepts non-string transport metadata values', async () => {
@@ -353,7 +361,7 @@ describe('transport metadata type normalization and task selection', () => {
         customizing: [],
       })),
     } as never;
-    await expect(resolveTransport(client)).resolves.toBe('654321');
+    await expect(resolveTransport(client)).resolves.toBe('123456');
     expect(pickCurrentUserTransport([{ TRKORR: 111, AS4USER: 'ME' }], 'me')).toBe('111');
   });
 
@@ -374,5 +382,118 @@ describe('transport metadata type normalization and task selection', () => {
     expect(shown.owner).toBe('42');
     expect(shown.objects[0]).toEqual({ name: '99', type: 'PROG/P', status: '7', owner: '42' });
     expect(shown.tasks[0]).toMatchObject({ number: '500002', owner: 'ME' });
+  });
+});
+
+
+describe('function module lock and transport fallbacks', () => {
+  const FM_URL = `${GROUP}/fmodules/zfm_test`;
+  const FM_SOURCE = `${GROUP}/fmodules/zfm_test/source/main`;
+
+  it('derives the parent function group URL from FM object and source URLs', () => {
+    expect(fugrParentUrl(FM_URL)).toBe(GROUP);
+    expect(fugrParentUrl(FM_SOURCE)).toBe(GROUP);
+    expect(fugrParentUrl('/sap/bc/adt/oo/classes/zcl_x')).toBeUndefined();
+  });
+
+  it('locks the parent function group when the function-module URI refuses the lock', async () => {
+    const lock = vi.fn(async (url: string) => {
+      if (url === FM_URL) throw new Error('not lockable');
+      return { LOCK_HANDLE: 'group-lock', CORRNR: 'REQ_PARENT' };
+    });
+    const result = await lockWithFugrFallback({ lock } as never, FM_URL);
+    expect(lock).toHaveBeenNthCalledWith(1, FM_URL);
+    expect(lock).toHaveBeenNthCalledWith(2, GROUP);
+    expect(result.lockUrl).toBe(GROUP);
+    expect(result.lock.CORRNR).toBe('REQ_PARENT');
+  });
+
+  it('keeps the object lock when it succeeds and never probes the parent', async () => {
+    const lock = vi.fn(async () => ({ LOCK_HANDLE: 'own-lock', CORRNR: 'REQ_OWN' }));
+    const result = await lockWithFugrFallback({ lock } as never, FM_URL);
+    expect(lock).toHaveBeenCalledTimes(1);
+    expect(result.lockUrl).toBe(FM_URL);
+  });
+
+  it('prefers the lock CORRNR over the preselected transport', () => {
+    expect(transportFromLock({ LOCK_HANDLE: 'h', CORRNR: 'REQ_LOCK' }, 'TASK_SELECTED')).toBe('REQ_LOCK');
+    expect(transportFromLock({ LOCK_HANDLE: 'h', CORRNR: '' }, 'TASK_SELECTED')).toBe('TASK_SELECTED');
+    expect(transportFromLock({ LOCK_HANDLE: 'h' }, undefined)).toBe('');
+  });
+
+  it('reads transport ownership from the parent group when the FM has no entries', async () => {
+    const transportInfo = vi.fn(async (url: string) => {
+      if (url === FM_SOURCE) return { TRANSPORTS: [] };
+      if (url === GROUP) return { TRANSPORTS: [{ TRKORR: 'REQ_GROUP', AS4USER: 'ME' }] };
+      return { TRANSPORTS: [] };
+    });
+    const info = await transportInfoWithFugrFallback<{ TRANSPORTS?: unknown[] }>(
+      { transportInfo } as never,
+      FM_SOURCE,
+    );
+    expect(info.TRANSPORTS).toEqual([{ TRKORR: 'REQ_GROUP', AS4USER: 'ME' }]);
+    expect(transportInfo).toHaveBeenCalledWith(FM_SOURCE);
+    expect(transportInfo).toHaveBeenCalledWith(GROUP);
+  });
+
+  it('keeps the object transport when the FM already reports one', async () => {
+    const transportInfo = vi.fn(async () => ({ TRANSPORTS: [{ TRKORR: 'REQ_FM' }] }));
+    const info = await transportInfoWithFugrFallback<{ TRANSPORTS?: unknown[] }>(
+      { transportInfo } as never,
+      FM_SOURCE,
+    );
+    expect(info.TRANSPORTS).toEqual([{ TRKORR: 'REQ_FM' }]);
+    expect(transportInfo).toHaveBeenCalledTimes(1);
+  });
+
+  it('maps --tr task numbers to their enclosing request and leaves requests unchanged', async () => {
+    const client = {
+      getConfig: () => ({ sap: { username: 'ME' } }),
+      userTransports: vi.fn(async () => ({
+        workbench: [
+          {
+            modifiable: [
+              {
+                'tm:number': 'REQ_FOREIGN',
+                'tm:owner': 'OTHER',
+                tasks: [{ 'tm:number': 'TASK_ME', 'tm:owner': 'ME' }],
+              },
+              { 'tm:number': 'REQ_OWN', 'tm:owner': 'ME', tasks: [] },
+            ],
+          },
+        ],
+        customizing: [],
+      })),
+    } as never;
+    await expect(mapTransportToRequest(client, 'TASK_ME')).resolves.toBe('REQ_FOREIGN');
+    await expect(mapTransportToRequest(client, 'REQ_OWN')).resolves.toBe('REQ_OWN');
+    await expect(mapTransportToRequest(client, 'UNKNOWN')).resolves.toBe('UNKNOWN');
+    await expect(resolveTransport(client, 'TASK_ME')).resolves.toBe('REQ_FOREIGN');
+  });
+
+  it('falls back to transportDetails to map a task when userTransports is empty', async () => {
+    const client = {
+      getConfig: () => ({ sap: { username: 'ME' } }),
+      userTransports: vi.fn(async () => ({ workbench: [], customizing: [] })),
+      transportDetails: vi.fn(async (req: string) => ({ 'tm:number': req === 'TASK_X' ? 'REQ_PARENT' : req })),
+    } as never;
+    await expect(mapTransportToRequest(client, 'TASK_X')).resolves.toBe('REQ_PARENT');
+    await expect(mapTransportToRequest(client, 'REQ_PARENT')).resolves.toBe('REQ_PARENT');
+  });
+
+  it('retries without the type filter when quickSearch hides a child type such as FUGR/FF', async () => {
+    const fm = {
+      'adtcore:name': 'ZCLI_TC_FM42',
+      'adtcore:type': 'FUGR/FF',
+      'adtcore:uri': '/sap/bc/adt/functions/groups/zcli_tc_fg42/fmodules/zcli_tc_fm42',
+      'adtcore:packageName': '$TMP',
+    };
+    const searchObject = vi.fn(async (query: string, type?: string) => {
+      if (type === 'FUGR/FF') return [];
+      return query.includes('FM42') ? [fm] : [];
+    });
+    const resolved = await resolveObject({ searchObject } as never, 'ZCLI_TC_FM42', 'FUGR/FF');
+    expect(resolved).toMatchObject({ name: 'ZCLI_TC_FM42', type: 'FUGR/FF', objectUrl: fm['adtcore:uri'] });
+    expect(searchObject).toHaveBeenCalledWith('ZCLI_TC_FM42', undefined, expect.any(Number));
   });
 });

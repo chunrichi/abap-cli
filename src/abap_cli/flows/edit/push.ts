@@ -28,7 +28,13 @@ import {
 } from '../../formats/file-resolver.js';
 import { readAbapFile } from '../../formats/abap-source.js';
 import { resolveObject, getObjectParts, validateLocalFile, type ResolvedObject } from '../../core/resolve.js';
-import { isLocalPackageName, pickCurrentUserTransport, resolveTransport } from '../../core/transport.js';
+import {
+  isLocalPackageName,
+  mapTransportToRequest,
+  pickCurrentUserTransport,
+  resolveTransport,
+  transportInfoWithFugrFallback,
+} from '../../core/transport.js';
 import { resolveLocalTargets } from '../../core/local-targets.js';
 import { requireWriteConfirmation } from '../../core/confirmation.js';
 import { pushObject, type PushStage } from './push-object.js';
@@ -338,35 +344,42 @@ async function resolveObjectTransport(
   // Which request already owns this object (read-only, best-effort)?
   let bound: string | undefined;
   try {
-    const info = await client.transportInfo(object.objectUrl);
-    // When the object sits in another user's request, TRANSPORTS also lists
-    // the current user's task; pick the entry owned by the current user.
-    bound = pickCurrentUserTransport(
-      info.TRANSPORTS as { TRKORR?: string; AS4USER?: string }[] | undefined,
-      client.getConfig().sap.username,
+    const info = await transportInfoWithFugrFallback<{ TRANSPORTS?: unknown[] }>(
+      client,
+      object.objectUrl,
     );
+    // TRANSPORTS can list the enclosing request header plus the current user's
+    // task; the task must be mapped back to its request header (SAP checks the
+    // lock header request, not the E071 task number).
+    const selected = pickCurrentUserTransport(
+      info.TRANSPORTS as { TRKORR?: unknown; AS4USER?: unknown }[] | undefined,
+      client.getConfig?.()?.sap?.username ?? '',
+    );
+    if (selected) bound = await mapTransportToRequest(client, selected);
   } catch {
     // transportInfo is best-effort; fall through to normal resolution.
   }
 
   if (opts.tr) {
-    if (bound && bound !== opts.tr) {
+    const requested = await mapTransportToRequest(client, opts.tr);
+    if (bound && bound !== requested) {
       throw new CliError(
         'VALIDATION_ERROR',
-        `Object ${object.name} is already assigned to transport ${bound}; cannot push under ${opts.tr}`,
+        `Object ${object.name} is already assigned to transport ${bound}; cannot push under ${requested}`,
         {
           object: object.name,
           bound,
-          requested: opts.tr,
+          requested,
+          ...(opts.tr !== requested ? { requestedInput: opts.tr } : {}),
           nextSteps: [
             `Re-run without --tr to push into the object's request (${bound}).`,
-            `Or move the object first: abap transport assign ${object.name} ${opts.tr}`,
+            `Or move the object first: abap transport assign ${object.name} ${requested}`,
           ],
           example: `abap push src/${affObjectToken(object.name)}.${object.type.split('/')[0]!.toLowerCase()}.abap`,
         },
       );
     }
-    return opts.tr;
+    return requested;
   }
 
   if (bound) return bound;
@@ -484,8 +497,8 @@ async function pushSourceFile(
   const transport = await resolveObjectTransport(client, opts, object);
 
   if (resolved.objectType === 'FUGR') {
-    await pushFugrOne(client, object, resolved, content, transport, opts, onStage, onWarning);
-    return { transport };
+    const usedTransport = await pushFugrOne(client, object, resolved, content, transport, opts, onStage, onWarning);
+    return { transport: usedTransport };
   }
 
   const parts = await getObjectParts(client, object);
@@ -506,13 +519,13 @@ async function pushSourceFile(
     });
   }
 
-  await pushObject(
+  const usedTransport = await pushObject(
     client,
     object,
     [{ subtype: part.subtype, sourceUrl: part.sourceUrl, content }],
     { transport, checkOnly: opts.checkOnly ?? false, activate: opts.activate, dryRun: opts.dryRun, onStage, onWarning },
   );
-  return { transport };
+  return { transport: usedTransport };
 }
 
 function humanSummary(results: PushFileResult[]): string {
