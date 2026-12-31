@@ -7,9 +7,31 @@ updates:
     open-pull-requests-limit: 5
     labels:
       - dependencies
+    groups:
+      production-patch-minor:
+        dependency-type: production
+        update-types:
+          - minor
+          - patch
+      development-patch-minor:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+    ignore:
+      - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major
+      - dependency-name: "abap-adt-api"
+        update-types:
+          - version-update:semver-major
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
       interval: monthly
     labels:
       - dependencies
+    groups:
+      github-actions:
+        patterns:
+          - "*"
