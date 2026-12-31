@@ -250,6 +250,7 @@
     'cmd.flowExplore': '检索探索',
     'cmd.flowRun': '运行验证',
     'cmd.flowShip': '传输交付',
+    'studio.inspect': '查看参数契约',
   };
 
   const UI = {

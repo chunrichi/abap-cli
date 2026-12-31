@@ -331,24 +331,30 @@
 
     const [c0, c1, c2] = loopCards;
     if (c0) {
-      c0.style.opacity = (1 - segment(t1, 0, 0.8)).toFixed(3);
-      c0.style.transform = `translate3d(0, ${(-42 * t1).toFixed(1)}px, 0) scale(${(1 - 0.06 * t1).toFixed(4)})`;
+      c0.style.opacity = (1 - segment(t1, 0.06, 0.85)).toFixed(3);
+      c0.style.transform = `translate3d(0, ${(-36 * t1).toFixed(1)}px, ${(-190 * t1).toFixed(1)}px) scale(${(1 - 0.04 * t1).toFixed(4)}) rotateX(${(-7 * t1).toFixed(2)}deg)`;
       c0.style.zIndex = '1';
     }
     if (c1) {
       const enter = easeOut(t1);
-      const y = (1 - enter) * 78 - 38 * t2;
-      const s = lerp(0.95, 1, enter) * lerp(1, 0.94, t2);
-      c1.style.opacity = (segment(t1, 0.04, 0.56) * (1 - segment(t2, 0, 0.8))).toFixed(3);
-      c1.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0) scale(${s.toFixed(4)})`;
+      const enterLeft = 1 - enter;
+      const y = 58 * enterLeft - 34 * t2;
+      const z = -240 * enterLeft - 190 * t2;
+      const rx = 9 * enterLeft - 7 * t2;
+      const s = lerp(0.9, 1, enter) * lerp(1, 0.96, t2);
+      c1.style.opacity = (segment(t1, 0.04, 0.58) * (1 - segment(t2, 0.06, 0.85))).toFixed(3);
+      c1.style.transform = `translate3d(0, ${y.toFixed(1)}px, ${z.toFixed(1)}px) scale(${s.toFixed(4)}) rotateX(${rx.toFixed(2)}deg)`;
       c1.style.zIndex = '2';
     }
     if (c2) {
       const enter = easeOut(t2);
-      const y = (1 - enter) * 88;
-      const s = lerp(0.95, 1, enter);
+      const left = 1 - enter;
+      const y = 64 * left;
+      const z = -260 * left;
+      const rx = 10 * left;
+      const s = lerp(0.9, 1, enter);
       c2.style.opacity = segment(t2, 0.04, 0.6).toFixed(3);
-      c2.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0) scale(${s.toFixed(4)})`;
+      c2.style.transform = `translate3d(0, ${y.toFixed(1)}px, ${z.toFixed(1)}px) scale(${s.toFixed(4)}) rotateX(${rx.toFixed(2)}deg)`;
       c2.style.zIndex = '3';
     }
 

@@ -130,6 +130,8 @@
         <div class="hero-bloom hero-bloom-b" data-hero-layer="0.18"></div>
       </div>
 
+      <canvas class="hero-circuit" id="hero-circuit" aria-hidden="true"></canvas>
+
       <div class="shell hero-inner">
         <div class="hero-copy" data-hero-copy>
           <p class="hero-badge" data-load="0">
@@ -197,6 +199,7 @@
             <div class="terminal hero-terminal" id="hero-terminal">
               <div class="terminal-bar">
                 <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="term-grip" aria-hidden="true"></span>
                 <span class="terminal-title">abap-cli — ~/sap-project</span>
                 <span class="terminal-status"><i aria-hidden="true"></i><span data-i18n="terminal.connected">connected</span></span>
               </div>
@@ -205,6 +208,16 @@
                 <button class="term-tab" type="button" role="tab" aria-selected="false" data-term="agent"><span data-i18n="terminal.tabAgent">Agent</span></button>
                 <span class="term-tab-spacer"></span>
                 <span class="term-hint" data-i18n="terminal.hint">same CLI · same text output</span>
+              </div>
+              <div class="term-pipeline" id="term-pipeline" aria-hidden="true">
+                <span class="tp-stage" data-tp="pull"><i></i>pull</span>
+                <b>→</b>
+                <span class="tp-stage" data-tp="edit"><i></i>edit</span>
+                <b>→</b>
+                <span class="tp-stage" data-tp="push"><i></i>push</span>
+                <b>→</b>
+                <span class="tp-stage" data-tp="verify"><i></i>verify</span>
+                <span class="tp-status" id="tp-status">ready</span>
               </div>
               <div class="terminal-body" id="terminal-body" aria-live="off"></div>
               <div class="terminal-foot">
@@ -241,6 +254,14 @@
           <div class="loop-sticky">
             <div class="loop-hud">
               <div class="loop-phase-nav" role="tablist" aria-label="Workflow steps">
+                <div class="cube-scene" aria-hidden="true">
+                  <div class="cube-3d">
+                    <span class="cf cf-front">↓</span>
+                    <span class="cf cf-top">✎</span>
+                    <span class="cf cf-back">↑</span>
+                    <span class="cf cf-bottom">↻</span>
+                  </div>
+                </div>
                 <button class="loop-tab active" type="button" role="tab" aria-selected="true" data-loop-jump="0">
                   <span class="lt-num">01</span><span data-i18n="loop.flowPull">Pull</span>
                 </button>
@@ -800,6 +821,31 @@ Pushed 1 file(s):
           <div class="tss-item"><strong data-count="2">2</strong><span data-i18n="types.statReadonly">pull-only</span></div>
         </div>
 
+        <div class="constellation-panel" data-reveal="up">
+          <div class="cp-head">
+            <div class="cp-title-wrap">
+              <span class="cp-kicker">Object constellation</span>
+              <span class="cp-legend">
+                <span><i class="cl-dot adt"></i>ADT</span>
+                <span><i class="cl-dot icf"></i>ICF</span>
+                <span><i class="cl-dot auto"></i>AUTO</span>
+              </span>
+            </div>
+            <div class="cp-readout">
+              <strong id="cp-code">52 types</strong>
+              <span id="cp-info">7 clusters</span>
+            </div>
+          </div>
+          <div class="cp-canvas-wrap">
+            <canvas id="type-constellation" aria-label="Map of the 52 supported SAP object types"></canvas>
+            <div class="cp-tooltip" id="cp-tooltip" hidden></div>
+          </div>
+          <div class="cp-foot" id="cp-foot" hidden>
+            <span id="cp-filter-note"></span>
+            <button type="button" class="text-btn" id="cp-clear" data-i18n="types.reset">Reset filters</button>
+          </div>
+        </div>
+
         <div class="matrix-panel" data-reveal="up">
           <div class="matrix-toolbar">
             <label class="search-field">
@@ -889,6 +935,31 @@ Pushed 1 file(s):
           <button type="button" class="cl-step" data-flow-group="run"><span class="cl-no">04</span><strong data-i18n="cmd.flowRun">Run</strong><code>run · run-report · test</code></button>
           <span class="cl-arrow" aria-hidden="true">→</span>
           <button type="button" class="cl-step" data-flow-group="ship"><span class="cl-no">05</span><strong data-i18n="cmd.flowShip">Ship</strong><code>transport · publish</code></button>
+        </div>
+
+        <div class="studio-panel" data-reveal="up">
+          <div class="studio-top">
+            <span class="studio-kicker">Command studio</span>
+            <label class="studio-picker">
+              <code>abap</code>
+              <select id="studio-select" aria-label="Command"></select>
+            </label>
+            <span class="studio-group-pill" id="studio-group">source</span>
+          </div>
+          <p class="studio-desc" id="studio-desc"></p>
+          <div class="studio-flags" id="studio-flags"></div>
+          <div class="studio-out">
+            <div class="studio-code"><span class="t-prompt">$</span> <code id="studio-cmd"></code></div>
+            <div class="studio-actions">
+              <button type="button" class="btn btn-soft btn-sm" id="studio-inspect">
+                <span data-i18n="studio.inspect">Inspect schema</span>
+              </button>
+              <button type="button" class="btn btn-primary btn-sm" id="studio-copy" data-copy="">
+                <svg class="icon icon-xs" aria-hidden="true"><use href="#i-copy"/></svg>
+                <span data-i18n="common.copy">Copy</span>
+              </button>
+            </div>
+          </div>
         </div>
 
         <div class="commands-shell" data-reveal="up">
@@ -1167,5 +1238,6 @@ abap push src/zcl_my_class.clas.abap --tr DEVK900001</code>
   <script src="./assets/commands.js"></script>
   <script src="./assets/app.js"></script>
   <script src="./assets/motion.js"></script>
+  <script src="./assets/showcase.js"></script>
 </body>
 </html>
