@@ -8,6 +8,7 @@ import { routeTextpool } from '../../clients/textpool-router.js';
 import { ensureTextpoolCapability, readCapability } from '../../clients/textpool-capability.js';
 import type { PushStage } from './push-object.js';
 import { toRelativeOutputPath } from '../../core/path-output.js';
+import { lockWithFugrFallback, transportFromLock } from '../../core/transport.js';
 
 interface TextpoolResolved {
   objectName: string;
@@ -111,8 +112,9 @@ export async function pushTextpoolFile(
     // Lock, write and activate all address the text-elements resource; a
     // class/function group does not live under /programs.
     const url = client.textElementsUrl(resolved.objectType, resolved.objectName);
-    const lock = await client.lock(url);
+    const { lock, lockUrl } = await lockWithFugrFallback(client, url);
     const lockHandle = lock.LOCK_HANDLE ?? '';
+    const effectiveTransport = transportFromLock(lock, cfg.transport || undefined);
     try {
       await client.setTextElements(
         resolved.objectType,
@@ -120,11 +122,11 @@ export async function pushTextpoolFile(
         adtCat,
         elements,
         lockHandle,
-        cfg.transport || undefined,
+        effectiveTransport || undefined,
       );
     } finally {
       try {
-        await client.unLock(url, lockHandle);
+        await client.unLock(lockUrl, lockHandle);
       } catch {
         // best-effort unlock; warning surfaces separately
       }

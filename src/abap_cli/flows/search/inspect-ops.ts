@@ -7,6 +7,7 @@ import { CliError } from '../../output/json.js';
 import { resolveObject } from '../../core/resolve.js';
 import { SEARCH_RESULT_LIMIT } from '../../core/limits.js';
 import { asSearchString } from '../../core/search-result.js';
+import { transportInfoWithFugrFallback } from '../../core/transport.js';
 import { toRelativeOutputPath } from '../../core/path-output.js';
 import { parseVersionsFeed } from '../../formats/versions-feed.js';
 
@@ -240,12 +241,15 @@ export async function inspectObject(client: AdtClientWrapper, name: string, flag
 
   if (flags.locks) {
     const main = resolved.parts.find((p) => p.subtype === 'main')?.sourceUrl ?? resolved.objectUrl;
-    const info = await client.transportInfo(main);
+    const info = await transportInfoWithFugrFallback<{ TRANSPORTS?: unknown[] }>(
+      client,
+      main || resolved.objectUrl,
+    );
     result.locks = (info.TRANSPORTS ?? []).map((t) => ({
-      transport: asSearchString(t.TRKORR),
-      status: asSearchString(t.TRSTATUS),
-      owner: asSearchString(t.AS4USER),
-      text: asSearchString(t.AS4TEXT),
+      transport: asSearchString((t as Record<string, unknown>)?.TRKORR),
+      status: asSearchString((t as Record<string, unknown>)?.TRSTATUS),
+      owner: asSearchString((t as Record<string, unknown>)?.AS4USER),
+      text: asSearchString((t as Record<string, unknown>)?.AS4TEXT),
     }));
   }
 

@@ -33,17 +33,16 @@ const runClass = vi.fn(async () =>
 const inactiveObjects = vi.fn(async () => []);
 const activateAll = vi.fn(async () => ({ messages: [] }));
 
-// searchObject: first call returns [] (object not found), subsequent calls
-// return the freshly created object.
-let searchCalls = 0;
+// searchObject: returns [] until createObject has created the object; after
+// that every lookup returns the freshly created object.
 const searchObject = vi.fn(async (name: string) => {
-  searchCalls += 1;
-  if (searchCalls === 1) return [];
+  if (createObject.mock.calls.length === 0) return [];
+  const clean = name.replace(/\*/g, '').toUpperCase();
   return [
     {
-      'adtcore:name': name.toUpperCase(),
+      'adtcore:name': clean,
       'adtcore:type': 'CLAS/OC',
-      'adtcore:uri': `/sap/bc/adt/oo/classes/${name.toLowerCase()}`,
+      'adtcore:uri': `/sap/bc/adt/oo/classes/${clean.toLowerCase()}`,
     },
   ];
 });
@@ -57,7 +56,6 @@ const client = {
 let sourceDir: string;
 beforeEach(() => {
   vi.clearAllMocks();
-  searchCalls = 0;
   sourceDir = fs.mkdtempSync(path.join(os.tmpdir(), 'deploy-autocreate-'));
   fs.writeFileSync(
     path.join(sourceDir, 'zcl_fresh.clas.abap'),

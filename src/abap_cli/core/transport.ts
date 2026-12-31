@@ -21,6 +21,153 @@ export function asTransportString(value: unknown): string {
   return '';
 }
 
+/** Minimal ADT lock response shape used by the write flows. */
+export interface AdtLockLike {
+  LOCK_HANDLE?: string;
+  CORRNR?: unknown;
+  IS_LOCAL?: unknown;
+}
+
+/** Minimal ADT transport-info shape used by the lock/transport lookups. */
+export interface TransportInfoLike {
+  TRANSPORTS?: unknown[];
+  [key: string]: unknown;
+}
+
+/**
+ * Parent function-group URL for a function-module object or source URL.
+ *
+ * Function modules are addressed through their own child URI
+ * (`<group>/fmodules/<fm>[/source/...]`), but SAP stores the edit lock and the
+ * transport binding on the enclosing function group. Flows that lock or locate
+ * a function module fall back to this parent URL when the child URI has no
+ * lock / transport entry.
+ */
+export function fugrParentUrl(objectUrl: string): string | undefined {
+  const match = /^(.+\/functions\/groups\/[^/]+)\/fmodules\/[^/]+/i.exec(objectUrl.trim());
+  return match?.[1];
+}
+
+/**
+ * Lock an object, falling back to its parent function group when the child
+ * URI refuses the lock (SAP keeps function-module locks on the group).
+ * Returns the lock and the URL that actually owns it so unlock addresses the
+ * same resource.
+ */
+export async function lockWithFugrFallback(
+  client: AdtClientWrapper,
+  objectUrl: string,
+): Promise<{ lock: AdtLockLike & { LOCK_HANDLE: string }; lockUrl: string }> {
+  const tryLock = async (url: string): Promise<AdtLockLike & { LOCK_HANDLE: string }> => {
+    const lock = (await client.lock(url)) as unknown as AdtLockLike;
+    const handle = asTransportString(lock?.LOCK_HANDLE);
+    if (!handle) {
+      throw new CliError('LOCK_FAILED', `SAP returned no LOCK_HANDLE for ${url}`);
+    }
+    return { ...lock, LOCK_HANDLE: handle };
+  };
+  try {
+    return { lock: await tryLock(objectUrl), lockUrl: objectUrl };
+  } catch (primaryError: unknown) {
+    const parentUrl = fugrParentUrl(objectUrl);
+    if (!parentUrl || parentUrl === objectUrl) throw primaryError;
+    try {
+      return { lock: await tryLock(parentUrl), lockUrl: parentUrl };
+    } catch {
+      throw primaryError;
+    }
+  }
+}
+
+/**
+ * The transport request actually used for a write: the edit lock's CORRNR
+ * (lock header request) wins over any preselected number; only when the lock
+ * reports none does the preselected value apply.
+ */
+export function transportFromLock(lock: AdtLockLike | undefined, selected: string | undefined): string {
+  const fromLock = asTransportString(lock?.CORRNR).trim();
+  if (fromLock) return fromLock;
+  return (selected ?? '').trim();
+}
+
+/**
+ * Read transport/lock ownership for an object, falling back to the parent
+ * function group when the object is a function module without its own
+ * transport entry.
+ */
+export async function transportInfoWithFugrFallback<T extends TransportInfoLike>(
+  client: AdtClientWrapper,
+  sourceUrl: string,
+): Promise<T> {
+  const hasTransports = (info: T | undefined): boolean =>
+    Array.isArray(info?.TRANSPORTS) && info.TRANSPORTS.length > 0;
+  let own: T | undefined;
+  let ownError: unknown;
+  try {
+    own = (await client.transportInfo(sourceUrl)) as unknown as T;
+  } catch (error: unknown) {
+    ownError = error;
+  }
+  if (own && hasTransports(own)) return own;
+  const parentUrl = fugrParentUrl(sourceUrl);
+  if (parentUrl && parentUrl !== sourceUrl) {
+    try {
+      const parent = (await client.transportInfo(parentUrl)) as unknown as T;
+      if (hasTransports(parent)) return parent;
+    } catch {
+      // Best effort: report the object's own result/error below.
+    }
+  }
+  if (ownError) throw ownError;
+  return own as T;
+}
+
+/**
+ * Map a transport task number to its enclosing request number. SAP checks the
+ * lock header request, so `--tr <task>` must resolve to the request header.
+ * Already-request numbers and unknown values are returned unchanged.
+ */
+export async function mapTransportToRequest(client: AdtClientWrapper, number: string): Promise<string> {
+  const input = number.trim();
+  if (!input) return input;
+  const wanted = input.toUpperCase();
+  try {
+    const user = client.getConfig?.()?.sap?.username ?? '';
+    if (!user || typeof client.userTransports !== 'function') return input;
+    const result = await client.userTransports(user);
+    type ModifiableRequest = {
+      'tm:number'?: unknown;
+      tasks?: { 'tm:number'?: unknown }[];
+    };
+    for (const target of [...(result.workbench ?? []), ...(result.customizing ?? [])]) {
+      const modifiable = (target.modifiable ?? []) as unknown as ModifiableRequest[];
+      for (const request of modifiable) {
+        const requestNumber = asTransportString(request['tm:number']).trim();
+        if (!requestNumber) continue;
+        if (requestNumber.toUpperCase() === wanted) return requestNumber;
+        for (const task of request.tasks ?? []) {
+          const taskNumber = asTransportString(task['tm:number']).trim();
+          if (taskNumber && taskNumber.toUpperCase() === wanted) return requestNumber;
+        }
+      }
+    }
+  } catch {
+    // Best-effort mapping continues with the transport-details lookup.
+  }
+  try {
+    if (typeof client.transportDetails === 'function') {
+      const details = (await client.transportDetails(input)) as unknown as {
+        'tm:number'?: unknown;
+      };
+      const resolved = asTransportString(details?.['tm:number']).trim();
+      if (resolved) return resolved;
+    }
+  } catch {
+    // Best-effort mapping: an unresolvable number passes through verbatim.
+  }
+  return input;
+}
+
 /**
  * The transport request to attach to a write: `$`-prefixed local packages are
  * transport-free, so a stray `--tr` is dropped instead of reaching the wire
@@ -51,8 +198,8 @@ export async function resolveTransport(
   opts: { transportOptional?: boolean } = {},
 ): Promise<string> {
   if (opts.transportOptional) return '';
-  if (tr) return tr;
-  if (configTransport) return configTransport;
+  if (tr) return mapTransportToRequest(client, tr);
+  if (configTransport) return mapTransportToRequest(client, configTransport);
 
   const user = client.getConfig().sap.username;
   const wanted = user.trim().toUpperCase();
@@ -64,6 +211,7 @@ export async function resolveTransport(
   };
   const upper = (value: unknown): string => asTransportString(value).trim().toUpperCase();
   let fallback: string | undefined;
+  let foreignWithOwnTask: string | undefined;
   for (const target of [...result.workbench, ...result.customizing]) {
     const modifiable = (target.modifiable ?? []) as unknown as ModifiableRequest[];
     for (const request of modifiable) {
@@ -71,18 +219,18 @@ export async function resolveTransport(
       if (!number) continue;
       fallback ??= number;
       const owner = upper(request['tm:owner']);
-      // Prefer the current user's own modifiable task inside the request: the
-      // transport task — not the enclosing request header — is the corrNr SAP
-      // expects for writes, including requests owned by another user.
-      for (const task of request.tasks ?? []) {
-        const taskNumber = asTransportString(task['tm:number']).trim();
-        if (taskNumber && upper(task['tm:owner']) === wanted) {
-          return taskNumber;
-        }
-      }
+      // SAP checks the lock header request, not the task number (E071 task).
+      // Always select the request header even when a current-user task lives
+      // inside a request owned by someone else; --tr task input is mapped by
+      // mapTransportToRequest.
       if (owner === wanted) return number;
+      const hasOwnTask = (request.tasks ?? []).some(
+        (task) => upper(task['tm:owner']) === wanted && asTransportString(task['tm:number']).trim() !== '',
+      );
+      if (hasOwnTask) foreignWithOwnTask ??= number;
     }
   }
+  if (foreignWithOwnTask) return foreignWithOwnTask;
   if (fallback) return fallback;
   throw new CliError('NO_TRANSPORT', 'No transport request available; specify one with --tr', {
     nextSteps: ['Re-run with --tr <request> (e.g. --tr NDK123456).', "Create one with 'abap transport create'."],

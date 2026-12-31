@@ -35,7 +35,22 @@ export async function resolveObject(
     // Real ADT needs wildcards; fall back to *NAME* so exact objects resolve.
     results = await client.searchObject(`*${normalized}*`, type, SEARCH_RESULT_LIMIT);
   }
-  const matches = results.filter((r) => asSearchString(r['adtcore:name']).toUpperCase() === normalized);
+  const matchesByName = (hits: typeof results) =>
+    hits.filter((r) => asSearchString(r['adtcore:name']).toUpperCase() === normalized);
+  let matches = matchesByName(results);
+  if (matches.length === 0 && type) {
+    // Some ADT quickSearch builds silently return nothing when the type
+    // filter is a child type such as FUGR/FF. Retry without the filter and
+    // apply the type constraint locally so function modules stay resolvable.
+    results = await client.searchObject(normalized, undefined, SEARCH_RESULT_LIMIT);
+    matches = matchesByName(results);
+    if (matches.length === 0) {
+      results = await client.searchObject(`*${normalized}*`, undefined, SEARCH_RESULT_LIMIT);
+      matches = matchesByName(results);
+    }
+    const wantedType = type.trim().toUpperCase();
+    matches = matches.filter((r) => asSearchString(r['adtcore:type']).toUpperCase().startsWith(wantedType));
+  }
   if (matches.length === 0) {
     throw new CliError('OBJECT_NOT_FOUND', `Object ${normalized} not found in system`, {
       details: { object: normalized },

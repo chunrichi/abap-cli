@@ -193,7 +193,7 @@ export async function runCreate(type: string | undefined, name: string | undefin
     return;
   }
 
-  const transport = await resolveTransport(
+  let transport = await resolveTransport(
     client,
     opts.tr,
     client.getConfig().transport,
@@ -245,12 +245,13 @@ export async function runCreate(type: string | undefined, name: string | undefin
     checksum = String(before.length);
   }
 
-  await pushObject(
+  const usedTransport = await pushObject(
     client,
     { name: object.name, type: object.type, objectUrl: object.objectUrl },
     [{ subtype: mainPart.subtype, sourceUrl: mainPart.sourceUrl, content: skeleton }],
     { transport, checkOnly: false, activate: skipActivate ? false : true },
   );
+  if (usedTransport) transport = usedTransport;
 
   // Create-then-pull default: write the local file so the agent has it.
   // FUGR must go through pullObject so the standard abap-file-format

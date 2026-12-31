@@ -7,6 +7,7 @@
  * (existence check, then write the messages).
  */
 import type { AdtClientWrapper } from '../../clients/adt-client.js';
+import { lockWithFugrFallback, transportFromLock } from '../../core/transport.js';
 
 /** Write the `mc:messages` content of an existing MSAG over ADT. */
 export async function writeMsagContent(
@@ -16,11 +17,12 @@ export async function writeMsagContent(
   transport?: string,
 ): Promise<void> {
   const url = `/sap/bc/adt/messageclass/${name.toUpperCase()}`;
-  const lock = await client.lock(url);
+  const { lock, lockUrl } = await lockWithFugrFallback(client, url);
   const handle = lock.LOCK_HANDLE;
+  const effectiveTransport = transportFromLock(lock, transport);
   try {
-    await client.updateMsag(name, xml, handle, transport);
+    await client.updateMsag(name, xml, handle, effectiveTransport || undefined);
   } finally {
-    await client.unLock(url, handle).catch(() => undefined);
+    await client.unLock(lockUrl, handle).catch(() => undefined);
   }
 }
