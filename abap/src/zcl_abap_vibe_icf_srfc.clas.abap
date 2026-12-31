@@ -158,8 +158,8 @@ CLASS zcl_abap_vibe_icf_srfc IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    lv_name = to_upper( condense( val = substring( val = iv_path
-                                                   off = strlen( '/srfc/' ) ) del = ` ` ) ).
+    lv_name = to_upper( condense( val = zcl_abap_vibe_icf_response=>decode_path_segment( substring( val = iv_path
+                                                   off = strlen( '/srfc/' ) ) ) del = ` ` ) ).
     validate_name( EXPORTING iv_name  = lv_name
                    IMPORTING ev_error = lv_error ).
     IF lv_error IS NOT INITIAL.

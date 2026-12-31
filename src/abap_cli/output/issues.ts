@@ -7,4 +7,6 @@ export interface CheckIssue {
   message: string;
   /** ATC findings only: ADT documentation URI from the worklist link. */
   documentationUri?: string;
+  /** ATC findings only: SAP source location URI of the finding. */
+  sapUri?: string;
 }

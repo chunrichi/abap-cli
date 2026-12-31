@@ -149,6 +149,10 @@ export interface FugrLayout {
   funcIncludeNumbers?: Map<string, string>;
   /** Requested FM could not be read from the direct FUGR/FF URI. */
   missingFunctionModule?: string;
+  /** Group includes referenced by the main program / UXX but still unreadable. */
+  missingIncludes?: string[];
+  /** Function modules referenced by the UXX include but still unreadable. */
+  missingFuncs?: string[];
 }
 
 interface SearchHit {
@@ -213,6 +217,55 @@ export async function readFuncIncludeNumbers(
   return numbers;
 }
 
+/** Encode an ADT child-object name the way ADT URLs expect (lowercase, %xx lowercase). */
+function encodeAdtMemberName(name: string): string {
+  return encodeURIComponent(name.toLowerCase()).replace(
+    /%[0-9A-F]{2}/g,
+    (part) => part.toLowerCase(),
+  );
+}
+
+const INCLUDE_STATEMENT_RE = /^\s*INCLUDE\s+([A-Za-z0-9_/#]+)\s*\./i;
+
+/** Extract INCLUDE program names referenced by an ABAP source. */
+function includeNamesFromSource(source: string): string[] {
+  const names: string[] = [];
+  for (const line of source.split(/\r?\n/)) {
+    const match = INCLUDE_STATEMENT_RE.exec(line);
+    if (!match?.[1]) continue;
+    names.push(match[1].toUpperCase());
+  }
+  return names;
+}
+
+/**
+ * Read one include directly by its ADT URI when quickSearch did not list it.
+ * Tries the group-child URL first (what lock/source calls use), then the
+ * generic `/sap/bc/adt/programs/includes/<name>` program-include URL. The
+ * objectStructure name must match the requested include so a mock/ADT answer
+ * for a different resource is never mistaken for the member.
+ */
+async function supplementInclude(
+  client: AdtClientWrapper,
+  groupObjectUrl: string,
+  name: string,
+): Promise<FugrSubObject | undefined> {
+  const encoded = encodeAdtMemberName(name);
+  const candidates = [
+    `${groupObjectUrl.replace(/\/$/, '')}/includes/${encoded}`,
+    `/sap/bc/adt/programs/includes/${encoded}`,
+  ];
+  for (const objectUrl of candidates) {
+    try {
+      const include = await subObject(client, objectUrl);
+      if (include.name === name.toUpperCase()) return include;
+    } catch (error: unknown) {
+      if (error instanceof CliError && ['AUTH_ERROR', 'TLS_ERROR'].includes(error.code)) throw error;
+    }
+  }
+  return undefined;
+}
+
 /** Enumerate a function group's main program, includes and function modules. */
 export async function enumerateFugr(
   client: AdtClientWrapper,
@@ -224,12 +277,14 @@ export async function enumerateFugr(
   const group = String(meta['adtcore:name'] ?? '').toUpperCase();
   const groupLow = group.toLowerCase();
   const groupFile = fugrFileToken(group);
+  const saplUrl = absolute(meta['abapsource:sourceUri'] as string, objectUrl);
 
   const includeQueries = [`L${group}*`];
   const nsInclude = namespacedIncludePrefix(group);
   if (nsInclude) includeQueries.push(`${nsInclude}*`);
   const includes: FugrSubObject[] = [];
   const seenIncludes = new Set<string>();
+  const missingIncludes: string[] = [];
   for (const query of includeQueries) {
     for (const h of (await searchHits(client, query)).filter(
       (x) =>
@@ -243,6 +298,51 @@ export async function enumerateFugr(
     }
   }
 
+  // Search can silently omit members (older ADT builds, namespaced TOP
+  // includes). Supplement from the main program + UXX include sources, then
+  // fetch any referenced include directly by its ADT URI. Anything still
+  // unreachable is recorded so the pull can warn instead of dropping it.
+  if (!requestedFunctionModule) {
+    const knownNames = new Set(includes.map((i) => i.name));
+    const referenced: string[] = [];
+    const addReferenced = (source: string): void => {
+      for (const name of includeNamesFromSource(source)) {
+        if (isGroupInclude(name, group) && !knownNames.has(name) && !referenced.includes(name)) {
+          referenced.push(name);
+        }
+      }
+    };
+    try {
+      addReferenced(await client.getObjectSource(saplUrl));
+    } catch (error: unknown) {
+      if (error instanceof CliError && ['AUTH_ERROR', 'TLS_ERROR'].includes(error.code)) throw error;
+    }
+    for (const uxx of includes.filter((inc) => isFugrUxxInclude(inc.name, group))) {
+      try {
+        addReferenced(await client.getObjectSource(uxx.sourceUrl));
+      } catch (error: unknown) {
+        if (error instanceof CliError && ['AUTH_ERROR', 'TLS_ERROR'].includes(error.code)) throw error;
+      }
+    }
+    // Namespaced groups: the TOP include follows the namespace include prefix
+    // (`/NS/LRESTTOP`); quickSearch sometimes misses it and the old-style
+    // local filename maps straight to that ADT URI.
+    if (!includes.some((i) => isFugrTopInclude(i.name, group))) {
+      const topName = `${namespacedIncludePrefix(group) ?? `L${group}`}TOP`;
+      if (!referenced.includes(topName)) referenced.push(topName);
+    }
+    for (const name of referenced) {
+      if (knownNames.has(name)) continue;
+      const include = await supplementInclude(client, objectUrl, name);
+      if (!include) {
+        missingIncludes.push(name);
+        continue;
+      }
+      knownNames.add(include.name);
+      includes.push(include);
+    }
+  }
+
   const funcHits = await searchHits(client, `*${group}*`);
   const funcs: FugrFunc[] = [];
   for (const h of funcHits.filter(
@@ -252,6 +352,7 @@ export async function enumerateFugr(
   }
   let funcIncludeNumbers: Map<string, string> | undefined;
   let missingFunctionModule: string | undefined;
+  const missingFuncs: string[] = [];
   if (!requestedFunctionModule) {
     funcIncludeNumbers = await readFuncIncludeNumbers(client, group, includes);
     for (const functionName of funcIncludeNumbers.keys()) {
@@ -262,6 +363,7 @@ export async function enumerateFugr(
       } catch (error: unknown) {
         if (error instanceof CliError && ['AUTH_ERROR', 'TLS_ERROR'].includes(error.code))
           throw error;
+        missingFuncs.push(functionName);
       }
     }
   }
@@ -272,11 +374,22 @@ export async function enumerateFugr(
       if (error instanceof CliError && ['AUTH_ERROR', 'TLS_ERROR'].includes(error.code))
         throw error;
       missingFunctionModule = requestedFunctionModule.name;
+      missingFuncs.push(requestedFunctionModule.name);
     }
   }
 
-  const saplUrl = absolute(meta['abapsource:sourceUri'] as string, objectUrl);
-  return { group, groupLow, groupFile, saplUrl, includes, funcs, funcIncludeNumbers, missingFunctionModule };
+  return {
+    group,
+    groupLow,
+    groupFile,
+    saplUrl,
+    includes,
+    funcs,
+    funcIncludeNumbers,
+    missingFunctionModule,
+    ...(missingIncludes.length > 0 ? { missingIncludes } : {}),
+    ...(missingFuncs.length > 0 ? { missingFuncs } : {}),
+  };
 }
 
 /** Resolve the direct ADT child URI for a local `<fm>.func` subtype. */
@@ -456,4 +569,28 @@ export function fugrPushTargetFor(
 function absolute(sourceUrl: string, objectUrl: string): string {
   if (sourceUrl.startsWith('/')) return sourceUrl;
   return `${objectUrl.replace(/\/$/, '')}/${sourceUrl}`;
+}
+
+export interface FugrMemberSource {
+  sourceUrl: string;
+  objectUrl: string;
+  saplUrl: string;
+}
+
+/**
+ * Resolve the ADT source URL of one FUGR member file subtype
+ * (`<include>.reps`, `<fm>.func`, `sapl<group>.reps`) so compare/check flows
+ * target the member object instead of falling back to the group main program.
+ */
+export async function resolveFugrMemberSource(
+  client: AdtClientWrapper,
+  object: { name: string; type: string; objectUrl: string },
+  subtype: string,
+): Promise<FugrMemberSource | undefined> {
+  if (object.type.split('/')[0]?.toUpperCase() !== 'FUGR') return undefined;
+  if (!subtype || subtype === 'main') return undefined;
+  const requested = requestedFunctionModuleFor(object.objectUrl, subtype);
+  const layout = await enumerateFugr(client, object.objectUrl, requested);
+  const target = fugrPushTargetFor(layout, subtype, object.objectUrl);
+  return target ? { ...target, saplUrl: layout.saplUrl } : undefined;
 }

@@ -98,7 +98,7 @@ CLASS zcl_abap_vibe_icf_tcode IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    lv_tcode_raw = to_upper( substring( val = iv_path off = strlen( '/tcode/' ) ) ).
+    lv_tcode_raw = to_upper( zcl_abap_vibe_icf_response=>decode_path_segment( substring( val = iv_path off = strlen( '/tcode/' ) ) ) ).
     IF lv_tcode_raw IS INITIAL OR strlen( lv_tcode_raw ) > 20 OR lv_tcode_raw CS ` `.
       zcl_abap_vibe_icf_response=>respond_error( io_server = io_server
                      iv_status = 400
@@ -196,6 +196,7 @@ CLASS zcl_abap_vibe_icf_tcode IMPLEMENTATION.
                      iv_msg = 'Transaction code is required' ).
       RETURN.
     ENDIF.
+    lv_match_name = to_upper( zcl_abap_vibe_icf_response=>decode_path_segment( lv_match_name ) ).
 
     IF iv_method = 'GET'.
       DATA(ls_tstc) = read_tran_tstc( CONV tstc-tcode( lv_match_name ) ).

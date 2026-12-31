@@ -94,7 +94,7 @@ CLASS zcl_abap_vibe_icf_auth IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    DATA(lv_name) = to_upper( condense( val = cl_http_utility=>unescape_url( lv_match_name ) del = ` ` ) ).
+    DATA(lv_name) = to_upper( condense( val = zcl_abap_vibe_icf_response=>decode_path_segment( lv_match_name ) del = ` ` ) ).
     IF name_valid( lv_name ) = abap_false.
       respond_invalid( io_server = io_server
                        iv_code   = 'AUTH_NAME_INVALID'

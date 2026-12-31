@@ -1,4 +1,5 @@
 import { AdtClientWrapper } from '../../clients/adt-client.js';
+import { verifyActivatedSources } from '../../clients/activation.js';
 import { CliError } from '../../output/json.js';
 import type { Warning } from '../../output/meta.js';
 import {
@@ -277,38 +278,11 @@ export async function pushFugrOne(
       // post-activation verification — read latest and active sources
       // in parallel and ensure they match. A mismatch means SAP accepted the
       // activate call but did not actually commit the source.
-      let latest: string;
-      let active: string;
-      try {
-        [latest, active] = await Promise.all([
-          client.getObjectSource(target.sourceUrl),
-          client.getActiveObjectSource(target.sourceUrl),
-        ]);
-      } catch (error: unknown) {
-        const message = error instanceof Error ? error.message : String(error);
-        throw new CliError(
-          'ACTIVATION_FAILED',
-          `Activation completed but could not be verified for ${targetName}${targetContext}`,
-          {
-            object: targetName,
-            parentObject: object.name,
-            stage: 'activate',
-            detail: message,
-          },
-        );
-      }
-      if (latest !== active) {
-        throw new CliError(
-          'ACTIVATION_FAILED',
-          `Activation completed but active source is stale for ${targetName}${targetContext}`,
-          {
-            object: targetName,
-            parentObject: object.name,
-            stage: 'activate',
-            detail: `${resolved.subtype} active source does not match latest source`,
-          },
-        );
-      }
+      await verifyActivatedSources(
+        client,
+        [target.sourceUrl],
+        `${targetName}${targetContext}`,
+      );
     }
   } finally {
     await releaseLock();

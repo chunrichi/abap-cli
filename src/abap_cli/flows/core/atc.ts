@@ -113,6 +113,7 @@ export async function runAtcCheck(
   for (const object of worklist.objects) {
     for (const finding of object.findings) {
       const href = documentationHref(finding);
+      const sapUri = finding.location?.uri || finding.uri || object.uri || undefined;
       issues.push({
         file: opts.file,
         line: finding.location.range.start.line,
@@ -120,6 +121,7 @@ export async function runAtcCheck(
         code: finding.checkId,
         message: finding.messageTitle,
         ...(href ? { documentationUri: href } : {}),
+        ...(sapUri ? { sapUri } : {}),
       });
     }
   }

@@ -93,6 +93,7 @@ CLASS zcl_abap_vibe_icf_xslt IMPLEMENTATION.
       RETURN.
     ENDIF.
 
+    lv_match_name = zcl_abap_vibe_icf_response=>decode_path_segment( lv_match_name ).
     DATA(lv_name) = to_upper( condense( val = lv_match_name del = ` ` ) ).
     IF strlen( lv_name ) > gc_name_max_length OR lv_name CS ` `.
       respond_write_error( io_server = io_server

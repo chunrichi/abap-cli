@@ -1,4 +1,5 @@
 import { AdtClientWrapper } from '../../clients/adt-client.js';
+import { verifyActivatedSources } from '../../clients/activation.js';
 import { CliError } from '../../output/json.js';
 import type { Warning } from '../../output/meta.js';
 
@@ -202,6 +203,17 @@ export async function pushObject(
           `Inspect the pending state: abap inspect ${object.name} --activation`,
         ],
       });
+    }
+
+    // Post-activation verification: SAP can report success while the active
+    // version still serves the previous source. Compare latest vs active for
+    // every written part and fail when they diverge.
+    if (typeof client.getObjectSource === 'function' && typeof client.getActiveObjectSource === 'function') {
+      await verifyActivatedSources(
+        client,
+        parts.map((part) => part.sourceUrl),
+        object.name,
+      );
     }
   } finally {
     // Lock is always released on every completion path (check-only, write-only,

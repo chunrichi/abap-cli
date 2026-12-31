@@ -213,30 +213,83 @@ CLASS zcl_abap_vibe_icf_data IMPLEMENTATION.
 
     " 6. Validate order-by (direction + field).
     " Parse directly from the raw body JSON — /ui2/cl_json's string representation
-    " of the orderby array elements is ambiguous across versions.
+    " of the orderby array elements is ambiguous across versions. Use positional
+    " FIND (FIND REGEX sy-fdpos is unreliable for regex matches on some kernels)
+    " and scan the orderBy array entry by entry.
     DATA(lt_orderby) = VALUE zcl_abap_vibe_icf_types=>tt_query_orderby( ).
-    FIND REGEX '"orderBy"\s*:\s*\[' IN iv_body.
-    IF sy-subrc = 0.
-      DATA(lv_ob_rest) = substring( val = iv_body off = sy-fdpos + 1 ).
-      DO 20 TIMES.
-        FIND REGEX '"field"\s*:\s*"([A-Za-z_][A-Za-z0-9_]*)"' IN lv_ob_rest SUBMATCHES DATA(lv_ob_field).
-        IF sy-subrc <> 0. EXIT. ENDIF.
-        FIND REGEX '"direction"\s*:\s*"(ASC|DESC)"' IN lv_ob_rest SUBMATCHES DATA(lv_ob_dir).
-        IF sy-subrc <> 0. lv_ob_dir = 'ASC'. ENDIF.
-        READ TABLE ls_meta-fields TRANSPORTING NO FIELDS WITH KEY name = lv_ob_field.
-        IF sy-subrc <> 0.
-          zcl_abap_vibe_icf_response=>respond_error( io_server = io_server
-                         iv_status = 400
-                         iv_reason = 'Bad Request'
-                         iv_code   = 'INVALID_FIELD'
-                         iv_msg    = |orderBy field { lv_ob_field } is not in table { ls_meta-name }| ).
-          RETURN.
+    DATA lv_ob_key TYPE i.
+    DATA lv_ob_tail TYPE string.
+    DATA lv_ob_open TYPE i.
+    DATA lv_ob_rest TYPE string.
+    DATA lv_ob_close TYPE i.
+    DATA lv_ob_fp TYPE i.
+    DATA lv_ob_after_field TYPE string.
+    DATA lv_ob_colon TYPE i.
+    DATA lv_ob_after_colon TYPE string.
+    DATA lv_ob_q1 TYPE i.
+    DATA lv_ob_val_start TYPE string.
+    DATA lv_ob_q2 TYPE i.
+    DATA lv_ob_field TYPE string.
+    DATA lv_ob_next_pos TYPE i.
+    DATA lv_ob_scope TYPE string.
+    DATA lv_ob_scope_len TYPE i.
+    DATA lv_ob_dir TYPE string.
+    DATA lv_ob_dpos TYPE i.
+    DATA lv_ob_dtail TYPE string.
+    lv_ob_key = find( val = iv_body sub = '"orderBy"' ).
+    IF lv_ob_key >= 0.
+      lv_ob_tail = substring( val = iv_body off = lv_ob_key ).
+      lv_ob_open = find( val = lv_ob_tail sub = '[' ).
+      IF lv_ob_open >= 0 AND lv_ob_open < strlen( lv_ob_tail ) - 1.
+        lv_ob_rest = substring( val = lv_ob_tail off = lv_ob_open + 1 ).
+        lv_ob_close = find( val = lv_ob_rest sub = ']' ).
+        IF lv_ob_close >= 0.
+          lv_ob_rest = substring( val = lv_ob_rest len = lv_ob_close ).
         ENDIF.
-        APPEND VALUE zcl_abap_vibe_icf_types=>ty_query_orderby( field = lv_ob_field direction = lv_ob_dir ) TO lt_orderby.
-        DATA(lv_ob_fp) = find( val = lv_ob_rest sub = '"field"' ).
-        IF lv_ob_fp < 0. EXIT. ENDIF.
-        lv_ob_rest = substring( val = lv_ob_rest off = lv_ob_fp + 1 ).
-      ENDDO.
+        DO 20 TIMES.
+          lv_ob_fp = find( val = lv_ob_rest sub = '"field"' ).
+          IF lv_ob_fp < 0. EXIT. ENDIF.
+          lv_ob_after_field = substring( val = lv_ob_rest off = lv_ob_fp ).
+          lv_ob_colon = find( val = lv_ob_after_field sub = ':' ).
+          IF lv_ob_colon < 0 OR lv_ob_colon + 1 >= strlen( lv_ob_after_field ). EXIT. ENDIF.
+          lv_ob_after_colon = substring( val = lv_ob_after_field off = lv_ob_colon + 1 ).
+          lv_ob_q1 = find( val = lv_ob_after_colon sub = '"' ).
+          IF lv_ob_q1 < 0 OR lv_ob_q1 + 1 >= strlen( lv_ob_after_colon ). EXIT. ENDIF.
+          lv_ob_val_start = substring( val = lv_ob_after_colon off = lv_ob_q1 + 1 ).
+          lv_ob_q2 = find( val = lv_ob_val_start sub = '"' ).
+          IF lv_ob_q2 < 0. EXIT. ENDIF.
+          lv_ob_field = substring( val = lv_ob_val_start len = lv_ob_q2 ).
+          " Scope the direction lookup to this entry only (up to the next
+          " "field" token) so a missing direction never inherits a neighbor's.
+          lv_ob_next_pos = find( val = substring( val = lv_ob_rest off = lv_ob_fp + 1 ) sub = '"field"' ).
+          IF lv_ob_next_pos < 0.
+            lv_ob_scope = lv_ob_after_field.
+          ELSE.
+            lv_ob_scope_len = lv_ob_next_pos + 1.
+            lv_ob_scope = substring( val = lv_ob_after_field len = lv_ob_scope_len ).
+          ENDIF.
+          lv_ob_dir = 'ASC'.
+          lv_ob_dpos = find( val = lv_ob_scope sub = '"direction"' ).
+          IF lv_ob_dpos >= 0.
+            lv_ob_dtail = substring( val = lv_ob_scope off = lv_ob_dpos ).
+            IF find( val = lv_ob_dtail sub = '"DESC"' ) >= 0.
+              lv_ob_dir = 'DESC'.
+            ENDIF.
+          ENDIF.
+          READ TABLE ls_meta-fields TRANSPORTING NO FIELDS WITH KEY name = lv_ob_field.
+          IF sy-subrc <> 0.
+            zcl_abap_vibe_icf_response=>respond_error( io_server = io_server
+                           iv_status = 400
+                           iv_reason = 'Bad Request'
+                           iv_code   = 'INVALID_FIELD'
+                           iv_msg    = |orderBy field { lv_ob_field } is not in table { ls_meta-name }| ).
+            RETURN.
+          ENDIF.
+          APPEND VALUE zcl_abap_vibe_icf_types=>ty_query_orderby( field = lv_ob_field direction = lv_ob_dir ) TO lt_orderby.
+          IF lv_ob_next_pos < 0. EXIT. ENDIF.
+          lv_ob_rest = substring( val = lv_ob_rest off = lv_ob_fp + 1 + lv_ob_next_pos ).
+        ENDDO.
+      ENDIF.
     ENDIF.
 
     " Default ORDER BY when none was supplied — SAP requires ORDER BY when OFFSET is used.
@@ -862,11 +915,19 @@ CLASS zcl_abap_vibe_icf_data IMPLEMENTATION.
 
     " ORDER BY (dynamic).
     DATA(lt_ob_tab) = VALUE string_table( ).
+    DATA(lv_ob_cnt) = lines( it_orderby ).
+    DATA(lv_ob_idx) = 0.
     LOOP AT it_orderby INTO DATA(ls_ob).
       " This SAP version's dynamic ORDER BY rejects the ASC/DESC abbreviation —
-      " use the full ASCENDING / DESCENDING keywords.
+      " use the full ASCENDING / DESCENDING keywords. Separate multiple entries
+      " with commas: the dynamic parser concatenates the table rows verbatim.
       DATA(lv_dir_full) = COND string( WHEN ls_ob-direction = 'DESC' OR ls_ob-direction = 'DESCENDING' THEN 'DESCENDING' ELSE 'ASCENDING' ).
-      APPEND |{ ls_ob-field } { lv_dir_full }| TO lt_ob_tab.
+      lv_ob_idx = lv_ob_idx + 1.
+      DATA(lv_ob_tok) = |{ ls_ob-field } { lv_dir_full }|.
+      IF lv_ob_idx < lv_ob_cnt.
+        lv_ob_tok = lv_ob_tok && ','.
+      ENDIF.
+      APPEND lv_ob_tok TO lt_ob_tab.
     ENDLOOP.
 
     " UP TO @lv_limit (limit+1) and OFFSET.

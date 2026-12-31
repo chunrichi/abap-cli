@@ -68,6 +68,10 @@ CLASS zcl_abap_vibe_icf_http IMPLEMENTATION.
       RETURN.
     ENDIF.
 
+    " The service path is URL-encoded on the wire (%2F for '/'); decode the
+    " captured segment exactly once before resolving the SICF node.
+    lv_match_name = zcl_abap_vibe_icf_response=>decode_path_segment( lv_match_name ).
+
     IF iv_method = 'GET'.
       IF lv_match_name CP '/*'.
         lv_url = lv_match_name.

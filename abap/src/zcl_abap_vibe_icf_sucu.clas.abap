@@ -156,7 +156,7 @@ CLASS zcl_abap_vibe_icf_sucu IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    DATA(lv_raw) = cl_http_utility=>if_http_utility~unescape_url( escaped = lv_match_name ).
+    DATA(lv_raw) = zcl_abap_vibe_icf_response=>decode_path_segment( lv_match_name ).
     DATA lv_brgru TYPE tbrg_auth-brgru.
     DATA lv_object TYPE tbrg_auth-object.
     DATA lv_error TYPE string.

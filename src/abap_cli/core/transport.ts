@@ -48,14 +48,55 @@ export async function resolveTransport(
   if (configTransport) return configTransport;
 
   const user = client.getConfig().sap.username;
+  const wanted = user.trim().toUpperCase();
   const result = await client.userTransports(user);
+  type ModifiableRequest = {
+    'tm:number'?: string;
+    'tm:owner'?: string;
+    tasks?: { 'tm:number'?: string; 'tm:owner'?: string }[];
+  };
+  let fallback: string | undefined;
   for (const target of [...result.workbench, ...result.customizing]) {
-    const first = target.modifiable[0];
-    if (first?.['tm:number']) return first['tm:number'];
+    const modifiable = (target.modifiable ?? []) as unknown as ModifiableRequest[];
+    for (const request of modifiable) {
+      const number = request['tm:number'];
+      if (!number) continue;
+      fallback ??= number;
+      const owner = (request['tm:owner'] ?? '').trim().toUpperCase();
+      if (owner === wanted) return number;
+      // Request owned by someone else: the current user's own task under it is
+      // the valid corrNr for writes, not the foreign request number.
+      for (const task of request.tasks ?? []) {
+        const taskNumber = task['tm:number'];
+        if (taskNumber && (task['tm:owner'] ?? '').trim().toUpperCase() === wanted) {
+          return taskNumber;
+        }
+      }
+    }
   }
+  if (fallback) return fallback;
   throw new CliError('NO_TRANSPORT', 'No transport request available; specify one with --tr', {
     nextSteps: ['Re-run with --tr <request> (e.g. --tr NDK123456).', "Create one with 'abap transport create'."],
     example: 'abap push src/foo.abap --tr NDK123456',
     references: 'skills/abap-cli-setup/references/errors.md#no_transport',
   });
+}
+
+/**
+ * Pick the transport number for the current user from a `transportInfo`
+ * TRANSPORTS list. Entries can include a foreign request header plus the
+ * current user's task; prefer the entry owned by the current user and only
+ * fall back to the first entry when no owner is reported.
+ */
+export function pickCurrentUserTransport(
+  transports: readonly { TRKORR?: string; AS4USER?: string }[] | undefined,
+  user: string,
+): string | undefined {
+  const list = (transports ?? []).filter((entry) => Boolean(entry?.TRKORR));
+  const wanted = user.trim().toUpperCase();
+  if (wanted) {
+    const own = list.find((entry) => (entry.AS4USER ?? '').trim().toUpperCase() === wanted);
+    if (own?.TRKORR) return own.TRKORR;
+  }
+  return list[0]?.TRKORR;
 }

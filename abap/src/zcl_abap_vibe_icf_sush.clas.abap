@@ -258,8 +258,8 @@ CLASS zcl_abap_vibe_icf_sush IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    " ICF may or may not decode the path; unescape is a no-op for plain names.
-    lv_name = to_upper( cl_http_utility=>if_http_utility~unescape_url( escaped = lv_match_name ) ).
+    " Decode exactly once: ICF may hand over the path already decoded.
+    lv_name = to_upper( zcl_abap_vibe_icf_response=>decode_path_segment( lv_match_name ) ).
     parse_name( EXPORTING iv_name = lv_name
                 IMPORTING es_key  = ls_key
                           ev_code = lv_code

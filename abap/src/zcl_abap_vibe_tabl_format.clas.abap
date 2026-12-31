@@ -413,7 +413,9 @@ CLASS zcl_abap_vibe_tabl_format IMPLEMENTATION.
         APPEND |  @Semantics.amount.currencyCode : '{ to_lower( ls_field-reftable ) }.{ to_lower( ls_field-reffield ) }'| TO lt_lines.
       ELSEIF lv_is_structure = abap_false AND ls_field-datatype = 'QUAN' AND ls_field-reftable IS NOT INITIAL AND ls_field-reffield IS NOT INITIAL.
         APPEND |  @Semantics.quantity.unitOfMeasure : '{ to_lower( ls_field-reftable ) }.{ to_lower( ls_field-reffield ) }'| TO lt_lines.
-      ELSEIF lv_is_structure = abap_false AND ls_field-datatype = 'LANG'.
+      ELSEIF ls_field-datatype = 'LANG'.
+        " Language-character fields carry @AbapCatalog.textLanguage on tables
+        " AND structures; dropping it on structures lost the marker on round-trip.
         APPEND '  @AbapCatalog.textLanguage' TO lt_lines.
       ENDIF.
 

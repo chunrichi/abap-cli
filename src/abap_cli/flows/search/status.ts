@@ -4,7 +4,7 @@ import { CliError } from '../../output/json.js';
 import { resolveFile } from '../../formats/file-resolver.js';
 import { readAbapFile, normalizeLineEndings } from '../../formats/abap-source.js';
 import { resolveLocalTargets } from '../../core/local-targets.js';
-import { resolveObject, getObjectParts } from '../../core/resolve.js';
+import { resolveObject, resolveSourceTarget, normalizeRemoteSourceForCompare } from '../../core/resolve.js';
 import { SEARCH_RESULT_LIMIT } from '../../core/limits.js';
 import { toRelativeOutputPath } from '../../core/path-output.js';
 
@@ -53,10 +53,10 @@ export async function computeChangedParts(client: AdtClientWrapper, opts: Status
     const resolved = resolveFile(file);
     try {
       const object = await resolveObject(client, resolved.objectName, resolved.objectType);
-      const partsList = await getObjectParts(client, object);
-      const part = partsList.find((p) => p.subtype === resolved.subtype) ?? partsList.find((p) => p.subtype === 'main');
-      if (!part) continue;
-      const remoteContent = await client.getObjectSource(part.sourceUrl);
+      const target = await resolveSourceTarget(client, object, resolved.subtype);
+      if (!target) continue;
+      const remoteRaw = await client.getObjectSource(target.sourceUrl);
+      const remoteContent = normalizeRemoteSourceForCompare(target, remoteRaw, object.name);
       const localContent = await readAbapFile(file);
       checked++;
       // Compare normalized so CRLF/LF differences alone never mark a part changed.

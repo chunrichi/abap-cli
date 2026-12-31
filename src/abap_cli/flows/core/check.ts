@@ -18,7 +18,7 @@ import type { CheckIssue } from '../../output/issues.js';
 import { resolveFile } from '../../formats/file-resolver.js';
 import { readAbapFile } from '../../formats/abap-source.js';
 import { resolveLocalTargets } from '../../core/local-targets.js';
-import { resolveObject, getObjectParts, validateLocalFile } from '../../core/resolve.js';
+import { resolveObject, resolveSourceTarget, validateLocalFile } from '../../core/resolve.js';
 import { toOutputPath, toRelativeOutputPath } from '../../core/path-output.js';
 import { runAtcCheck } from './atc.js';
 
@@ -271,11 +271,15 @@ async function checkFile(
   }
 
   if (mode === 'atc') {
-    const parts = await getObjectParts(adt, object);
-    const mainPart = parts.find((p) => p.subtype === 'main') ?? parts[0]!;
+    const target = await resolveSourceTarget(adt, object, resolved.subtype);
+    if (!target) {
+      throw new CliError('OBJECT_NOT_FOUND', `No source part '${resolved.subtype}' for ${resolved.objectName}`, {
+        object: resolved.objectName,
+      });
+    }
     const result = await runAtcCheck(adt, {
       variant: opts.variant!,
-      mainUrl: mainPart.sourceUrl,
+      mainUrl: target.sourceUrl,
       file,
     });
     return { issues: result.issues, worklist: { file, worklist: result.worklist } };
@@ -392,14 +396,13 @@ async function syntaxIssues(
   object: Awaited<ReturnType<typeof resolveObject>>,
   content: string,
 ): Promise<CheckIssue[]> {
-  const parts = await getObjectParts(client, object);
-  const part = parts.find((p) => p.subtype === resolved.subtype) ?? parts.find((p) => p.subtype === 'main');
-  if (!part) {
+  const target = await resolveSourceTarget(client, object, resolved.subtype);
+  if (!target) {
     return [{ file, line: 0, severity: 'error', code: 'SAP_ERROR', message: `No source part matches ${resolved.subtype}` }];
   }
-  const mainUrl = (parts.find((p) => p.subtype === 'main') ?? part).sourceUrl;
+  const mainUrl = target.canonicalFunc ? target.objectUrl : target.mainSourceUrl;
   // Empty source parts are trivially valid (abap-adt-api rejects empty content).
-  const results = content.trim() === '' ? [] : await client.syntaxCheckContent(part.sourceUrl, mainUrl, content);
+  const results = content.trim() === '' ? [] : await client.syntaxCheckContent(target.sourceUrl, mainUrl, content);
   return results.map((r) => ({
     file,
     line: r.line,
@@ -436,6 +439,9 @@ function humanSummary(issues: CheckIssue[]): string {
     lines.push(`  ${i.file}:${i.line} [${i.severity}] ${i.code} — ${i.message}`);
     if (i.documentationUri) {
       lines.push(`    Documentation: ${i.documentationUri}`);
+    }
+    if (i.sapUri) {
+      lines.push(`    SAP URI: ${i.sapUri}`);
     }
   }
   return lines.join('\n');

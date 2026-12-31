@@ -834,7 +834,7 @@ CLASS zcl_abap_vibe_icf_suso IMPLEMENTATION.
       ev_msg = 'object name is required: /auth/suso/<name>'.
       RETURN.
     ENDIF.
-    ev_name = cl_http_utility=>if_http_utility~unescape_url( escaped = ev_name ).
+    ev_name = zcl_abap_vibe_icf_response=>decode_path_segment( ev_name ).
     ev_name = to_upper( condense( val = ev_name del = ` ` ) ).
     validate_name( EXPORTING iv_name = ev_name
                    IMPORTING ev_ok = ev_ok ev_code = ev_code ev_msg = ev_msg ).
