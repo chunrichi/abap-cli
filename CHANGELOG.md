@@ -33,12 +33,19 @@
 ### Changed
 
 - **更快的命令启动**：CLI 构建产物改为按命令分包打包，本地命令（`profile`、`init`、`doctor`、`validate:aff`、`session`、`mcp` 等）不再加载 SAP 协议层与交互提示依赖；SAP 连接相关的库（`abap-adt-api`、`axios`、`ajv` 等）只在真正使用时加载。命令行为、输出与 `--schema` 契约保持不变。
-- **重新支持 Node.js 22 LTS**：运行时要求从仅 Node 24 LTS 放宽为 Node 22 LTS（22.23.4+）或 Node 24 LTS（24.22.1+）；`abap doctor` 同步接受两条版本线。两者都要求包含 2026-10-21 的 Brotli 安全修复，低于 22.23.4 / 24.22.1 的版本仍会提示升级；Node 20 及更早已停止维护，不在支持范围。Node 24 LTS 仍是推荐运行时。
 - **textpool 类型与语言对齐**：textpool `.properties` 仅支持 CLAS / PROG / FUGR（与 AFF/ADT 一致），`pull` 不再为 INTF/TABL/STRU 拉取 textpool；`push` 在使用前校验类型与文件名 `<lang>`，不支持的类型报 `TYPE_NOT_SUPPORTED`，缺失语言后缀报 `FILE_PARSE_ERROR`，与当前 SAP 会话语言不一致报 `INVALID_ARGUMENT`，避免把文本写入错误语言。
 
 ### Fixed
 
 - **函数模块文件保留 FUNCTION 块外的源码**：`.func.abap` 中位于 `FUNCTION ... ENDFUNCTION` 之外的代码（例如 `FORM ... ENDFORM`）现在会在 `abap pull` / `abap push` 往返中原样保留，不再被静默丢弃；`FUNCTION` 块内嵌套 `FORM` 仍按 SAP 语法规则在激活时报错。
+
+## [2.8.1] - 2026-12-21
+
+本版重新支持 Node.js 22 LTS，并同步运行时检查、CI 与文档。没有 breaking 变更；内置 ICF 服务版本随本版统一为 2.8.1（无路由或行为变化，升级后执行一次 `abap deploy --yes` 对齐版本号）。
+
+### Changed
+
+- **重新支持 Node.js 22 LTS**：运行时要求从仅 Node 24 LTS 放宽为 Node 22 LTS（22.23.4+）或 Node 24 LTS（24.22.1+）；`abap doctor` 同步接受两条版本线。两者都要求包含 2026-10-21 的 Brotli 安全修复，低于 22.23.4 / 24.22.1 的版本仍会提示升级；Node 20 及更早已停止维护，不在支持范围。Node 24 LTS 仍是推荐运行时。
 
 ## [2.8.0] - 2026-12-17
 

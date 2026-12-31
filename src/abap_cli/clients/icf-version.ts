@@ -27,7 +27,9 @@ import { probeAdtRuntime, type AdtRuntime } from '../adc/runtime-probe.js';
  *  2.7.0: GET/POST/DELETE /ucon_http manage UCON HTTP services
  *         (UCONHTTPSERVHEAD handlers / description / ICF node link).
  *  2.8.0: ICF handler fixes so the merged class activates on S/4HANA
- *         (UCON HTTP API/SQL types, JOBD dynamic SQL escaping). */
+ *         (UCON HTTP API/SQL types, JOBD dynamic SQL escaping).
+ *  2.8.1: version alignment with the CLI release (no route changes).
+ *  2.9.0: GET /screen returns single-screen detail (header, fields, flow logic). */
 export const ICF_SERVICE_VERSION = '2.9.0';
 
 export type IcfDeploymentStatus = 'not_deployed' | 'current' | 'outdated' | 'unreachable';
